@@ -1,0 +1,226 @@
+# Poland, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_POL_historical - the Sanation regime of the colonels under Rydz-Śmigły
+#   path_POL_nationalist - Dmowski's National Democrats take power: Intermarium and a Greater Poland
+#   path_POL_democratic  - the Centrolew opposition restores parliamentary rule and a French alliance
+# German demands over Danzig arrive as an event (events/1939.yaml).
+
+spirits:
+  - id: pol_central_industrial_region
+    name: Central Industrial Region
+    description: Kwiatkowski's state-led investment programme in the safe heart of the country.
+    modifiers: { construction_speed: 0.1, production_output: 0.05 }
+  - id: pol_sanation
+    name: Sanation
+    description: Piłsudski's heirs rule through the army and the Camp of National Unity.
+    modifiers: { political_power_gain: 0.15, stability: 0.03 }
+  - id: pol_national_unity
+    name: Poland for the Poles
+    description: The National Democrats mobilise the nation behind the Church and the army.
+    modifiers: { war_support: 0.1, stability: -0.03 }
+  - id: pol_parliamentary_democracy
+    name: Parliamentary Democracy
+    description: The Sejm regains its powers; the minorities are courted, not coerced.
+    modifiers: { stability: 0.1, political_power_gain: -0.1 }
+
+focuses:
+  - id: pol_sanation
+    name: The Colonels' Regime
+    description: After Piłsudski's death, Rydz-Śmigły and Mościcki share power.
+    country: POL
+    days: 70
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [pol_endecja, pol_centrolew]
+    effects:
+      - set_flag: path_POL_historical
+      - add_spirit: pol_sanation
+  - id: pol_central_industrial_region
+    name: The Central Industrial Region
+    description: Steel, arms and chemicals around Sandomierz, far from the borders.
+    country: POL
+    days: 70
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[pol_sanation]]
+    effects:
+      - add_spirit: pol_central_industrial_region
+      - add_building: { state: rzeszow, building: military_factory, levels: 1 }
+      - add_building: { state: lublin, building: civilian_factory, levels: 1 }
+  - id: pol_army_modernisation
+    name: Army Modernisation Plan
+    description: The 1936 six-year plan for tanks, artillery and anti-tank guns.
+    country: POL
+    days: 70
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[pol_sanation]]
+    effects:
+      - add_equipment: { artillery_equipment: 200, support_equipment: 100 }
+      - add_tech: infantry_weapons_1
+  - id: pol_zaolzie
+    name: Seize Zaolzie
+    description: Take the Teschen district while Prague is helpless after Munich.
+    country: POL
+    days: 35
+    ai_weight: 80
+    x: 1
+    y: 2
+    prerequisites: [[pol_central_industrial_region]]
+    available: { has_global_flag: munich_agreement }
+    effects:
+      - add_war_support: 0.05
+      - add_political_power: 25
+      - add_tension: 0.01
+  - id: pol_british_guarantee
+    name: Accept the British Guarantee
+    description: Beck accepts London's offer and turns it into an alliance.
+    country: POL
+    days: 21
+    ai_weight: 90
+    x: 3
+    y: 2
+    prerequisites: [[pol_army_modernisation]]
+    available: { has_global_flag: danzig_crisis }
+    effects:
+      - add_war_support: 0.1
+      - add_stability: 0.05
+  - id: pol_defend_the_corridor
+    name: Defend the Corridor
+    description: Field fortifications along the German border in Pomerania and Greater Poland.
+    country: POL
+    days: 35
+    ai_weight: 85
+    x: 2
+    y: 3
+    prerequisites: [[pol_zaolzie, pol_british_guarantee]]
+    available: { tension_above: 0.3 }
+    effects:
+      - add_building: { state: pomorze, building: fort, levels: 2 }
+      - add_building: { state: poznan, building: fort, levels: 2 }
+  - id: pol_general_mobilisation
+    name: General Mobilisation
+    description: Every reservist to his regiment.
+    country: POL
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 4
+    prerequisites: [[pol_defend_the_corridor]]
+    available: { is_at_war: true }
+    effects:
+      - add_manpower: 300000
+      - add_spirit: national_mobilization
+
+  - id: pol_endecja
+    name: The National Democrats
+    description: Dmowski's movement wins over the army after Piłsudski's death.
+    country: POL
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 0
+    mutually_exclusive: [pol_sanation, pol_centrolew]
+    effects:
+      - set_flag: path_POL_nationalist
+      - set_ideology: neutrality
+      - add_spirit: pol_national_unity
+  - id: pol_intermarium
+    name: Intermarium
+    description: A bloc of the nations between the Baltic, the Black Sea and the Adriatic.
+    country: POL
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[pol_endecja]]
+    effects:
+      - create_faction: Intermarium
+      - add_to_faction: ROM
+      - add_to_faction: LAT
+  - id: pol_greater_poland
+    name: Lithuania Must Be Polish
+    description: Settle the Wilno quarrel by force.
+    country: POL
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[pol_intermarium]]
+    effects:
+      - create_war_goal: { target: LIT, type: puppet }
+
+  - id: pol_centrolew
+    name: The Centrolew
+    description: The Peasant Party and the Socialists bring the colonels' rule to an end.
+    country: POL
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 0
+    mutually_exclusive: [pol_sanation, pol_endecja]
+    effects:
+      - set_flag: path_POL_democratic
+      - set_ideology: democratic
+  - id: pol_free_sejm
+    name: A Free Sejm
+    description: Repeal the April Constitution and hold honest elections.
+    country: POL
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[pol_centrolew]]
+    effects:
+      - add_spirit: pol_parliamentary_democracy
+  - id: pol_french_alliance
+    name: Renew the French Alliance
+    description: Make the 1921 treaty a real military alliance.
+    country: POL
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[pol_free_sejm]]
+    available: { tension_above: 0.3 }
+    effects:
+      - join_faction_of: FRA
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: ENG }]
+
+  - id: pol_7tp
+    name: The 7TP Tank
+    description: A Polish light tank from the Ursus works.
+    country: POL
+    days: 42
+    ai_weight: 25
+    x: 10
+    y: 0
+    effects:
+      - add_equipment: { light_tank_equipment: 100 }
+  - id: pol_polish_navy
+    name: Gdynia Naval Base
+    description: A navy and a port of Poland's own beside Danzig.
+    country: POL
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[pol_7tp]]
+    effects:
+      - add_building: { state: pomorze, building: dockyard, levels: 1 }
+  - id: pol_cavalry_tradition
+    name: Reserve Cavalry Brigades
+    description: Train the reserves of the finest cavalry in Europe.
+    country: POL
+    days: 42
+    ai_weight: 22
+    x: 9
+    y: 1
+    prerequisites: [[pol_7tp]]
+    effects:
+      - add_manpower: 100000
+      - add_tech: defensive_doctrine_1

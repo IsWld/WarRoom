@@ -1,0 +1,229 @@
+# Spain, 1936 scenario. There is no civil-war engine, so the Spanish Civil War is abstract:
+# an event in July 1936 gives Spain the "Civil War" spirit and sets the global flag
+# spanish_civil_war; a path focus ends it. The tag SPR stands for whichever side wins.
+# Paths branch at the root and exclude each other:
+#   path_SPR_historical - the generals' conspiracy: Nationalist victory under Franco in 1939
+#   path_SPR_republican - the Popular Front holds and the Republic wins
+#   path_SPR_quick_coup - the July pronunciamiento succeeds at once; no long civil war
+
+spirits:
+  - id: spr_civil_war
+    name: Civil War
+    description: Spain is torn in two. Every factory and every man belongs to the front.
+    modifiers: { stability: -0.2, production_output: -0.3, consumer_goods: 0.1, war_support: 0.1 }
+  - id: spr_post_war_spain
+    name: The Years of Hunger
+    description: A ruined country rebuilds under a victorious, vengeful regime.
+    modifiers: { production_output: -0.1, construction_speed: -0.1, stability: 0.05 }
+  - id: spr_foreign_volunteers
+    name: Foreign Volunteers
+    description: Foreign troops, tanks and aircraft fight in Spain.
+    modifiers: { division_attack: 0.05, war_support: 0.05 }
+  - id: spr_military_directory
+    name: Military Directory
+    description: A junta of generals governs by decree after a swift coup.
+    modifiers: { stability: 0.05, political_power_gain: 0.15 }
+
+focuses:
+  - id: spr_generals_conspiracy
+    name: The Generals' Conspiracy
+    description: Mola plans the rising; Franco waits in the Canaries.
+    country: SPR
+    days: 140
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [spr_popular_front, spr_pronunciamiento]
+    effects:
+      - set_flag: path_SPR_historical
+  - id: spr_caudillo
+    name: Franco, Caudillo of Spain
+    description: The junta at Burgos makes Franco head of state and generalísimo.
+    country: SPR
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 1
+    prerequisites: [[spr_generals_conspiracy]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - add_political_power: 50
+      - set_flag: spr_nationalist_spain
+  - id: spr_axis_aid
+    name: German and Italian Aid
+    description: Junkers airlift the Army of Africa; Italian divisions follow.
+    country: SPR
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 2
+    prerequisites: [[spr_caudillo]]
+    effects:
+      - add_spirit: spr_foreign_volunteers
+  - id: spr_northern_campaign
+    name: The War in the North
+    description: Bilbao, Santander and Asturias fall in 1937.
+    country: SPR
+    days: 70
+    ai_weight: 90
+    x: 3
+    y: 2
+    prerequisites: [[spr_caudillo]]
+    available: { date_after: '1937-03-30' }
+    effects:
+      - add_war_support: 0.05
+      - add_stability: 0.05
+  - id: spr_fall_of_madrid
+    name: The Fall of Madrid
+    description: The Republic collapses. The war is over.
+    country: SPR
+    days: 35
+    ai_weight: 100
+    x: 2
+    y: 3
+    prerequisites: [[spr_axis_aid], [spr_northern_campaign]]
+    available: { date_after: '1939-03-01' }
+    effects:
+      - remove_spirit: spr_civil_war
+      - remove_spirit: spr_foreign_volunteers
+      - add_spirit: spr_post_war_spain
+      - set_ideology: fascism
+      - set_global_flag: spanish_civil_war_over
+      - add_stability: 0.2
+  - id: spr_non_belligerence
+    name: Non-Belligerence
+    description: Spain is exhausted. Franco offers sympathy, not divisions.
+    country: SPR
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 4
+    prerequisites: [[spr_fall_of_madrid]]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+
+  - id: spr_popular_front
+    name: The Popular Front Holds
+    description: Loyal officers and the workers' militias crush the rising in the big cities.
+    country: SPR
+    days: 140
+    ai_weight: 2
+    x: 5
+    y: 0
+    mutually_exclusive: [spr_generals_conspiracy, spr_pronunciamiento]
+    effects:
+      - set_flag: path_SPR_republican
+      - set_ideology: democratic
+  - id: spr_popular_army
+    name: The Popular Army
+    description: Turn the militias into a regular army.
+    country: SPR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[spr_popular_front]]
+    effects:
+      - add_manpower: 100000
+      - add_equipment: { infantry_equipment: 2000 }
+  - id: spr_international_brigades
+    name: The International Brigades
+    description: Volunteers from fifty countries come to defend Madrid.
+    country: SPR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[spr_popular_army]]
+    effects:
+      - add_spirit: spr_foreign_volunteers
+  - id: spr_republican_victory
+    name: Republican Victory
+    description: The Nationalist front breaks on the Ebro. The Republic survives.
+    country: SPR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[spr_international_brigades]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - remove_spirit: spr_civil_war
+      - remove_spirit: spr_foreign_volunteers
+      - add_spirit: spr_post_war_spain
+      - set_global_flag: spanish_civil_war_over
+      - add_stability: 0.15
+
+  - id: spr_pronunciamiento
+    name: A Swift Pronunciamiento
+    description: Madrid and Barcelona fall to the rebels in the first days. There is no long war.
+    country: SPR
+    days: 140
+    ai_weight: 1
+    x: 7
+    y: 0
+    mutually_exclusive: [spr_generals_conspiracy, spr_popular_front]
+    effects:
+      - set_flag: path_SPR_quick_coup
+  - id: spr_military_directory
+    name: The Military Directory
+    description: Sanjurjo returns from Portugal to head a junta.
+    country: SPR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[spr_pronunciamiento]]
+    available: { date_after: '1936-07-17' }
+    effects:
+      - set_ideology: neutrality
+      - add_spirit: spr_military_directory
+      - set_global_flag: spanish_coup_succeeded
+  - id: spr_carlist_regency
+    name: The Carlist Regency
+    description: The Requetés demand a traditionalist monarchy.
+    country: SPR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[spr_military_directory]]
+    effects:
+      - add_stability: 0.1
+      - add_war_support: 0.05
+
+  - id: spr_rebuild_roads
+    name: Rebuild Spain
+    description: Repair the bridges, rail lines and roads.
+    country: SPR
+    days: 42
+    ai_weight: 20
+    x: 10
+    y: 0
+    effects:
+      - add_building: { state: madrid, building: infrastructure, levels: 1 }
+      - add_building: { state: catalonia, building: infrastructure, levels: 1 }
+  - id: spr_asturian_mines
+    name: The Asturian Mines
+    description: Coal and steel from the north.
+    country: SPR
+    days: 42
+    ai_weight: 18
+    x: 11
+    y: 1
+    prerequisites: [[spr_rebuild_roads]]
+    effects:
+      - add_building: { state: basque_country_and_navarre, building: civilian_factory, levels: 1 }
+  - id: spr_army_of_africa
+    name: The Army of Africa
+    description: Legionnaires and Regulares, the best troops in Spain.
+    country: SPR
+    days: 42
+    ai_weight: 22
+    x: 9
+    y: 1
+    prerequisites: [[spr_rebuild_roads]]
+    effects:
+      - add_manpower: 50000
+      - add_equipment: { infantry_equipment: 1000 }

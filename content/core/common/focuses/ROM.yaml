@@ -1,0 +1,199 @@
+# Romania, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_ROM_historical - Carol II's royal dictatorship, the losses of 1940, then Antonescu and the Axis
+#   path_ROM_iron_guard - Codreanu's Legion of the Archangel Michael takes power
+#   path_ROM_allied     - Titulescu's line: the Little Entente, France and collective security
+# The 1940 cessions (Bessarabia, northern Transylvania) arrive as events.
+
+spirits:
+  - id: rom_royal_dictatorship
+    name: Royal Dictatorship
+    description: Carol II bans the parties and rules through the National Renaissance Front.
+    modifiers: { political_power_gain: 0.2, stability: -0.03 }
+  - id: rom_ploiesti_oil
+    name: Ploiești Oil
+    description: The richest oil fields in Europe outside the Soviet Union.
+    modifiers: { production_output: 0.05, construction_speed: 0.05 }
+  - id: rom_legionary_state
+    name: The National Legionary State
+    description: Green-shirted Legionaries purge the state and the economy.
+    modifiers: { war_support: 0.1, stability: -0.1, political_power_gain: 0.15 }
+  - id: rom_conducator
+    name: The Conducător
+    description: Marshal Antonescu rules with the army behind him.
+    modifiers: { stability: 0.1, war_support: 0.05 }
+
+focuses:
+  - id: rom_carol_ii
+    name: King Carol's Court
+    description: The King plays the parties against each other and waits for his moment.
+    country: ROM
+    days: 70
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [rom_iron_guard, rom_titulescu]
+    effects:
+      - set_flag: path_ROM_historical
+      - add_political_power: 50
+  - id: rom_ploiesti
+    name: Develop Ploiești
+    description: Foreign capital and new refineries on the Prahova.
+    country: ROM
+    days: 49
+    ai_weight: 85
+    x: 1
+    y: 1
+    prerequisites: [[rom_carol_ii]]
+    effects:
+      - add_spirit: rom_ploiesti_oil
+      - add_building: { state: muntenia, building: civilian_factory, levels: 1 }
+  - id: rom_royal_dictatorship
+    name: The Royal Dictatorship
+    description: Carol suspends the constitution and dissolves the parties.
+    country: ROM
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 1
+    prerequisites: [[rom_carol_ii]]
+    available: { date_after: '1938-02-10' }
+    effects:
+      - set_ideology: neutrality
+      - add_spirit: rom_royal_dictatorship
+  - id: rom_antonescu
+    name: General Antonescu
+    description: After the losses of 1940, Carol abdicates and the general takes power.
+    country: ROM
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 2
+    prerequisites: [[rom_ploiesti, rom_royal_dictatorship]]
+    available: { date_after: '1940-09-04' }
+    effects:
+      - remove_spirit: rom_royal_dictatorship
+      - add_spirit: rom_conducator
+      - set_ideology: fascism
+  - id: rom_join_axis
+    name: Join the Tripartite Pact
+    description: Romania signs, and German troops arrive to guard the oil.
+    country: ROM
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 3
+    prerequisites: [[rom_antonescu]]
+    available: { date_after: '1940-11-20' }
+    effects:
+      - join_faction_of: GER
+
+  - id: rom_iron_guard
+    name: The Iron Guard
+    description: Codreanu's Legion wins the 1937 elections and the King yields.
+    country: ROM
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 0
+    mutually_exclusive: [rom_carol_ii, rom_titulescu]
+    effects:
+      - set_flag: path_ROM_iron_guard
+      - set_ideology: fascism
+      - add_stability: -0.1
+  - id: rom_legionary_state
+    name: The National Legionary State
+    description: The Legion takes over the ministries and the police.
+    country: ROM
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[rom_iron_guard]]
+    effects:
+      - add_spirit: rom_legionary_state
+  - id: rom_oil_for_germany
+    name: Oil for the Reich
+    description: An early alliance with Berlin in return for Bessarabia.
+    country: ROM
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[rom_legionary_state]]
+    effects:
+      - join_faction_of: GER
+
+  - id: rom_titulescu
+    name: Titulescu's Diplomacy
+    description: Keep the brilliant foreign minister and his policy of collective security.
+    country: ROM
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 0
+    mutually_exclusive: [rom_carol_ii, rom_iron_guard]
+    effects:
+      - set_flag: path_ROM_allied
+      - add_stability: 0.05
+  - id: rom_little_entente
+    name: Defend the Little Entente
+    description: Romania guarantees Czechoslovakia against Hungary and Germany.
+    country: ROM
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[rom_titulescu]]
+    effects:
+      - give_guarantee: CZE
+  - id: rom_western_alliance
+    name: The Western Alliance
+    description: Join France and Britain as a full ally.
+    country: ROM
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[rom_little_entente]]
+    available: { tension_above: 0.4 }
+    effects:
+      - join_faction_of: FRA
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: ENG }]
+
+  - id: rom_carpathian_forts
+    name: The Carpathian Line
+    description: Fortify the passes and the Prut.
+    country: ROM
+    days: 42
+    ai_weight: 22
+    x: 10
+    y: 0
+    effects:
+      - add_building: { state: moldavia, building: fort, levels: 2 }
+      - add_building: { state: bukovina, building: fort, levels: 1 }
+  - id: rom_army_reform
+    name: Army Reform
+    description: French and Czech arms for the Romanian army.
+    country: ROM
+    days: 42
+    ai_weight: 24
+    x: 9
+    y: 1
+    prerequisites: [[rom_carpathian_forts]]
+    effects:
+      - add_equipment: { infantry_equipment: 1500 }
+      - add_tech: infantry_weapons_1
+  - id: rom_railways
+    name: Railways to the Black Sea
+    description: Link the oil fields to Constanța.
+    country: ROM
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[rom_carpathian_forts]]
+    effects:
+      - add_building: { state: dobruja, building: infrastructure, levels: 1 }
+      - add_building: { state: muntenia, building: infrastructure, levels: 1 }

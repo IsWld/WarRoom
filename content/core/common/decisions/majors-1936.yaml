@@ -1,0 +1,157 @@
+# Decisions for the major powers in the 1936 scenario: mobilisation, propaganda and
+# economic measures. Costs are political power. The AI does not take decisions yet.
+
+decisions:
+  # -------------------------------------------------------------------- Germany
+  - id: ger_reich_propaganda
+    name: Reich Ministry of Propaganda
+    description: Goebbels's ministry floods the press, the radio and the cinema.
+    cost: 50
+    once: false
+    visible: { tag: GER, has_flag: path_GER_historical }
+    effects: [{ add_war_support: 0.03 }]
+  - id: ger_labour_service
+    name: Reich Labour Service
+    description: Six months of compulsory labour on roads, dykes and fortifications.
+    cost: 75
+    visible: { tag: GER }
+    effects:
+      - add_manpower: 100000
+      - add_building: { state: westphalia_and_rhineland, building: infrastructure, levels: 1 }
+  - id: ger_wehrmacht_mobilisation
+    name: Mobilise the Wehrmacht
+    description: Call up the reserves ahead of the coming campaign.
+    cost: 100
+    visible: { tag: GER }
+    available: { tension_above: 0.4 }
+    effects: [{ add_spirit: national_mobilization }]
+  - id: ger_war_economy
+    name: Total War Economy
+    description: Put the whole economy on a war footing.
+    cost: 150
+    visible: { tag: GER }
+    available: { is_at_war: true }
+    effects: [{ add_spirit: war_economy }]
+
+  # --------------------------------------------------------------- Soviet Union
+  - id: sov_stakhanovite_drive
+    name: Stakhanovite Drive
+    description: A campaign of shock work in every factory.
+    cost: 75
+    visible: { tag: SOV }
+    effects:
+      - add_building: { state: donbas, building: military_factory, levels: 1 }
+      - add_stability: -0.02
+  - id: sov_agitprop
+    name: Agitprop Campaign
+    description: Posters, newsreels and lectures for the defence of the motherland.
+    cost: 50
+    once: false
+    visible: { tag: SOV }
+    effects: [{ add_war_support: 0.03 }]
+  - id: sov_call_up_reserves
+    name: Call Up the Reserves
+    description: Mobilise the reservists of the western military districts.
+    cost: 100
+    visible: { tag: SOV }
+    available: { tension_above: 0.4 }
+    effects: [{ add_spirit: national_mobilization }]
+  - id: sov_rehabilitate_officers
+    name: Rehabilitate Purged Officers
+    description: Bring officers like Rokossovsky back from the camps.
+    cost: 100
+    visible: { tag: SOV, has_spirit: sov_purged_officer_corps }
+    available: { date_after: '1939-06-01' }
+    effects: [{ remove_spirit: sov_purged_officer_corps }, { add_stability: -0.03 }]
+
+  # ------------------------------------------------------------- United Kingdom
+  - id: eng_defence_white_paper
+    name: Defence White Paper
+    description: Ask Parliament for more money for the services.
+    cost: 75
+    visible: { tag: ENG }
+    effects:
+      - add_building: { state: west_midlands, building: military_factory, levels: 1 }
+  - id: eng_air_raid_precautions
+    name: Air Raid Precautions
+    description: Gas masks, shelters and wardens in every town.
+    cost: 50
+    visible: { tag: ENG }
+    available: { tension_above: 0.3 }
+    effects: [{ add_war_support: 0.05 }, { add_stability: 0.02 }]
+  - id: eng_call_up_reserves
+    name: Call Up the Reserves
+    description: Embody the Territorial Army and mobilise the fleet.
+    cost: 100
+    visible: { tag: ENG }
+    available: { tension_above: 0.5 }
+    effects: [{ add_spirit: national_mobilization }]
+  - id: eng_ministry_of_information
+    name: Ministry of Information
+    description: Wartime propaganda and censorship.
+    cost: 50
+    once: false
+    visible: { tag: ENG }
+    available: { is_at_war: true }
+    effects: [{ add_war_support: 0.03 }]
+
+  # --------------------------------------------------------------------- France
+  - id: fra_devalue_the_franc
+    name: Devalue the Franc
+    description: Leave the gold bloc to make French exports cheaper.
+    cost: 75
+    visible: { tag: FRA }
+    effects:
+      [
+        { add_political_power: -25 },
+        { add_building: { state: nord_and_picardy, building: civilian_factory, levels: 1 } },
+      ]
+  - id: fra_suspend_forty_hour_week
+    name: Suspend the 40-Hour Week
+    description: Overtime in the arms industry, whatever the unions say.
+    cost: 100
+    visible: { tag: FRA, has_spirit: fra_matignon_agreements }
+    available: { tension_above: 0.3 }
+    effects: [{ remove_spirit: fra_matignon_agreements }, { add_stability: -0.05 }]
+  - id: fra_general_mobilisation
+    name: General Mobilisation
+    description: Call up the reservists of every class.
+    cost: 100
+    visible: { tag: FRA }
+    available: { tension_above: 0.5 }
+    effects: [{ add_spirit: national_mobilization }]
+  - id: fra_propaganda
+    name: Commissariat of Information
+    description: Giraudoux's office tells France why it must fight.
+    cost: 50
+    once: false
+    visible: { tag: FRA }
+    effects: [{ add_war_support: 0.03 }]
+
+  # ---------------------------------------------------------------------- Italy
+  - id: ita_gold_for_the_fatherland
+    name: Gold for the Fatherland
+    description: Italian women give their wedding rings to the state.
+    cost: 50
+    visible: { tag: ITA }
+    effects: [{ add_war_support: 0.05 }, { add_stability: 0.02 }]
+  - id: ita_battle_for_grain
+    name: The Battle for Grain
+    description: Reclaim the Pontine Marshes and plant wheat everywhere.
+    cost: 75
+    visible: { tag: ITA }
+    effects: [{ add_building: { state: lazio, building: civilian_factory, levels: 1 } }]
+  - id: ita_mobilise
+    name: Mobilise the Army
+    description: Call up the classes of 1910 to 1915.
+    cost: 100
+    visible: { tag: ITA }
+    available: { tension_above: 0.4 }
+    effects: [{ add_spirit: national_mobilization }]
+  - id: ita_minculpop
+    name: Ministry of Popular Culture
+    description: The regime's propaganda machine celebrates the empire.
+    cost: 50
+    once: false
+    visible: { tag: ITA }
+    effects: [{ add_war_support: 0.03 }]
