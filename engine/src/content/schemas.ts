@@ -274,6 +274,12 @@ export const technologySchema = z
   })
   .strict();
 
+/**
+ * AI weight factors: each entry whose trigger is true for the country multiplies the base
+ * ai_weight. Content uses these with game-rule flags to steer the AI down a path.
+ */
+const aiFactors = z.array(z.object({ if: trigger, factor: z.number().nonnegative() }).strict());
+
 export const focusSchema = z
   .object({
     id: slug,
@@ -288,6 +294,7 @@ export const focusSchema = z
     available: trigger.optional(),
     effects: effects.optional(),
     ai_weight: z.number().nonnegative().default(1),
+    ai_factors: aiFactors.default([]),
     /** Position in the tree view (grid units). */
     x: z.number().default(0),
     y: z.number().default(0),
@@ -309,6 +316,7 @@ export const eventSchema = z
             name: z.string().min(1),
             effects: effects.optional(),
             ai_weight: z.number().nonnegative().default(1),
+            ai_factors: aiFactors.default([]),
           })
           .strict(),
       )
@@ -326,8 +334,44 @@ export const decisionSchema = z
     available: trigger.optional(),
     effects: effects.optional(),
     once: z.boolean().default(true),
+    /** AI countries take the decision when it is available and the weight is above 0. */
+    ai_weight: z.number().nonnegative().default(0),
+    ai_factors: aiFactors.default([]),
   })
   .strict();
+
+/**
+ * Pre-game rules. Each option sets global flags (and optionally country flags) at the start;
+ * content reacts through triggers such as has_global_flag in ai_factors. An option with
+ * `random: true` picks one of the rule's other options with the game seed.
+ */
+export const gameRuleSchema = z
+  .object({
+    id: slug,
+    name: z.string().min(1),
+    description: z.string().default(''),
+    /** Groups rules in the pre-game screen, e.g. "General" or "AI paths". */
+    group: z.string().default('General'),
+    /** Country the rule is about (shown next to its name), if any. */
+    country: tag.optional(),
+    default: slug,
+    options: z
+      .array(
+        z
+          .object({
+            id: slug,
+            name: z.string().min(1),
+            description: z.string().default(''),
+            global_flags: z.array(slug).default([]),
+            country_flags: z.record(tag, z.array(slug)).default({}),
+            random: z.boolean().default(false),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict()
+  .refine((r) => r.options.some((o) => o.id === r.default), 'default must be one of the options');
 
 export const politicsDefinesSchema = z
   .object({
@@ -455,6 +499,7 @@ export const CORE_SCHEMAS: ContentSchemas = {
     focuses: zodValidator(focusSchema),
     events: zodValidator(eventSchema),
     decisions: zodValidator(decisionSchema),
+    game_rules: zodValidator(gameRuleSchema),
   },
   defines: zodValidator(definesSchema),
 };

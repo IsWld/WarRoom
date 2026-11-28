@@ -23,9 +23,8 @@ import {
   canStartFocus,
   canTakeDecision,
   chooseEventOption,
-  fireEvent,
+  takeDecision,
 } from './politics.ts';
-import { execute } from './script.ts';
 import { findPath } from './pathfinding.ts';
 import { atWar, NO_COUNTRY, setWar, type GameState } from './state.ts';
 import type { World } from './world.ts';
@@ -435,14 +434,11 @@ export function applyCommand(state: GameState, command: Command, world: World): 
       };
       return;
     case 'TakeDecision': {
-      const c = country(command.country);
-      const d = world.decisionIds.indexOf(command.decision);
-      const decision = world.decisions[d]!;
-      const pol = state.politics[c]!;
-      pol.politicalPower -= Math.round(decision.cost * 1000);
-      pol.decisionsTaken.push(d);
-      execute(state, world, c, decision.effects, (target, id) =>
-        fireEvent(state, world, target, id),
+      takeDecision(
+        state,
+        world,
+        country(command.country),
+        world.decisionIds.indexOf(command.decision),
       );
       return;
     }

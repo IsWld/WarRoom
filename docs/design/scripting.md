@@ -98,3 +98,6 @@ National spirits, technologies and ideologies carry `modifiers`, summed per coun
 | `division_attack`, `division_defense` | +x × attacks / blocking in combat                         |
 
 Diplomacy triggers and effects are listed in [diplomacy.md](diplomacy.md).
+
+Focuses, event options and decisions also take `ai_factors` to steer the AI; see
+[ai-paths.md](ai-paths.md).

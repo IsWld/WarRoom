@@ -1,0 +1,15 @@
+# Pre-game rules. See docs/design/ai-paths.md. Every chosen option sets the global flag
+# rule_<rule id>_<option id>; content reacts through has_global_flag in ai_factors and triggers.
+game_rules:
+  - id: historical_ai
+    name: AI behaviour
+    description: Whether AI countries follow history or pick their own way.
+    group: General
+    default: historical
+    options:
+      - id: historical
+        name: Historical
+        description: AI countries follow their historical paths unless a country rule below says otherwise.
+      - id: free
+        name: Ahistorical
+        description: AI countries weigh every path more evenly, so history can go differently.

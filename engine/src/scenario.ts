@@ -2,6 +2,7 @@
  * Creates a game state from merged content, the map model and a scenario setup.
  */
 import { parseDay } from './calendar.ts';
+import { nextInt } from './rng.ts';
 import { toFixed } from './fixed.ts';
 import type { CountryDef, SetupDef } from './content/schemas.ts';
 import type { LoadedContent } from './content/types.ts';
@@ -15,6 +16,65 @@ export interface NewGameOptions {
   seed: number;
   /** Needed to place the setup's starting divisions; without it none are created. */
   world?: World;
+  /** Chosen option per game rule id; rules not listed use their default. */
+  rules?: Readonly<Record<string, string>>;
+}
+
+export interface GameRuleOptionDef {
+  id: string;
+  name: string;
+  description?: string;
+  global_flags?: string[];
+  country_flags?: Record<string, string[]>;
+  random?: boolean;
+}
+export interface GameRuleDef {
+  id: string;
+  name: string;
+  description?: string;
+  group?: string;
+  country?: string;
+  default: string;
+  options: GameRuleOptionDef[];
+}
+
+/** Flag set for every rule's chosen option, e.g. rule_ai_path_GER_kaiserreich. */
+export function ruleFlag(rule: string, option: string): string {
+  return `rule_${rule}_${option}`;
+}
+
+/**
+ * Applies game rules: sets the chosen options' flags. A `random` option picks one of the
+ * rule's other options with the state's RNG, so the choice is part of the seeded game.
+ * Returns the option chosen for each rule.
+ */
+export function applyGameRules(
+  state: GameState,
+  rules: readonly GameRuleDef[],
+  chosen: Readonly<Record<string, string>> = {},
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  const globals = new Set(state.globalFlags);
+  for (const rule of rules) {
+    let option = rule.options.find((o) => o.id === (chosen[rule.id] ?? rule.default));
+    if (!option) throw new Error(`Game rule "${rule.id}" has no option "${chosen[rule.id]}"`);
+    if (option.random) {
+      const pool = rule.options.filter((o) => !o.random);
+      if (pool.length > 0) option = pool[nextInt(state.rng, pool.length)]!;
+    }
+    result[rule.id] = option.id;
+    globals.add(ruleFlag(rule.id, option.id));
+    for (const f of option.global_flags ?? []) globals.add(f);
+    for (const [tag, flags] of Object.entries(option.country_flags ?? {})) {
+      const c = state.countryTags.indexOf(tag);
+      if (c <= 0) continue;
+      const pol = state.politics[c]!;
+      for (const f of flags) if (!pol.flags.includes(f)) pol.flags.push(f);
+      pol.flags.sort();
+    }
+  }
+  state.globalFlags = [...globals].sort();
+  return result;
 }
 
 export function createGameFromContent(
@@ -112,6 +172,12 @@ export function createGameFromContent(
       }
     }
   }
+
+  applyGameRules(
+    state,
+    (content.collections.game_rules ?? []) as unknown as GameRuleDef[],
+    options.rules,
+  );
 
   // Diplomacy: factions (first member leads), guarantees, subjects, war goals, wars.
   const dip = setup.diplomacy;

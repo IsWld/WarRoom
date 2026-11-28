@@ -198,6 +198,19 @@ async function shots(outDir: string): Promise<void> {
         console.log(`[browser ${msg.type()}] ${msg.text()}`);
     });
     await page.goto(`http://127.0.0.1:${port}/`);
+    // Pre-game screen: screenshot it, then start observing.
+    await page.waitForFunction(
+      "document.querySelector('.pg-start') || window.__warroomStatus === 'error'",
+      undefined,
+      { timeout: 120000 },
+    );
+    if (await page.evaluate<boolean>("!!document.querySelector('.pg-start')")) {
+      await page.waitForTimeout(300);
+      const pre = join(outDir, '00-pregame.png');
+      await page.screenshot({ path: pre });
+      console.log(`wrote ${pre}`);
+      await page.click('.pg-start');
+    }
     await page.waitForFunction('window.__warroomStatus !== undefined', undefined, {
       timeout: 120000,
     });

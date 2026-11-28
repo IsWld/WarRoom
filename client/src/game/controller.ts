@@ -22,6 +22,9 @@ export interface GameOptions {
   setupId: string;
   seed: number;
   speeds: number[];
+  /** Chosen option per game rule id (defaults apply to rules not listed). */
+  rules?: Record<string, string>;
+  playerTag?: string | null;
   app: AppHandle;
   onError(message: string): void;
 }
@@ -55,6 +58,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
     setupId: options.setupId,
     seed: options.seed,
     world,
+    ...(options.rules ? { rules: options.rules } : {}),
   });
   const tags = state.countryTags;
   const startDay = state.startDay;
@@ -172,5 +176,6 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       return out.sort((a, b) => a - b);
     },
   };
+  if (options.playerTag) await controller.setPlayer(options.playerTag);
   return controller;
 }

@@ -122,8 +122,29 @@ export function checkScripts(content: LoadedContent): ContentError[] {
     if (e !== undefined) validateEffects(e, ctx, out, where);
   };
 
+  const factors = (where: string, list: unknown, out: string[]) => {
+    ((list as { if: unknown }[] | undefined) ?? []).forEach((f, i) =>
+      trig(`${where}[${i}].if`, f.if, out),
+    );
+  };
+  for (const r of col('game_rules')) {
+    const out: string[] = [];
+    if (r.country !== undefined && !ctx.countries.has(String(r.country)))
+      out.push(`unknown country "${String(r.country)}"`);
+    const options = (r.options as { id: string; country_flags?: Record<string, string[]> }[]) ?? [];
+    const seen = new Set<string>();
+    for (const o of options) {
+      if (seen.has(o.id)) out.push(`option "${o.id}" is listed twice`);
+      seen.add(o.id);
+      for (const t of Object.keys(o.country_flags ?? {}))
+        if (!ctx.countries.has(t)) out.push(`option "${o.id}": unknown country "${t}"`);
+    }
+    report(`game_rules/${r.id}`, out);
+  }
+
   for (const f of col('focuses')) {
     const out: string[] = [];
+    factors('ai_factors', f.ai_factors, out);
     for (const group of (f.prerequisites as string[][]) ?? []) {
       for (const id of group)
         if (!ctx.focuses.has(id)) out.push(`prerequisites: unknown focus "${id}"`);
@@ -146,14 +167,16 @@ export function checkScripts(content: LoadedContent): ContentError[] {
   for (const e of col('events')) {
     const out: string[] = [];
     trig('trigger', e.trigger, out);
-    ((e.options as { effects?: unknown }[]) ?? []).forEach((o, i) =>
-      eff(`options[${i}].effects`, o.effects, out),
-    );
+    ((e.options as { effects?: unknown; ai_factors?: unknown }[]) ?? []).forEach((o, i) => {
+      eff(`options[${i}].effects`, o.effects, out);
+      factors(`options[${i}].ai_factors`, o.ai_factors, out);
+    });
     report(`events/${e.id}`, out);
   }
   for (const d of col('decisions')) {
     const out: string[] = [];
     trig('visible', d.visible, out);
+    factors('ai_factors', d.ai_factors, out);
     trig('available', d.available, out);
     eff('effects', d.effects, out);
     report(`decisions/${d.id}`, out);

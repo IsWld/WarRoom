@@ -12,6 +12,7 @@ import {
   type FocusData,
 } from '../src/politics.ts';
 import { replay } from '../src/replay.ts';
+import { applyGameRules, type GameRuleDef } from '../src/scenario.ts';
 import { evaluate, execute } from '../src/script.ts';
 import { GameSession } from '../src/session.ts';
 import { createState } from '../src/state.ts';
@@ -293,4 +294,90 @@ test('script validation reports unknown names and bad arguments', () => {
   ]) {
     assert.ok(messages.includes(expected), `missing "${expected}" in:\n${messages.join('\n')}`);
   }
+});
+
+test('ai_factors steer the AI: a rule flag flips which focus it picks', () => {
+  const s = newSession();
+  const world = s.world;
+  const steered: World = {
+    ...world,
+    focuses: world.focuses.map((f) =>
+      f.id === 'a'
+        ? { ...f, ai_factors: [{ if: { has_global_flag: 'rule_path_alt' }, factor: 100 }] }
+        : f,
+    ),
+  };
+  const run = (flags: string[]) => {
+    const state = createState({
+      seed: 3,
+      startDay: -12419,
+      countryTags: ['RED', 'BLU'],
+      provinceCount: 2,
+      owners: ['RED', 'BLU'],
+    });
+    state.globalFlags = flags;
+    const g = new GameSession(state, 3, { world: steered, systems: POLITICS_SYSTEMS });
+    g.advance(1);
+    return steered.focusIds[g.state.politics[2]!.focus!.focus];
+  };
+  assert.equal(run([]), 'b', 'weight 5 beats weight 1');
+  assert.equal(run(['rule_path_alt']), 'a', 'the factor makes a weigh 100');
+});
+
+test('the AI takes decisions with an ai_weight when it can afford them', () => {
+  const state = createState({
+    seed: 3,
+    startDay: -12419,
+    countryTags: ['RED', 'BLU'],
+    provinceCount: 2,
+    owners: ['RED', 'BLU'],
+  });
+  const world: World = {
+    ...makeWorld(),
+    decisions: [
+      {
+        id: 'propaganda',
+        name: 'P',
+        cost: 50,
+        once: true,
+        ai_weight: 1,
+        effects: [{ add_war_support: 0.1 }],
+      },
+    ],
+  };
+  const g = new GameSession(state, 3, { world, systems: POLITICS_SYSTEMS });
+  g.advance(24 * 24);
+  assert.deepEqual(g.state.politics[1]!.decisionsTaken, []);
+  g.advance(24 * 2);
+  assert.deepEqual(g.state.politics[1]!.decisionsTaken, [0]);
+});
+
+test('game rules set flags; random options pick deterministically from the seed', () => {
+  const rules: GameRuleDef[] = [
+    {
+      id: 'ai_path_RED',
+      name: 'Red path',
+      default: 'historical',
+      options: [
+        { id: 'historical', name: 'Historical' },
+        { id: 'alt', name: 'Alternative', country_flags: { RED: ['red_alt'] } },
+        { id: 'random', name: 'Random', random: true },
+      ],
+    },
+  ];
+  const make = (seed: number) =>
+    createState({ seed, startDay: 0, countryTags: ['RED'], provinceCount: 1, owners: ['RED'] });
+  const a = make(1);
+  assert.deepEqual(applyGameRules(a, rules), { ai_path_RED: 'historical' });
+  assert.deepEqual(a.globalFlags, ['rule_ai_path_RED_historical']);
+  const b = make(1);
+  applyGameRules(b, rules, { ai_path_RED: 'alt' });
+  assert.deepEqual(b.politics[1]!.flags, ['red_alt']);
+  const picks = new Set<string>();
+  for (let seed = 0; seed < 20; seed++) {
+    const one = applyGameRules(make(seed), rules, { ai_path_RED: 'random' }).ai_path_RED!;
+    assert.equal(applyGameRules(make(seed), rules, { ai_path_RED: 'random' }).ai_path_RED, one);
+    picks.add(one);
+  }
+  assert.deepEqual([...picks].sort(), ['alt', 'historical'], 'random never picks itself');
 });

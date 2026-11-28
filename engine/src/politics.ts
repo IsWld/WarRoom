@@ -90,13 +90,19 @@ export interface FocusData {
   available?: Trigger;
   effects?: Effects;
   ai_weight: number;
+  ai_factors?: AiFactor[];
   x: number;
   y: number;
+}
+export interface AiFactor {
+  if: Trigger;
+  factor: number;
 }
 export interface EventOptionData {
   name: string;
   effects?: Effects;
   ai_weight: number;
+  ai_factors?: AiFactor[];
 }
 export interface EventData {
   id: string;
@@ -117,6 +123,8 @@ export interface DecisionData {
   available?: Trigger;
   effects?: Effects;
   once: boolean;
+  ai_weight?: number;
+  ai_factors?: AiFactor[];
 }
 export interface IdeologyData {
   id: string;
@@ -237,6 +245,16 @@ export function canTakeDecision(
   return null;
 }
 
+export function takeDecision(state: GameState, world: World, country: number, d: number): void {
+  const decision = world.decisions[d]!;
+  const pol = state.politics[country]!;
+  pol.politicalPower -= toFixed(decision.cost);
+  pol.decisionsTaken.push(d);
+  execute(state, world, country, decision.effects, (target, id) =>
+    fireEvent(state, world, target, id),
+  );
+}
+
 /** Fires an event for a country: humans get it queued, the AI picks an option at once. */
 export function fireEvent(
   state: GameState,
@@ -253,7 +271,7 @@ export function fireEvent(
     if (!pol.pendingEvents.includes(e)) pol.pendingEvents.push(e);
     return;
   }
-  chooseEventOption(state, world, country, e, aiOption(state, world, e), depth);
+  chooseEventOption(state, world, country, e, aiOption(state, world, e, country), depth);
 }
 
 export function chooseEventOption(
@@ -274,13 +292,29 @@ export function chooseEventOption(
     );
 }
 
-function aiOption(state: GameState, world: World, e: number): number {
+/** Base weight times every factor whose trigger holds for `country`. */
+export function aiWeight(
+  state: GameState,
+  world: World,
+  country: number,
+  base: number,
+  factors: readonly AiFactor[] | undefined,
+): number {
+  let w = base;
+  for (const f of factors ?? []) if (evaluate(state, world, country, f.if)) w *= f.factor;
+  return w;
+}
+
+function aiOption(state: GameState, world: World, e: number, country: number): number {
   const options = world.events[e]!.options;
-  const total = options.reduce((s, o) => s + Math.max(0, Math.round(o.ai_weight * 100)), 0);
+  const weights = options.map((o) =>
+    Math.max(0, Math.round(aiWeight(state, world, country, o.ai_weight, o.ai_factors) * 100)),
+  );
+  const total = weights.reduce((s, w) => s + w, 0);
   if (total <= 0) return 0;
   let roll = nextInt(state.rng, total);
   for (let i = 0; i < options.length; i++) {
-    roll -= Math.max(0, Math.round(options[i]!.ai_weight * 100));
+    roll -= weights[i]!;
     if (roll < 0) return i;
   }
   return 0;
@@ -345,13 +379,30 @@ function dailyPolitics(state: GameState, world: World): void {
       let bestWeight = 0;
       for (const f of focusesFor(state, world, c)) {
         if (canStartFocus(state, world, c, f) !== null) continue;
-        const w = world.focuses[f]!.ai_weight;
+        const focus = world.focuses[f]!;
+        const w = aiWeight(state, world, c, focus.ai_weight, focus.ai_factors);
         if (w > bestWeight) {
           best = f;
           bestWeight = w;
         }
       }
       if (best >= 0) pol.focus = { focus: best, progress: 0 };
+    }
+    // AI: take at most one decision a day, the highest-weight one it can take.
+    {
+      let best = -1;
+      let bestWeight = 0;
+      for (let d = 0; d < world.decisions.length; d++) {
+        const decision = world.decisions[d]!;
+        if (!decision.ai_weight) continue;
+        if (canTakeDecision(state, world, c, d) !== null) continue;
+        const w = aiWeight(state, world, c, decision.ai_weight, decision.ai_factors);
+        if (w > bestWeight) {
+          best = d;
+          bestWeight = w;
+        }
+      }
+      if (best >= 0) takeDecision(state, world, c, best);
     }
     // AI: fill empty research slots with the earliest available tech.
     for (let slot = 0; slot < pol.research.length; slot++) {

@@ -4,10 +4,12 @@
  */
 import { startApp, type AppHandle } from './app.ts';
 import { buildModel, decodeImage, findMapImage, loadContent, makeWorld } from './boot/load.ts';
-import type { CountryDef, Defines } from '../../engine/src/content/schemas.ts';
+import type { CountryDef, Defines, SetupDef } from '../../engine/src/content/schemas.ts';
+import type { GameRuleDef } from '../../engine/src/scenario.ts';
 import { startGame } from './game/controller.ts';
 import { checkWebGl } from './map/renderer.ts';
 import { createGameControls } from './ui/game-controls.ts';
+import { showPregame } from './ui/pregame.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
 
@@ -73,29 +75,36 @@ async function boot(): Promise<void> {
       map,
       ...(step.usingSample ? { notice: 'Sample map' } : {}),
     });
-    loading.set(0.9, 'Starting the simulation…');
-    await nextFrame();
-    const game = (step.content.defines as Defines).game;
-    const controller = await startGame({
-      content: step.content,
-      model,
-      setupId: world.setup?.id ?? '1936',
-      seed: game?.default_seed ?? 1936,
-      speeds: game?.speeds ?? [2, 6, 24, 72, 240],
-      app: handle,
-      onError: (message) => console.error('Simulation error:', message),
-    });
-    createGameControls(
-      controller,
-      handle.slots,
-      (step.content.collections.countries ?? []) as CountryDef[],
-      root,
-    );
-    window.__warroomGame = controller;
     loading.set(1, 'Ready');
     await handle.frame();
     loading.remove();
     window.__warroom = handle;
+
+    // Pre-game choices, then the simulation.
+    const game = (step.content.defines as Defines).game;
+    const setups = (step.content.collections.setups ?? []) as SetupDef[];
+    const countries = (step.content.collections.countries ?? []) as CountryDef[];
+    const playable = [...new Set(Object.values(world.setup?.states ?? {}).map((s) => s.owner))];
+    const choices = await showPregame(root, {
+      setups,
+      countries,
+      playable,
+      rules: (step.content.collections.game_rules ?? []) as unknown as GameRuleDef[],
+      defaultSeed: game?.default_seed ?? 1936,
+    });
+    const controller = await startGame({
+      content: step.content,
+      model,
+      setupId: choices.setupId,
+      seed: choices.seed,
+      speeds: game?.speeds ?? [2, 6, 24, 72, 240],
+      rules: choices.rules,
+      playerTag: choices.playerTag,
+      app: handle,
+      onError: (message) => console.error('Simulation error:', message),
+    });
+    createGameControls(controller, handle.slots, countries, root);
+    window.__warroomGame = controller;
     window.__warroomStatus = 'ready';
   } catch (error) {
     console.error(error);
