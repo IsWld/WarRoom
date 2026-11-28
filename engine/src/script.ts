@@ -4,6 +4,19 @@
  * them against the state for one root country and validates them at load time.
  */
 import { parseDay } from './calendar.ts';
+import {
+  addTension,
+  addWarGoal,
+  createFaction,
+  factionOf,
+  guarantee,
+  hasWarGoal,
+  joinFaction,
+  leaveFaction,
+  makePuppet,
+  overlordOf,
+  sameFaction,
+} from './diplomacy.ts';
 import { applyCommand, validateCommand, type Command } from './commands.ts';
 import { toFixed } from './fixed.ts';
 import { effectiveStability, effectiveWarSupport } from './politics.ts';
@@ -117,6 +130,38 @@ export function evaluate(
         ok = n > Number(value);
         break;
       }
+      case 'is_in_faction':
+        ok = (factionOf(state, root) !== undefined) === value;
+        break;
+      case 'is_faction_leader':
+        ok = (factionOf(state, root)?.leader === root) === value;
+        break;
+      case 'is_in_faction_with': {
+        const c = countryArg(state, root, value);
+        ok = c > NO_COUNTRY && c !== root && sameFaction(state, root, c);
+        break;
+      }
+      case 'is_subject':
+        ok = overlordOf(state, root) > NO_COUNTRY === value;
+        break;
+      case 'is_subject_of': {
+        const c = countryArg(state, root, value);
+        ok = c > NO_COUNTRY && overlordOf(state, root) === c;
+        break;
+      }
+      case 'has_war_goal_on': {
+        const c = countryArg(state, root, value);
+        ok = c > NO_COUNTRY && hasWarGoal(state, root, c);
+        break;
+      }
+      case 'has_capitulated': {
+        const c = countryArg(state, root, value);
+        ok = c > NO_COUNTRY && state.diplomacy.capitulations.includes(c);
+        break;
+      }
+      case 'tension_above':
+        ok = state.diplomacy.tension > toFixed(Number(value));
+        break;
       case 'all':
         ok = (value as Trigger[]).every((t) => evaluate(state, world, root, t));
         break;
@@ -266,6 +311,7 @@ export function execute(
               type: 'DeclareWar',
               country: tag,
               target: state.countryTags[target]!,
+              free: true,
             });
           break;
         }
@@ -286,6 +332,59 @@ export function execute(
           const v = value as { event: string; country: string };
           const c = countryArg(state, root, v.country);
           if (c > NO_COUNTRY) fire(c, v.event);
+          break;
+        }
+        case 'add_tension':
+          addTension(state, toFixed(Number(value)));
+          break;
+        case 'create_war_goal': {
+          const v = value as { target: string; type: string };
+          const target = countryArg(state, root, v.target);
+          if (
+            target > NO_COUNTRY &&
+            target !== root &&
+            (v.type === 'conquest' || v.type === 'puppet')
+          )
+            addWarGoal(state, world, root, target, v.type);
+          break;
+        }
+        case 'create_faction':
+          if (!factionOf(state, root)) createFaction(state, root, String(value));
+          break;
+        case 'join_faction_of': {
+          // Root joins the faction that `value` is in.
+          const c = countryArg(state, root, value);
+          const f = c > NO_COUNTRY ? factionOf(state, c) : undefined;
+          if (f && !factionOf(state, root)) joinFaction(state, f.leader, root);
+          break;
+        }
+        case 'add_to_faction': {
+          const c = countryArg(state, root, value);
+          const f = factionOf(state, root);
+          if (f && c > NO_COUNTRY) joinFaction(state, f.leader, c);
+          break;
+        }
+        case 'leave_faction':
+          if (value === true) leaveFaction(state, root);
+          break;
+        case 'puppet': {
+          const c = countryArg(state, root, value);
+          if (c > NO_COUNTRY && c !== root && state.provinces.owner.includes(c))
+            makePuppet(state, root, c);
+          break;
+        }
+        case 'release_subject': {
+          const c = countryArg(state, root, value);
+          if (c > NO_COUNTRY && overlordOf(state, c) === root)
+            state.diplomacy.overlord[c] = NO_COUNTRY;
+          break;
+        }
+        case 'give_guarantee': {
+          const c = countryArg(state, root, value);
+          if (c > NO_COUNTRY && c !== root) {
+            pol.politicalPower += world.diplomacyDefines.guaranteeCost; // scripted guarantees are free
+            guarantee(state, world, root, c);
+          }
           break;
         }
         case 'if': {
@@ -339,6 +438,14 @@ const TRIGGERS: Record<string, ArgKind> = {
   war_support_above: 'number',
   political_power_above: 'number',
   num_divisions_above: 'number',
+  is_in_faction: 'bool',
+  is_faction_leader: 'bool',
+  is_in_faction_with: 'tag',
+  is_subject: 'bool',
+  is_subject_of: 'tag',
+  has_war_goal_on: 'tag',
+  has_capitulated: 'tag',
+  tension_above: 'number',
   all: 'triggers',
   any: 'triggers',
   not: 'trigger',
@@ -364,6 +471,15 @@ const EFFECTS: Record<string, ArgKind> = {
   annex_country: 'tag',
   declare_war_on: 'tag',
   white_peace: 'tag',
+  add_tension: 'number',
+  create_war_goal: 'object',
+  create_faction: 'string',
+  join_faction_of: 'tag',
+  add_to_faction: 'tag',
+  leave_faction: 'bool',
+  puppet: 'tag',
+  release_subject: 'tag',
+  give_guarantee: 'tag',
   country_event: 'string',
   fire_event_for: 'object',
   if: 'object',
@@ -501,6 +617,12 @@ export function validateEffects(
           errors.push(`${at}.transfer_state: unknown state "${String(v.state)}"`);
         if (v.to !== 'ROOT' && !ctx.countries.has(String(v.to)))
           errors.push(`${at}.transfer_state: unknown country "${String(v.to)}"`);
+      }
+      if (key === 'create_war_goal' && typeof v === 'object' && v !== null) {
+        if (v.target !== 'ROOT' && !ctx.countries.has(String(v.target)))
+          errors.push(`${at}.create_war_goal: unknown country "${String(v.target)}"`);
+        if (v.type !== 'conquest' && v.type !== 'puppet')
+          errors.push(`${at}.create_war_goal: type must be conquest or puppet`);
       }
       if (key === 'fire_event_for' && typeof v === 'object' && v !== null) {
         if (!ctx.events.has(String(v.event)))

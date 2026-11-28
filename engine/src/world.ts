@@ -1,3 +1,4 @@
+import { DEFAULT_DIPLOMACY_DEFINES, diplomacyDefines, type DiplomacyDefines } from './diplomacy.ts';
 /**
  * The World is the immutable data a game runs on: the map graph, terrain effects, unit
  * templates and balance constants. It is built once from content and never saved (it is
@@ -148,6 +149,7 @@ export interface World {
   decisionIds: string[];
   decisions: DecisionData[];
   politicsDefines: PoliticsDefines;
+  diplomacyDefines: DiplomacyDefines;
 }
 
 export const DEFAULT_COMBAT: CombatDefines = {
@@ -209,6 +211,7 @@ export const EMPTY_WORLD: World = {
   decisionIds: [],
   decisions: [],
   politicsDefines: DEFAULT_POLITICS_DEFINES,
+  diplomacyDefines: DEFAULT_DIPLOMACY_DEFINES,
 };
 
 /** Derives division stats from its battalions (see docs/design/land-warfare.md). */
@@ -277,6 +280,7 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
     economy?: Record<string, number>;
     supply?: Record<string, number>;
     politics?: Record<string, number>;
+    diplomacy?: Record<string, number>;
   };
   const terrain = (content.collections.terrain ?? []) as TerrainDef[];
   const battalions = (content.collections.battalions ?? []) as BattalionDef[];
@@ -435,6 +439,7 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
       supplyAttrition: efx(sup, 'attrition', DEFAULT_ECONOMY.supplyAttrition),
     },
     ...politicsData(content, defines.politics ?? {}),
+    diplomacyDefines: diplomacyDefines(defines.diplomacy ?? {}),
   };
 }
 

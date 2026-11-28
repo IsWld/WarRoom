@@ -121,6 +121,8 @@ export interface DecisionData {
 export interface IdeologyData {
   id: string;
   name: string;
+  /** World tension (0–1) needed before this ideology may justify war goals. */
+  justify_tension?: number;
   modifiers: Partial<Record<ModifierKey, number>>;
 }
 export interface PoliticsDefines {

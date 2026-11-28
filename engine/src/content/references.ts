@@ -174,6 +174,34 @@ export function checkScripts(content: LoadedContent): ContentError[] {
         if (!ctx.equipment.has(id)) out.push(`${tag}: unknown equipment "${id}"`);
       }
     }
+    const dip = setup.diplomacy as
+      | {
+          factions?: { members: string[] }[];
+          guarantees?: [string, string][];
+          subjects?: Record<string, string>;
+          war_goals?: { holder: string; target: string }[];
+          wars?: [string, string][];
+        }
+      | undefined;
+    if (dip) {
+      const tags = [
+        ...(dip.factions ?? []).flatMap((f) => f.members),
+        ...(dip.guarantees ?? []).flat(),
+        ...Object.entries(dip.subjects ?? {}).flat(),
+        ...(dip.war_goals ?? []).flatMap((g) => [g.holder, g.target]),
+        ...(dip.wars ?? []).flat(),
+      ];
+      for (const t of new Set(tags))
+        if (!ctx.countries.has(t)) out.push(`diplomacy: unknown country "${t}"`);
+      const seen = new Map<string, number>();
+      (dip.factions ?? []).forEach((f, i) => {
+        for (const m of f.members) {
+          if (seen.has(m))
+            out.push(`diplomacy.factions[${i}]: ${m} is already in faction ${seen.get(m)}`);
+          seen.set(m, i);
+        }
+      });
+    }
     report(`setups/${setup.id}`, out);
   }
   return errors;

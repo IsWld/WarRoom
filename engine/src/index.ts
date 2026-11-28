@@ -19,3 +19,4 @@ export * from './ai.ts';
 export * from './economy.ts';
 export * from './politics.ts';
 export * from './script.ts';
+export * from './diplomacy.ts';

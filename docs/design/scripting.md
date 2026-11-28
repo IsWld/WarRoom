@@ -96,3 +96,5 @@ National spirits, technologies and ideologies carry `modifiers`, summed per coun
 | `political_power_gain`                | +x political power per day                                |
 | `stability`, `war_support`            | +x to the daily drift target                              |
 | `division_attack`, `division_defense` | +x × attacks / blocking in combat                         |
+
+Diplomacy triggers and effects are listed in [diplomacy.md](diplomacy.md).

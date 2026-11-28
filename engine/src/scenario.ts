@@ -2,11 +2,12 @@
  * Creates a game state from merged content, the map model and a scenario setup.
  */
 import { parseDay } from './calendar.ts';
+import { toFixed } from './fixed.ts';
 import type { CountryDef, SetupDef } from './content/schemas.ts';
 import type { LoadedContent } from './content/types.ts';
 import type { MapModel } from './map/model.ts';
 import { applyCommands } from './sim.ts';
-import { createState, type GameState } from './state.ts';
+import { createState, setWar, type GameState } from './state.ts';
 import type { World } from './world.ts';
 
 export interface NewGameOptions {
@@ -110,6 +111,27 @@ export function createGameFromContent(
         });
       }
     }
+  }
+
+  // Diplomacy: factions (first member leads), guarantees, subjects, war goals, wars.
+  const dip = setup.diplomacy;
+  if (dip) {
+    const c = (t: string) => {
+      const i = state.countryTags.indexOf(t);
+      if (i <= 0) throw new Error(`Setup "${setup.id}": unknown country "${t}" in diplomacy`);
+      return i;
+    };
+    state.diplomacy.tension = toFixed(dip.tension);
+    for (const f of dip.factions) {
+      const members = f.members.map(c);
+      state.diplomacy.factions.push({ name: f.name, leader: members[0]!, members });
+    }
+    for (const [g, t] of dip.guarantees) state.diplomacy.guarantees.push([c(g), c(t)]);
+    for (const [sub, lord] of Object.entries(dip.subjects))
+      state.diplomacy.overlord[c(sub)] = c(lord);
+    for (const g of dip.war_goals)
+      state.diplomacy.warGoals.push({ holder: c(g.holder), target: c(g.target), kind: g.type });
+    for (const [a, b] of dip.wars) setWar(state, c(a), c(b), true);
   }
 
   // Starting armies.

@@ -1,4 +1,22 @@
 import { addDivision, divisionIndex } from './divisions.ts';
+import {
+  addWarGoal,
+  annexCountry,
+  canCreateFaction,
+  canDeclareWar,
+  canInvite,
+  canJustify,
+  createFaction,
+  declareWar,
+  factionOf,
+  guarantee,
+  invite,
+  joinFaction,
+  leaveFaction,
+  overlordOf,
+  startJustification,
+  type WarGoalKind,
+} from './diplomacy.ts';
 import { canBuild } from './economy.ts';
 import {
   canResearch,
@@ -22,7 +40,18 @@ export type Command =
   | { type: 'SetOwner'; province: number; country: string }
   /** Debug: `country` takes over everything `target` owns and controls. */
   | { type: 'Annex'; country: string; target: string }
-  | { type: 'DeclareWar'; country: string; target: string }
+  /** Needs a war goal on the target unless `free` (debug, console and scripts). */
+  | { type: 'DeclareWar'; country: string; target: string; free?: boolean }
+  | { type: 'JustifyWarGoal'; country: string; target: string; goal: string }
+  /** Debug / scripts: grants a war goal at once. */
+  | { type: 'AddWarGoal'; country: string; target: string; goal: string }
+  | { type: 'CreateFaction'; country: string; name: string }
+  | { type: 'InviteToFaction'; country: string; target: string }
+  /** A human answers a faction invitation from `leader`. */
+  | { type: 'AnswerInvite'; country: string; leader: string; accept: boolean }
+  | { type: 'LeaveFaction'; country: string }
+  | { type: 'Guarantee'; country: string; target: string }
+  | { type: 'RevokeGuarantee'; country: string; target: string }
   /** Ends a war; each side gets back the provinces it owns that the other controls. */
   | { type: 'WhitePeace'; country: string; target: string }
   | { type: 'MoveDivision'; division: number; target: number }
@@ -74,9 +103,60 @@ export function validateCommand(state: GameState, command: Command, world: World
       if (a <= NO_COUNTRY) return `Unknown country "${command.country}"`;
       if (b <= NO_COUNTRY) return `Unknown country "${command.target}"`;
       if (a === b) return 'A country cannot do that to itself';
-      if (command.type === 'DeclareWar' && atWar(state, a, b)) return 'Already at war';
+      if (command.type === 'DeclareWar') {
+        if (command.free) return atWar(state, a, b) ? 'Already at war' : null;
+        return canDeclareWar(state, a, b);
+      }
       if (command.type === 'WhitePeace' && !atWar(state, a, b)) return 'Not at war';
       return null;
+    }
+    case 'JustifyWarGoal':
+    case 'AddWarGoal':
+    case 'InviteToFaction':
+    case 'Guarantee':
+    case 'RevokeGuarantee':
+    case 'AnswerInvite': {
+      const a = country(command.country);
+      const b = country(command.type === 'AnswerInvite' ? command.leader : command.target);
+      if (a <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      if (b <= NO_COUNTRY) return 'Unknown target country';
+      if (a === b) return 'A country cannot do that to itself';
+      switch (command.type) {
+        case 'JustifyWarGoal':
+          return canJustify(state, world, a, b, command.goal);
+        case 'AddWarGoal':
+          return command.goal === 'conquest' || command.goal === 'puppet'
+            ? null
+            : `Unknown war goal "${command.goal}"`;
+        case 'InviteToFaction':
+          return canInvite(state, a, b);
+        case 'Guarantee':
+          if (overlordOf(state, a) > NO_COUNTRY) return 'Subjects cannot guarantee';
+          if (state.diplomacy.guarantees.some(([g, t]) => g === a && t === b))
+            return 'Already guaranteed';
+          if (atWar(state, a, b)) return 'At war with the target';
+          return state.politics[a]!.politicalPower < world.diplomacyDefines.guaranteeCost
+            ? 'Not enough political power'
+            : null;
+        case 'RevokeGuarantee':
+          return state.diplomacy.guarantees.some(([g, t]) => g === a && t === b)
+            ? null
+            : 'No such guarantee';
+        case 'AnswerInvite':
+          return state.diplomacy.invites.some((i) => i.leader === b && i.target === a) &&
+            factionOf(state, b) !== undefined
+            ? null
+            : 'No such invitation';
+      }
+      return null;
+    }
+    case 'CreateFaction':
+    case 'LeaveFaction': {
+      const a = country(command.country);
+      if (a <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      if (command.type === 'LeaveFaction') return factionOf(state, a) ? null : 'Not in a faction';
+      if (command.name.trim() === '') return 'A faction needs a name';
+      return canCreateFaction(state, a);
     }
     case 'MoveDivision': {
       const i = divisionIndex(state.divisions, command.division);
@@ -203,22 +283,59 @@ export function applyCommand(state: GameState, command: Command, world: World): 
       controller[command.province] = index;
       return;
     }
-    case 'Annex': {
+    case 'Annex':
+      annexCountry(state, world, country(command.country), country(command.target));
+      return;
+    case 'DeclareWar':
+      declareWar(state, world, country(command.country), country(command.target));
+      return;
+    case 'JustifyWarGoal':
+      startJustification(
+        state,
+        world,
+        country(command.country),
+        country(command.target),
+        command.goal as WarGoalKind,
+      );
+      return;
+    case 'AddWarGoal':
+      addWarGoal(
+        state,
+        world,
+        country(command.country),
+        country(command.target),
+        command.goal as WarGoalKind,
+      );
+      return;
+    case 'CreateFaction':
+      createFaction(state, country(command.country), command.name.trim());
+      return;
+    case 'InviteToFaction':
+      invite(state, country(command.country), country(command.target));
+      return;
+    case 'AnswerInvite': {
       const a = country(command.country);
-      const b = country(command.target);
-      for (let i = 0; i < count; i++) {
-        if (owner[i] === b) owner[i] = a;
-        if (controller[i] === b) controller[i] = a;
-      }
-      const d = state.divisions;
-      for (let i = 0; i < d.count; i++) if (d.owner[i] === b) d.owner[i] = a;
-      // The annexed country's wars end; its enemies are not automatically at war with `a`.
-      for (let c = 0; c < state.countryTags.length; c++) setWar(state, b, c, false);
+      const leader = country(command.leader);
+      state.diplomacy.invites = state.diplomacy.invites.filter(
+        (i) => !(i.leader === leader && i.target === a),
+      );
+      if (command.accept) joinFaction(state, leader, a);
       return;
     }
-    case 'DeclareWar':
-      setWar(state, country(command.country), country(command.target), true);
+    case 'LeaveFaction':
+      leaveFaction(state, country(command.country));
       return;
+    case 'Guarantee':
+      guarantee(state, world, country(command.country), country(command.target));
+      return;
+    case 'RevokeGuarantee': {
+      const a = country(command.country);
+      const b = country(command.target);
+      state.diplomacy.guarantees = state.diplomacy.guarantees.filter(
+        ([g, t]) => !(g === a && t === b),
+      );
+      return;
+    }
     case 'WhitePeace': {
       const a = country(command.country);
       const b = country(command.target);

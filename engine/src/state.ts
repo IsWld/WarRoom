@@ -1,8 +1,9 @@
+import { emptyDiplomacy, type Diplomacy } from './diplomacy.ts';
 import { createDivisions, type DivisionArrays } from './divisions.ts';
 import { emptyPolitics, type CountryPolitics } from './politics.ts';
 import { createRng, type RngState } from './rng.ts';
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 /** Country index 0 is reserved for "nobody" (unowned land, open sea). */
 export const NO_COUNTRY = 0;
@@ -42,6 +43,7 @@ export interface GameState {
   /** Per country index. */
   politics: CountryPolitics[];
   globalFlags: string[];
+  diplomacy: Diplomacy;
 }
 
 export interface ProductionLine {
@@ -126,6 +128,7 @@ export function createState(options: CreateStateOptions): GameState {
     economy: countryTags.map(() => emptyEconomy()),
     politics: countryTags.map(() => emptyPolitics()),
     globalFlags: [],
+    diplomacy: emptyDiplomacy(countryTags.length),
   };
 }
 

@@ -2,6 +2,7 @@ import { HOURS_PER_DAY } from './calendar.ts';
 import { applyCommand, validateCommand, type Command } from './commands.ts';
 import type { GameState } from './state.ts';
 import { AI_SYSTEMS } from './ai.ts';
+import { DIPLOMACY_SYSTEMS } from './diplomacy.ts';
 import { ECONOMY_SYSTEMS } from './economy.ts';
 import { POLITICS_SYSTEMS } from './politics.ts';
 import { WARFARE_SYSTEMS } from './warfare.ts';
@@ -28,6 +29,7 @@ export interface StepResult {
 export const SYSTEMS: readonly System[] = [
   ...AI_SYSTEMS,
   ...POLITICS_SYSTEMS,
+  ...DIPLOMACY_SYSTEMS,
   ...ECONOMY_SYSTEMS,
   ...WARFARE_SYSTEMS,
 ];

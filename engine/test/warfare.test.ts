@@ -164,7 +164,7 @@ test('divisions cannot enter neutral territory, but can after war is declared', 
     s.execute([{ type: 'MoveDivision', division: id, target: 4 }]).rejected[0]?.reason,
     'No route to the target',
   );
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   assert.ok(atWar(s.state, 1, 2));
   assert.deepEqual(s.execute([{ type: 'MoveDivision', division: id, target: 4 }]).rejected, []);
   // Neutral GRY still blocks.
@@ -174,7 +174,7 @@ test('divisions cannot enter neutral territory, but can after war is declared', 
 test('movement takes distance / speed hours and occupies enemy provinces', () => {
   const s = newSession();
   const id = spawn(s, 'RED', 2);
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.execute([{ type: 'MoveDivision', division: id, target: 4 }]);
   // 50 km into mountains at 4 km/h with move cost 2 → 25 hours.
   s.advance(24);
@@ -199,7 +199,7 @@ function battle(
   const from = defenderProvince - 1;
   for (let k = 0; k < attackers; k++) ids.push(spawn(s, 'RED', from, attackerTemplate));
   for (let k = 0; k < defenders; k++) spawn(s, 'BLU', defenderProvince);
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.execute(
     ids.map((division) => ({ type: 'MoveDivision' as const, division, target: defenderProvince })),
   );
@@ -249,7 +249,7 @@ test('an encircled defender is destroyed', () => {
   const s = newSession();
   const a = [spawn(s, 'RED', 4), spawn(s, 'RED', 4), spawn(s, 'RED', 4)];
   spawn(s, 'BLU', 5);
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.execute([{ type: 'SetController', province: 4, country: 'RED' }]);
   s.execute(a.map((division) => ({ type: 'MoveDivision' as const, division, target: 5 })));
   s.advance(24 * 10);
@@ -260,7 +260,7 @@ test('an encircled defender is destroyed', () => {
 
 test('white peace returns occupied provinces', () => {
   const s = newSession();
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.execute([{ type: 'SetController', province: 3, country: 'RED' }]);
   s.execute([{ type: 'WhitePeace', country: 'RED', target: 'BLU' }]);
   assert.equal(s.state.provinces.controller[3], 2);
@@ -273,7 +273,7 @@ test('warfare is deterministic, survives save/load, and replays exactly', () => 
     const ids = [spawn(s, 'RED', 1), spawn(s, 'RED', 1), spawn(s, 'RED', 2, 'panzer_division')];
     spawn(s, 'BLU', 4);
     spawn(s, 'BLU', 5);
-    s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+    s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
     s.execute(ids.map((division) => ({ type: 'MoveDivision' as const, division, target: 5 })));
     for (let h = 0; h < 24 * 15; h++) {
       if (h === reloadAt) {
@@ -303,18 +303,20 @@ test('the AI pushes into undefended enemy land and defends its front', () => {
   spawn(s, 'RED', 0);
   spawn(s, 'RED', 1);
   spawn(s, 'RED', 2);
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.advance(24 * 6);
   // BLU has no army: RED's AI walks in and occupies BLU land.
+  // (If BLU is overrun completely it capitulates; with no war goal it gets its land back.)
   const occupied = [3, 4, 5].filter((p) => s.state.provinces.controller[p] === 1).length;
-  assert.ok(occupied >= 2, `occupied ${occupied}`);
+  const capitulated = s.state.diplomacy.capitulations.includes(2);
+  assert.ok(occupied >= 2 || capitulated, `occupied ${occupied}`);
 });
 
 test('a human-controlled country is left alone by the AI', () => {
   const s = newSession(makeWorld(), true);
   spawn(s, 'RED', 2);
   s.execute([{ type: 'SetHuman', country: 'RED', human: true }]);
-  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+  s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
   s.advance(24 * 6);
   assert.equal(s.state.divisions.location[0], 2, 'no orders were issued for the human');
 });
@@ -324,7 +326,7 @@ test('AI games replay exactly', () => {
     const s = newSession(makeWorld(), true);
     for (const p of [0, 1, 2]) spawn(s, 'RED', p);
     for (const p of [4, 5]) spawn(s, 'BLU', p);
-    s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU' }]);
+    s.execute([{ type: 'DeclareWar', country: 'RED', target: 'BLU', free: true }]);
     s.advance(24 * 20);
     return s;
   };

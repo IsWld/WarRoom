@@ -4,15 +4,18 @@ The full plan lives in the project's "Grand Strategy Browser Game — Build Plan
 tracks progress in the repo. Every phase ends with a playable build and a gate that must pass
 before the next phase starts.
 
+"Engine done" means the simulation, its content format and its tests are in; the UI for it
+comes with the client integration.
+
 | Phase | Name                                | Gate                                               | Status      |
 | ----- | ----------------------------------- | -------------------------------------------------- | ----------- |
 | 0     | Foundations                         | CI green; a broken mod shows clear errors          | In progress |
-| 1     | Map on screen                       | 60 fps pan; repaint under 5 ms                     | Not started |
-| 2     | Time, orders and saving             | Reloaded save matches the uninterrupted state hash | Not started |
-| 3     | Land warfare                        | 1939 Germany vs. Poland is fun for 30 minutes      | Not started |
-| 4     | Economy and production              | Factories visibly sustain armies                   | Not started |
-| 5     | Research, politics, focuses, events | A focus tree works as a pure mod                   | Not started |
-| 6     | Diplomacy and war goals             | War and peace through diplomacy alone              | Not started |
+| 1     | Map on screen                       | 60 fps pan; repaint under 5 ms                     | In progress |
+| 2     | Time, orders and saving             | Reloaded save matches the uninterrupted state hash | Engine done |
+| 3     | Land warfare                        | 1939 Germany vs. Poland is fun for 30 minutes      | Engine done |
+| 4     | Economy and production              | Factories visibly sustain armies                   | Engine done |
+| 5     | Research, politics, focuses, events | A focus tree works as a pure mod                   | Engine done |
+| 6     | Diplomacy and war goals             | War and peace through diplomacy alone              | Engine done |
 | 7     | AI and AI decision paths            | AI-vs-AI war looks historical in most seeded runs  | Not started |
 | 8     | Whole world at full scale           | Full map; one game day under 50 ms                 | Not started |
 | 9     | Naval, air and deep supply          | Sea Lion and Barbarossa play well                  | Not started |

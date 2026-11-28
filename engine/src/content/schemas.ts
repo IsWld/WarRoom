@@ -179,6 +179,24 @@ export const setupCountrySchema = z
   .strict();
 
 /** A scenario start position, e.g. 1936. States are keyed by state id. */
+const warGoalKind = z.enum(['conquest', 'puppet']);
+export const setupDiplomacySchema = z
+  .object({
+    tension: ratio.default(0),
+    factions: z
+      .array(z.object({ name: z.string().min(1), members: z.array(tag).min(1) }).strict())
+      .default([]),
+    guarantees: z.array(z.tuple([tag, tag])).default([]),
+    /** Subject tag → overlord tag. */
+    subjects: z.record(tag, tag).default({}),
+    war_goals: z
+      .array(z.object({ holder: tag, target: tag, type: warGoalKind }).strict())
+      .default([]),
+    /** Pairs already at war on the start date. */
+    wars: z.array(z.tuple([tag, tag])).default([]),
+  })
+  .strict();
+
 export const setupSchema = z
   .object({
     id: z.string().min(1),
@@ -188,6 +206,7 @@ export const setupSchema = z
     divisions: z.array(setupDivisionSchema).default([]),
     /** Per-country starting economy. */
     countries: z.record(tag, setupCountrySchema).default({}),
+    diplomacy: setupDiplomacySchema.optional(),
   })
   .strict();
 
@@ -229,7 +248,13 @@ const effects = z.union([
 ]);
 
 export const ideologySchema = z
-  .object({ id: slug, name: z.string().min(1), color: rgb, modifiers })
+  .object({
+    id: slug,
+    name: z.string().min(1),
+    color: rgb,
+    justify_tension: ratio.default(0),
+    modifiers,
+  })
   .strict();
 
 export const spiritSchema = z
@@ -311,6 +336,21 @@ export const politicsDefinesSchema = z
   })
   .strict();
 
+export const diplomacyDefinesSchema = z
+  .object({
+    justify_days: z.number().int().positive(),
+    justify_cost: z.number().nonnegative(),
+    guarantee_cost: z.number().nonnegative(),
+    capitulation_share: ratio,
+    tension_justify: ratio,
+    tension_declare: ratio,
+    tension_annex: ratio,
+    tension_decay: ratio,
+    ai_declare_ratio: z.number().positive(),
+  })
+  .partial()
+  .strict();
+
 export const combatDefinesSchema = z
   .object({
     width: z.number().positive(),
@@ -364,6 +404,7 @@ export const definesSchema = z
     combat: combatDefinesSchema.optional(),
     economy: economyDefinesSchema.optional(),
     politics: politicsDefinesSchema.optional(),
+    diplomacy: diplomacyDefinesSchema.optional(),
     supply: supplyDefinesSchema.optional(),
   })
   .passthrough();

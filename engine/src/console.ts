@@ -4,6 +4,8 @@
  *   tag GER            play as Germany (client action)
  *   annex POL          the player's country annexes Poland
  *   annex GER POL      Germany annexes Poland
+ *   war [GER] POL      declare war without a war goal (allies are called as usual)
+ *   peace [GER] POL    white peace
  *   owner 123 GER      province id 123 becomes German (owner and controller)
  *   control 123 GER    province id 123 becomes German-controlled
  *   speed 3            set game speed 0–5 (client action; 0 pauses)
@@ -29,6 +31,8 @@ export interface ConsoleContext {
 export const CONSOLE_HELP = [
   'tag <TAG>                 play as a country',
   'annex [<TAG>] <TARGET>    annex a country (defaults to your country)',
+  'war [<TAG>] <TARGET>      declare war, no war goal needed',
+  'peace [<TAG>] <TARGET>    white peace',
   'owner <province> <TAG>    give a province to a country',
   'control <province> <TAG>  give control of a province to a country',
   'speed <0-5>               set game speed (0 pauses)',
@@ -52,10 +56,13 @@ export function parseConsoleLine(line: string, ctx: ConsoleContext): ConsoleResu
       return { kind: 'tag', tag, message: `Now playing as ${tag}` };
     }
 
-    case 'annex': {
+    case 'annex':
+    case 'war':
+    case 'peace': {
+      const verb = name!.toLowerCase();
       const [country, target] =
         args.length >= 2 ? [tagArg(0), tagArg(1)] : [ctx.playerTag ?? undefined, tagArg(0)];
-      if (!target) return { kind: 'error', message: 'Usage: annex [<TAG>] <TARGET>' };
+      if (!target) return { kind: 'error', message: `Usage: ${verb} [<TAG>] <TARGET>` };
       if (!country)
         return {
           kind: 'error',
@@ -64,6 +71,18 @@ export function parseConsoleLine(line: string, ctx: ConsoleContext): ConsoleResu
       for (const t of [country, target]) {
         if (!ctx.isCountry(t)) return { kind: 'error', message: `Unknown country "${t}"` };
       }
+      if (verb === 'war')
+        return {
+          kind: 'commands',
+          commands: [{ type: 'DeclareWar', country, target, free: true }],
+          message: `${country} declares war on ${target}`,
+        };
+      if (verb === 'peace')
+        return {
+          kind: 'commands',
+          commands: [{ type: 'WhitePeace', country, target }],
+          message: `${country} makes peace with ${target}`,
+        };
       return {
         kind: 'commands',
         commands: [{ type: 'Annex', country, target }],

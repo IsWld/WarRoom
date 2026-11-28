@@ -1,3 +1,4 @@
+import { cloneDiplomacy, type Diplomacy } from './diplomacy.ts';
 import { createDivisions } from './divisions.ts';
 import type { CountryPolitics } from './politics.ts';
 import { STATE_VERSION, type CountryEconomy, type GameState } from './state.ts';
@@ -34,6 +35,7 @@ export interface Snapshot {
   economy: CountryEconomy[];
   politics: CountryPolitics[];
   globalFlags: string[];
+  diplomacy: Diplomacy;
 }
 
 export function toSnapshot(state: GameState): Snapshot {
@@ -77,6 +79,7 @@ export function toSnapshot(state: GameState): Snapshot {
     economy: cloneEconomy(state.economy),
     politics: clonePolitics(state.politics),
     globalFlags: [...state.globalFlags],
+    diplomacy: cloneDiplomacy(state.diplomacy),
   };
 }
 
@@ -150,6 +153,7 @@ export function fromSnapshot(snapshot: Snapshot): GameState {
     economy: cloneEconomy(snapshot.economy),
     politics: clonePolitics(snapshot.politics),
     globalFlags: [...snapshot.globalFlags],
+    diplomacy: cloneDiplomacy(snapshot.diplomacy),
   };
 }
 
