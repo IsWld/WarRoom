@@ -7,3 +7,4 @@ it will be tested.
 | Spec                                         | Phase | Status |
 | -------------------------------------------- | ----- | ------ |
 | [time-and-commands.md](time-and-commands.md) | 0–2   | Draft  |
+| [map-rendering.md](map-rendering.md)         | 1     | Done   |
