@@ -5,14 +5,24 @@ import { hashState } from '../../engine/src/hash.ts';
 import { createGameFromContent } from '../../engine/src/scenario.ts';
 import { GameSession } from '../../engine/src/session.ts';
 import { buildWorld } from '../../engine/src/world.ts';
+import { loadMods } from '../../engine/src/content/loader.ts';
+import { CORE_SCHEMAS, type Defines } from '../../engine/src/content/schemas.ts';
+import { parseYaml } from '../../engine/src/content/yaml.ts';
 import { loadContentFromFolders } from '../load-content.ts';
+import { readModFolder } from '../mod-folder.ts';
 
 const coreDir = fileURLToPath(new URL('../../content/core', import.meta.url));
 const sampleDir = fileURLToPath(new URL('../../content/samples/sample-map', import.meta.url));
 
+// Like the client: core alone when it has a map, otherwise core plus the sample map.
+const coreHasMap = !!(
+  loadMods([readModFolder(coreDir)], parseYaml, CORE_SCHEMAS).defines as Defines
+).map;
+const folders = coreHasMap ? [coreDir] : [coreDir, sampleDir];
+
 // The same pipeline the client runs in its worker: content → map → World → game state.
-test('a full game runs on the sample map and is deterministic', () => {
-  const { content, map, errors } = loadContentFromFolders([coreDir, sampleDir]);
+test('a full game runs on the default map and is deterministic', () => {
+  const { content, map, errors } = loadContentFromFolders(folders);
   assert.deepEqual(errors, []);
   assert.ok(map);
   const run = () => {
