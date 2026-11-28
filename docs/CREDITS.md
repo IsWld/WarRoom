@@ -3,9 +3,9 @@
 WarRoom is free. Every data source used in shipped content is listed here with its license.
 Facts and numbers are used as data; all descriptive text is written for this project.
 
-| Source                                        | Used for | License / terms |
-| --------------------------------------------- | -------- | --------------- |
-| _(none yet — Phase 0 content is placeholder)_ |          |                 |
+| Source                                                                                                                                                            | Used for                                                                                                                     | License / terms |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m vectors, via [martynafford/natural-earth-geojson](https://github.com/martynafford/natural-earth-geojson) | Generated map: coastlines, lakes, admin-1 units, geography regions, glaciers, urban areas, populated places (`tools/mapgen`) | Public domain   |
 
 Planned sources (see the project's 1936 research doc): Natural Earth (public domain),
 CShapes 2.0 (CC non-commercial, credit required), OpenHistoricalMap CC0 objects, Correlates of
