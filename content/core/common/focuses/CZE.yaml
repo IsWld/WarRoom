@@ -1,0 +1,185 @@
+# Czechoslovakia, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_CZE_historical     - Beneš trusts France and the Little Entente; Munich decides the rest
+#   path_CZE_resistance     - the army and the Hodža cabinet resolve to fight whatever the allies do
+#   path_CZE_accommodation  - the Agrarian right seeks neutrality and an understanding with Berlin
+# The Munich crisis itself is an event chain (events/1938.yaml).
+
+spirits:
+  - id: cze_border_fortifications
+    name: The Czechoslovak Wall
+    description: Concrete bunkers along the mountain frontier with Germany and Austria.
+    modifiers: { division_defense: 0.1 }
+  - id: cze_nation_in_arms
+    name: A Nation in Arms
+    description: Mobilised and determined, the republic will not give up the frontier mountains.
+    modifiers: { war_support: 0.15, recruitable_population: 0.005 }
+  - id: cze_neutral_republic
+    name: A Neutral Republic
+    description: Prague leaves the French system and seeks safety in neutrality.
+    modifiers: { stability: 0.05, war_support: -0.1 }
+
+focuses:
+  - id: cze_benes
+    name: The Beneš Presidency
+    description: Beneš succeeds Masaryk and holds to the French alliance.
+    country: CZE
+    days: 70
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [cze_hodza, cze_agrarian_right]
+    effects:
+      - set_flag: path_CZE_historical
+      - add_stability: 0.05
+  - id: cze_border_fortifications
+    name: Border Fortifications
+    description: Build the line of bunkers from the Ore Mountains to the Carpathians.
+    country: CZE
+    days: 70
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[cze_benes]]
+    effects:
+      - add_spirit: cze_border_fortifications
+      - add_building: { state: bohemia, building: fort, levels: 2 }
+      - add_building: { state: moravia_silesia, building: fort, levels: 2 }
+  - id: cze_skoda_works
+    name: The Škoda Works
+    description: Europe's great arms maker in Plzeň expands.
+    country: CZE
+    days: 70
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[cze_benes]]
+    effects:
+      - add_building: { state: bohemia, building: military_factory, levels: 2 }
+  - id: cze_little_entente
+    name: The Little Entente
+    description: Renew the alliance with Romania and Yugoslavia against Hungarian revisionism.
+    country: CZE
+    days: 49
+    ai_weight: 80
+    x: 2
+    y: 2
+    prerequisites: [[cze_border_fortifications, cze_skoda_works]]
+    effects:
+      - add_political_power: 50
+  - id: cze_trust_in_france
+    name: Trust in France
+    description: The French treaty is the republic's last line of defence.
+    country: CZE
+    days: 35
+    ai_weight: 80
+    x: 2
+    y: 3
+    prerequisites: [[cze_little_entente]]
+    available: { has_global_flag: sudeten_crisis }
+    effects:
+      - add_stability: 0.05
+
+  - id: cze_hodza
+    name: Defend the Republic
+    description: The general staff and the Hodža cabinet decide to fight alone if need be.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 0
+    mutually_exclusive: [cze_benes, cze_agrarian_right]
+    effects:
+      - set_flag: path_CZE_resistance
+      - add_spirit: cze_nation_in_arms
+  - id: cze_national_redoubt
+    name: The Bohemian Redoubt
+    description: Prepare a last stand in the Bohemian-Moravian heights.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[cze_hodza]]
+    effects:
+      - add_building: { state: south_bohemia_and_moravia, building: fort, levels: 3 }
+      - add_building: { state: bohemia, building: fort, levels: 2 }
+  - id: cze_appeal_to_moscow
+    name: Appeal to Moscow
+    description: Invoke the 1935 Soviet treaty, with or without France.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[cze_national_redoubt]]
+    effects:
+      - join_faction_of: SOV
+
+  - id: cze_agrarian_right
+    name: The Agrarian Right
+    description: Beran's Agrarians want peace with Germany and an end to Beneš's foreign policy.
+    country: CZE
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 0
+    mutually_exclusive: [cze_benes, cze_hodza]
+    effects:
+      - set_flag: path_CZE_accommodation
+      - set_ideology: neutrality
+  - id: cze_neutrality
+    name: Swiss-Style Neutrality
+    description: Leave the French alliance and offer the Sudeten Germans autonomy.
+    country: CZE
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[cze_agrarian_right]]
+    effects:
+      - add_spirit: cze_neutral_republic
+      - add_tension: -0.02
+  - id: cze_german_alignment
+    name: Align with Berlin
+    description: Join the German bloc and keep the frontier intact.
+    country: CZE
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[cze_neutrality]]
+    effects:
+      - join_faction_of: GER
+
+  - id: cze_lt35
+    name: The LT vz. 35
+    description: Škoda's light tank for the four mobile divisions.
+    country: CZE
+    days: 42
+    ai_weight: 25
+    x: 10
+    y: 0
+    effects:
+      - add_equipment: { light_tank_equipment: 150 }
+  - id: cze_mobilisation
+    name: Partial Mobilisation
+    description: The May crisis of 1938 shows the army can mobilise in hours.
+    country: CZE
+    days: 42
+    ai_weight: 22
+    x: 9
+    y: 1
+    prerequisites: [[cze_lt35]]
+    effects:
+      - add_manpower: 150000
+  - id: cze_slovak_autonomy
+    name: Slovak Autonomy
+    description: Meet Hlinka's party halfway and keep Slovakia loyal.
+    country: CZE
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[cze_lt35]]
+    effects:
+      - add_stability: 0.05

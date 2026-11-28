@@ -1,0 +1,452 @@
+# Soviet Union, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_SOV_historical - Stalin: the Great Terror, the 1939 pact with Germany, the Winter War
+#   path_SOV_bukharin   - the Right Opposition wins: a new NEP and collective security
+#   path_SOV_trotskyist - Trotsky is recalled: permanent revolution exported westward
+#   path_SOV_military   - Tukhachevsky survives and the Red Army modernises
+# The partition of Poland, the Winter War and the Baltic ultimatums are event chains in
+# events/1939.yaml and events/1940.yaml, unlocked by the Molotov-Ribbentrop pact.
+
+spirits:
+  - id: sov_great_purge
+    name: The Great Purge
+    description: Show trials and mass arrests leave no rival to Stalin and no one safe.
+    modifiers: { political_power_gain: 0.5, stability: 0.05, research_speed: -0.05 }
+  - id: sov_purged_officer_corps
+    name: Purged Officer Corps
+    description: Three of five marshals and most corps commanders have been shot.
+    modifiers: { division_attack: -0.15, division_defense: -0.1 }
+  - id: sov_third_five_year_plan
+    name: Third Five-Year Plan
+    description: Heavy industry and armaments, moved east beyond the reach of any invader.
+    modifiers: { production_output: 0.1, construction_speed: 0.1, consumer_goods: -0.05 }
+  - id: sov_new_nep
+    name: A New NEP
+    description: Peasants may sell their surplus again; light industry revives.
+    modifiers: { consumer_goods: 0.05, stability: 0.1, production_output: -0.05 }
+  - id: sov_permanent_revolution
+    name: Permanent Revolution
+    description: The revolution cannot survive in one country; it must spread or die.
+    modifiers: { war_support: 0.15, recruitable_population: 0.01, stability: -0.05 }
+  - id: sov_deep_battle
+    name: Deep Battle
+    description: Tukhachevsky's doctrine of simultaneous blows through the enemy's whole depth.
+    modifiers: { division_attack: 0.1, division_defense: 0.05 }
+  - id: sov_great_patriotic_war
+    name: The Great Patriotic War
+    description: Everything for the front, everything for victory.
+    modifiers: { war_support: 0.15, recruitable_population: 0.01, consumer_goods: -0.1 }
+
+focuses:
+  # ------------------------------------------------------------- historical path (x 0-4)
+  - id: sov_stalin_constitution
+    name: The Stalin Constitution
+    description: The "most democratic constitution in the world" crowns the victory of socialism.
+    country: SOV
+    days: 70
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [sov_right_opposition, sov_recall_trotsky, sov_tukhachevsky]
+    effects:
+      - set_flag: path_SOV_historical
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: sov_great_purge
+    name: The Great Purge
+    description: The trial of the sixteen opens in August. Yezhov's NKVD does the rest.
+    country: SOV
+    days: 70
+    ai_weight: 95
+    x: 1
+    y: 1
+    prerequisites: [[sov_stalin_constitution]]
+    available: { date_after: '1936-08-15' }
+    effects:
+      - add_spirit: sov_great_purge
+      - add_political_power: 100
+  - id: sov_aid_spain
+    name: Aid the Spanish Republic
+    description: Tanks, aircraft and advisers for Madrid, paid for in Spanish gold.
+    country: SOV
+    days: 35
+    ai_weight: 80
+    x: 3
+    y: 1
+    prerequisites: [[sov_stalin_constitution]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - set_flag: sov_aided_spain
+      - add_war_support: 0.03
+      - fire_event_for: { event: soviet_aid_spain, country: SPR }
+  - id: sov_army_purge
+    name: The Tukhachevsky Affair
+    description: The marshal and seven generals are convicted of treason in a single day.
+    country: SOV
+    days: 49
+    ai_weight: 95
+    x: 1
+    y: 2
+    prerequisites: [[sov_great_purge]]
+    available: { date_after: '1937-05-20' }
+    effects:
+      - add_spirit: sov_purged_officer_corps
+      - add_political_power: 75
+  - id: sov_collective_security
+    name: Collective Security
+    description: Litvinov seeks a common front against fascism in Geneva.
+    country: SOV
+    days: 49
+    ai_weight: 70
+    x: 3
+    y: 2
+    prerequisites: [[sov_aid_spain]]
+    effects:
+      - add_political_power: 50
+      - add_stability: 0.03
+  - id: sov_end_the_terror
+    name: End the Yezhovshchina
+    description: Yezhov falls and Beria takes over a quieter NKVD.
+    country: SOV
+    days: 49
+    ai_weight: 95
+    x: 1
+    y: 3
+    prerequisites: [[sov_army_purge]]
+    available: { date_after: '1938-11-15' }
+    effects:
+      - remove_spirit: sov_great_purge
+      - add_stability: 0.05
+  - id: sov_molotov_replaces_litvinov
+    name: Molotov Replaces Litvinov
+    description: A new foreign commissar signals that Moscow will deal with anyone.
+    country: SOV
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 4
+    prerequisites: [[sov_end_the_terror, sov_collective_security]]
+    available: { date_after: '1939-05-01' }
+    effects:
+      - set_flag: sov_open_to_germany
+      - add_political_power: 50
+  - id: sov_baltic_bases
+    name: Mutual Assistance Pacts
+    description: Estonia, Latvia and Lithuania must accept Red Army bases.
+    country: SOV
+    days: 28
+    ai_weight: 90
+    x: 3
+    y: 5
+    prerequisites: [[sov_molotov_replaces_litvinov]]
+    available: { has_global_flag: molotov_ribbentrop_pact, date_after: '1939-09-25' }
+    effects:
+      - set_flag: sov_baltic_bases
+      - add_tension: 0.02
+  - id: sov_winter_war_lessons
+    name: Lessons of the Winter War
+    description: Timoshenko restores ranks, discipline and realistic training.
+    country: SOV
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 5
+    prerequisites: [[sov_molotov_replaces_litvinov]]
+    available: { has_flag: sov_winter_war_fought, date_after: '1940-03-15' }
+    effects:
+      - remove_spirit: sov_purged_officer_corps
+      - add_tech: defensive_doctrine_1
+  - id: sov_great_patriotic_war
+    name: The Great Patriotic War
+    description: The fascist invader is on Soviet soil. Mobilise every last reserve.
+    country: SOV
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 6
+    prerequisites: [[sov_winter_war_lessons, sov_baltic_bases]]
+    available: { has_war_with: GER }
+    effects:
+      - add_spirit: sov_great_patriotic_war
+      - add_manpower: 500000
+
+  # --------------------------------------------------------- Bukharin path (x 6)
+  - id: sov_right_opposition
+    name: The Right Opposition
+    description: Bukharin and Rykov outmanoeuvre Stalin at the February plenum.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 0
+    mutually_exclusive: [sov_stalin_constitution, sov_recall_trotsky, sov_tukhachevsky]
+    effects:
+      - set_flag: path_SOV_bukharin
+      - add_stability: -0.1
+  - id: sov_ease_collectivisation
+    name: Ease Collectivisation
+    description: Let peasants leave the kolkhozes and keep private plots.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 1
+    prerequisites: [[sov_right_opposition]]
+    effects:
+      - add_spirit: sov_new_nep
+  - id: sov_light_industry
+    name: Goods for the Village
+    description: Factories that make cloth, boots and tools for the peasantry.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 2
+    prerequisites: [[sov_ease_collectivisation]]
+    effects:
+      - add_building: { state: moscow, building: civilian_factory, levels: 2 }
+      - add_building: { state: kiev, building: civilian_factory, levels: 2 }
+  - id: sov_popular_front_diplomacy
+    name: Popular Front Diplomacy
+    description: Guarantee the small states of Central Europe alongside the democracies.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 3
+    prerequisites: [[sov_light_industry]]
+    effects:
+      - give_guarantee: CZE
+      - give_guarantee: ROM
+  - id: sov_peaceful_coexistence
+    name: Peaceful Coexistence
+    description: Socialism will win by example, not by bayonets.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 4
+    prerequisites: [[sov_popular_front_diplomacy]]
+    effects:
+      - add_tension: -0.05
+      - add_stability: 0.1
+
+  # --------------------------------------------------------- Trotskyist path (x 8)
+  - id: sov_recall_trotsky
+    name: Recall Trotsky
+    description: The Left Opposition rises from the camps and calls the Old Man home from Mexico.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 0
+    mutually_exclusive: [sov_stalin_constitution, sov_right_opposition, sov_tukhachevsky]
+    effects:
+      - set_flag: path_SOV_trotskyist
+      - add_stability: -0.15
+  - id: sov_permanent_revolution
+    name: Permanent Revolution
+    description: Every party of the International turns to insurrection.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 1
+    prerequisites: [[sov_recall_trotsky]]
+    effects:
+      - add_spirit: sov_permanent_revolution
+  - id: sov_workers_militias
+    name: Workers' Militias
+    description: Arm the factory committees alongside the Red Army.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 2
+    prerequisites: [[sov_permanent_revolution]]
+    effects:
+      - add_manpower: 300000
+      - add_equipment: { infantry_equipment: 5000 }
+  - id: sov_liberate_poland
+    name: Liberate the Polish Proletariat
+    description: Finish what Tukhachevsky began on the Vistula in 1920.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 3
+    prerequisites: [[sov_workers_militias]]
+    available: { tension_above: 0.3 }
+    effects:
+      - create_war_goal: { target: POL, type: puppet }
+  - id: sov_revolution_westward
+    name: Revolution Westward
+    description: Through Poland to the German working class.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 4
+    prerequisites: [[sov_liberate_poland]]
+    available: { has_war_with: POL }
+    effects:
+      - create_war_goal: { target: ROM, type: puppet }
+      - create_war_goal: { target: GER, type: puppet }
+
+  # ---------------------------------------------------- military path (x 10)
+  - id: sov_tukhachevsky
+    name: The Marshal Survives
+    description: The NKVD dossier on Tukhachevsky is exposed as a forgery.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 0
+    mutually_exclusive: [sov_stalin_constitution, sov_right_opposition, sov_recall_trotsky]
+    effects:
+      - set_flag: path_SOV_military
+      - add_stability: -0.05
+  - id: sov_deep_battle
+    name: Deep Battle
+    description: Codify the 1936 Field Regulations.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 1
+    prerequisites: [[sov_tukhachevsky]]
+    effects:
+      - add_spirit: sov_deep_battle
+  - id: sov_mechanised_corps
+    name: Mechanised Corps
+    description: Keep the great tank corps that Stalin disbanded in 1939.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 2
+    prerequisites: [[sov_deep_battle]]
+    effects:
+      - add_equipment: { light_tank_equipment: 800, motorized_equipment: 1000 }
+
+  # ------------------------------------------------------- industry (x 12-15)
+  - id: sov_stakhanovites
+    name: The Stakhanovite Movement
+    description: Record-breaking shock workers set new norms for everyone else.
+    country: SOV
+    days: 42
+    ai_weight: 30
+    x: 12
+    y: 0
+    effects:
+      - add_political_power: 50
+      - add_building: { state: donbas, building: civilian_factory, levels: 1 }
+  - id: sov_third_five_year_plan
+    name: The Third Five-Year Plan
+    description: Defence industry grows three times faster than the rest of the economy.
+    country: SOV
+    days: 56
+    ai_weight: 28
+    x: 14
+    y: 0
+    available: { date_after: '1937-12-01' }
+    effects:
+      - add_spirit: sov_third_five_year_plan
+  - id: sov_ural_industry
+    name: Industrialise the Urals and Volga
+    description: New plants at Kuibyshev, Kazan and Gorky, far from any border.
+    country: SOV
+    days: 49
+    ai_weight: 26
+    x: 12
+    y: 1
+    prerequisites: [[sov_stakhanovites]]
+    effects:
+      - add_building: { state: kuibyshev, building: military_factory, levels: 2 }
+      - add_building: { state: gorky, building: military_factory, levels: 2 }
+      - add_building: { state: kazan, building: civilian_factory, levels: 1 }
+  - id: sov_academy_of_sciences
+    name: Academy of Sciences
+    description: Move the Academy to Moscow and fund applied research.
+    country: SOV
+    days: 42
+    ai_weight: 24
+    x: 14
+    y: 1
+    prerequisites: [[sov_third_five_year_plan]]
+    effects:
+      - add_research_slot: 1
+      - add_tech: machine_tools_1
+  - id: sov_evacuation_plans
+    name: Factory Evacuation Plans
+    description: Plan to move whole factories east by rail if war comes.
+    country: SOV
+    days: 42
+    ai_weight: 22
+    x: 13
+    y: 2
+    prerequisites: [[sov_ural_industry], [sov_academy_of_sciences]]
+    available: { tension_above: 0.4 }
+    effects:
+      - add_building: { state: kuibyshev, building: military_factory, levels: 2 }
+      - add_building: { state: kazan, building: military_factory, levels: 1 }
+
+  # ------------------------------------------------------------ army (x 17-19)
+  - id: sov_red_army_expansion
+    name: Expand the Red Army
+    description: Cadre divisions replace the old territorial militia system.
+    country: SOV
+    days: 42
+    ai_weight: 29
+    x: 18
+    y: 0
+    effects:
+      - add_manpower: 300000
+      - add_equipment: { infantry_equipment: 4000 }
+  - id: sov_tank_programme
+    name: Tank Programme
+    description: Thousands of T-26 and BT tanks from Leningrad and Kharkov.
+    country: SOV
+    days: 42
+    ai_weight: 25
+    x: 17
+    y: 1
+    prerequisites: [[sov_red_army_expansion]]
+    effects:
+      - add_equipment: { light_tank_equipment: 500 }
+  - id: sov_artillery_god_of_war
+    name: Artillery, the God of War
+    description: Mass artillery parks for every rifle corps.
+    country: SOV
+    days: 42
+    ai_weight: 25
+    x: 19
+    y: 1
+    prerequisites: [[sov_red_army_expansion]]
+    effects:
+      - add_equipment: { artillery_equipment: 800 }
+      - add_tech: infantry_weapons_1
+  - id: sov_universal_service
+    name: Universal Military Service
+    description: The 1939 law lowers the draft age and lengthens service.
+    country: SOV
+    days: 42
+    ai_weight: 23
+    x: 17
+    y: 2
+    prerequisites: [[sov_tank_programme]]
+    effects:
+      - add_tech: mass_mobilization
+      - add_manpower: 200000
+  - id: sov_stalin_line
+    name: The Stalin Line
+    description: Fortified districts along the old western frontier.
+    country: SOV
+    days: 42
+    ai_weight: 21
+    x: 19
+    y: 2
+    prerequisites: [[sov_artillery_god_of_war]]
+    effects:
+      - add_building: { state: minsk, building: fort, levels: 2 }
+      - add_building: { state: kiev, building: fort, levels: 2 }
+      - add_building: { state: vinnitsa, building: fort, levels: 2 }

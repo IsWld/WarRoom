@@ -1,0 +1,444 @@
+# United Kingdom, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_ENG_historical - the National Government: appeasement, Munich, then war in 1939
+#   path_ENG_rearmament - an early Churchill-led government rearms and builds a grand alliance
+#   path_ENG_fascist    - Edward VIII keeps his throne and Mosley's Blackshirts gain power
+#   path_ENG_labour     - a Labour-led popular front
+# The guarantee to Poland and the Munich conference are events (events/1938-39.yaml).
+
+spirits:
+  - id: eng_treasury_orthodoxy
+    name: Finance, the Fourth Arm
+    description: The Treasury limits rearmament to protect sterling for a long war.
+    modifiers: { stability: 0.05, production_output: -0.05, consumer_goods: 0.03 }
+  - id: eng_appeasement
+    name: Appeasement
+    description: Chamberlain believes reasonable concessions will satisfy the dictators.
+    modifiers: { stability: 0.05, war_support: -0.15 }
+  - id: eng_rearmament
+    name: Rearmament
+    description: After Munich the cabinet accepts that war may come within a year.
+    modifiers: { production_output: 0.1, war_support: 0.05, consumer_goods: -0.03 }
+  - id: eng_blood_toil
+    name: Blood, Toil, Tears and Sweat
+    description: A national government under Churchill fights on, whatever the cost.
+    modifiers: { war_support: 0.15, production_output: 0.05, stability: 0.05 }
+  - id: eng_early_rearmament
+    name: The Focus Group
+    description: Churchill's warnings carry the day; the services get the money they ask for.
+    modifiers: { production_output: 0.1, war_support: 0.1, stability: -0.05 }
+  - id: eng_kings_party
+    name: The King's Party
+    description: A court circle around Edward VIII looks for an understanding with Berlin.
+    modifiers: { political_power_gain: 0.25, stability: -0.05 }
+  - id: eng_corporate_state
+    name: The Corporate State
+    description: Industrial councils replace Parliament's control over the economy.
+    modifiers: { production_output: 0.1, consumer_goods: -0.05, stability: -0.05 }
+  - id: eng_nationalised_industry
+    name: Public Ownership
+    description: Coal, steel and the railways under national boards.
+    modifiers: { construction_speed: 0.1, stability: 0.05, political_power_gain: -0.1 }
+
+focuses:
+  # ------------------------------------------------------------- historical path (x 0-4)
+  - id: eng_national_government
+    name: The National Government
+    description: Baldwin's coalition of Conservatives and National Labour holds a huge majority.
+    country: ENG
+    days: 70
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [eng_churchill, eng_mosley, eng_labour_front]
+    effects:
+      - set_flag: path_ENG_historical
+      - add_spirit: eng_treasury_orthodoxy
+      - add_stability: 0.05
+  - id: eng_limited_rearmament
+    name: Limited Rearmament
+    description: The 1936 Defence White Paper funds the RAF first, the army last.
+    country: ENG
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[eng_national_government]]
+    effects:
+      - add_building: { state: west_midlands, building: military_factory, levels: 1 }
+      - add_political_power: 25
+  - id: eng_non_intervention
+    name: Non-Intervention in Spain
+    description: An arms embargo on both sides, ignored by Germany, Italy and the Soviets.
+    country: ENG
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[eng_national_government]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - add_stability: 0.03
+      - add_tension: -0.01
+  - id: eng_appeasement
+    name: Appeasement
+    description: Chamberlain becomes Prime Minister determined to settle Germany's grievances.
+    country: ENG
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 2
+    prerequisites: [[eng_limited_rearmament, eng_non_intervention]]
+    available: { date_after: '1937-05-28' }
+    effects:
+      - add_spirit: eng_appeasement
+      - add_political_power: 50
+  - id: eng_rearm_after_munich
+    name: Rearmament after Munich
+    description: Munich bought a year. Spend it on fighters, radar and shadow factories.
+    country: ENG
+    days: 49
+    ai_weight: 95
+    x: 1
+    y: 3
+    prerequisites: [[eng_appeasement]]
+    available:
+      any: [{ has_global_flag: munich_agreement }, { date_after: '1939-01-01' }]
+    effects:
+      - add_spirit: eng_rearmament
+      - remove_spirit: eng_treasury_orthodoxy
+  - id: eng_easter_accords
+    name: The Easter Accords
+    description: Recognise the Italian empire in return for Italian restraint in Spain.
+    country: ENG
+    days: 35
+    ai_weight: 60
+    x: 3
+    y: 3
+    prerequisites: [[eng_appeasement]]
+    available: { date_after: '1938-04-01' }
+    effects:
+      - add_tension: -0.02
+      - add_political_power: 25
+  - id: eng_military_training_act
+    name: The Military Training Act
+    description: The first peacetime conscription in British history.
+    country: ENG
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 4
+    prerequisites: [[eng_rearm_after_munich]]
+    available: { date_after: '1939-04-20' }
+    effects:
+      - add_manpower: 200000
+      - add_war_support: 0.05
+  - id: eng_anglo_polish_alliance
+    name: The Anglo-Polish Alliance
+    description: Turn the March guarantee into a treaty of mutual assistance.
+    country: ENG
+    days: 21
+    ai_weight: 85
+    x: 3
+    y: 4
+    prerequisites: [[eng_rearm_after_munich]]
+    available: { has_global_flag: allied_guarantee_poland, date_after: '1939-08-01' }
+    effects:
+      - remove_spirit: eng_appeasement
+      - add_war_support: 0.1
+  - id: eng_the_allies
+    name: The Allies
+    description: Britain and France stand together for the second time in a generation.
+    country: ENG
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 5
+    prerequisites: [[eng_military_training_act, eng_anglo_polish_alliance]]
+    available: { has_war_with: GER }
+    effects:
+      - create_faction: Allies
+      - add_to_faction: FRA
+      - add_to_faction: POL
+      - remove_spirit: eng_appeasement
+  - id: eng_churchill_war_cabinet
+    name: Churchill's War Cabinet
+    description: The Norway debate brings down Chamberlain. Churchill takes over.
+    country: ENG
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 6
+    prerequisites: [[eng_the_allies]]
+    available: { date_after: '1940-05-09', has_war_with: GER }
+    effects:
+      - add_spirit: eng_blood_toil
+
+  # ------------------------------------------------ early rearmament path (x 6)
+  - id: eng_churchill
+    name: The Focus Group
+    description: Churchill's warnings about German air power topple Baldwin in 1936.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 0
+    mutually_exclusive: [eng_national_government, eng_mosley, eng_labour_front]
+    effects:
+      - set_flag: path_ENG_rearmament
+      - add_spirit: eng_early_rearmament
+  - id: eng_ministry_of_supply
+    name: A Ministry of Supply
+    description: Put war production under one minister three years early.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 1
+    prerequisites: [[eng_churchill]]
+    effects:
+      - add_building: { state: west_midlands, building: military_factory, levels: 2 }
+      - add_building: { state: yorkshire, building: military_factory, levels: 1 }
+  - id: eng_stand_by_france
+    name: Stand by France
+    description: Guarantee Belgium and Czechoslovakia alongside Paris.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 2
+    prerequisites: [[eng_ministry_of_supply]]
+    effects:
+      - give_guarantee: BEL
+      - give_guarantee: CZE
+  - id: eng_grand_alliance
+    name: The Grand Alliance
+    description: Bind France and the threatened states into a formal alliance.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 3
+    prerequisites: [[eng_stand_by_france]]
+    available: { tension_above: 0.25 }
+    effects:
+      - create_faction: Allies
+      - add_to_faction: FRA
+      - add_to_faction: CZE
+  - id: eng_contain_germany
+    name: Contain Germany
+    description: If Berlin moves again, the Grand Alliance will march.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 4
+    prerequisites: [[eng_grand_alliance]]
+    available: { tension_above: 0.5 }
+    effects:
+      - create_war_goal: { target: GER, type: puppet }
+      - add_war_support: 0.1
+
+  # ------------------------------------------------------- fascist path (x 8)
+  - id: eng_mosley
+    name: The King Stays
+    description: Edward VIII refuses to abdicate; the British Union of Fascists rallies to the crown.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 0
+    mutually_exclusive: [eng_national_government, eng_churchill, eng_labour_front]
+    effects:
+      - set_flag: path_ENG_fascist
+      - set_flag: eng_king_edward_stays
+      - add_stability: -0.15
+      - add_spirit: eng_kings_party
+  - id: eng_mosley_government
+    name: Mosley in Downing Street
+    description: A slump and a constitutional crisis put the Blackshirts in office.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 1
+    prerequisites: [[eng_mosley]]
+    effects:
+      - set_ideology: fascism
+      - add_political_power: 100
+  - id: eng_corporate_state
+    name: The Corporate State
+    description: Replace the Commons with industrial corporations.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 2
+    prerequisites: [[eng_mosley_government]]
+    effects:
+      - add_spirit: eng_corporate_state
+  - id: eng_anglo_german_understanding
+    name: An Anglo-German Understanding
+    description: The Empire for Britain, the Continent for Germany.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 3
+    prerequisites: [[eng_corporate_state]]
+    effects:
+      - join_faction_of: GER
+  - id: eng_imperial_mobilisation
+    name: Imperial Mobilisation
+    description: Call on the Dominions and the colonies for men and material.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 4
+    prerequisites: [[eng_anglo_german_understanding]]
+    effects:
+      - add_manpower: 300000
+      - add_war_support: 0.1
+
+  # -------------------------------------------------------- Labour path (x 10)
+  - id: eng_labour_front
+    name: A Popular Front for Britain
+    description: Labour, the Liberals and dissident Tories unite against the National Government.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 0
+    mutually_exclusive: [eng_national_government, eng_churchill, eng_mosley]
+    effects:
+      - set_flag: path_ENG_labour
+      - add_stability: -0.05
+  - id: eng_public_ownership
+    name: Public Ownership
+    description: Nationalise the mines, the railways and the Bank of England.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 1
+    prerequisites: [[eng_labour_front]]
+    effects:
+      - add_spirit: eng_nationalised_industry
+  - id: eng_arms_for_spain
+    name: Arms for the Republic
+    description: End non-intervention and sell arms to Madrid.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 2
+    prerequisites: [[eng_public_ownership]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - add_war_support: 0.05
+      - fire_event_for: { event: foreign_aid_republic, country: SPR }
+
+  # ------------------------------------------------------- industry (x 12-15)
+  - id: eng_shadow_factories
+    name: The Shadow Factory Scheme
+    description: Motor manufacturers build and run aircraft and engine plants for the state.
+    country: ENG
+    days: 42
+    ai_weight: 30
+    x: 12
+    y: 0
+    effects:
+      - add_building: { state: west_midlands, building: military_factory, levels: 1 }
+      - add_building: { state: northern_england, building: military_factory, levels: 1 }
+  - id: eng_imperial_preference
+    name: Imperial Preference
+    description: Cheap resources from the Dominions under the Ottawa agreements.
+    country: ENG
+    days: 42
+    ai_weight: 28
+    x: 14
+    y: 0
+    effects:
+      - add_political_power: 50
+      - add_building: { state: london, building: civilian_factory, levels: 1 }
+  - id: eng_chain_home
+    name: Chain Home
+    description: A ring of radar stations along the east and south coasts.
+    country: ENG
+    days: 42
+    ai_weight: 26
+    x: 12
+    y: 1
+    prerequisites: [[eng_shadow_factories]]
+    effects:
+      - add_tech: electronic_computing
+  - id: eng_rebuild_the_fleet
+    name: Rebuild the Fleet
+    description: New battleships and carriers from the Clyde and the Tyne.
+    country: ENG
+    days: 42
+    ai_weight: 24
+    x: 14
+    y: 1
+    prerequisites: [[eng_imperial_preference]]
+    effects:
+      - add_building: { state: strathclyde, building: dockyard, levels: 2 }
+      - add_building: { state: northern_england, building: dockyard, levels: 1 }
+  - id: eng_tizard_committee
+    name: The Tizard Committee
+    description: Scientists and airmen work together on air defence.
+    country: ENG
+    days: 42
+    ai_weight: 24
+    x: 13
+    y: 2
+    prerequisites: [[eng_chain_home], [eng_rebuild_the_fleet]]
+    effects:
+      - add_research_slot: 1
+
+  # ------------------------------------------------------------ army (x 17-19)
+  - id: eng_expeditionary_force
+    name: A Field Force for France
+    description: Commit the army to the continent, as in 1914.
+    country: ENG
+    days: 42
+    ai_weight: 25
+    x: 18
+    y: 0
+    effects:
+      - add_equipment: { infantry_equipment: 2000, support_equipment: 200 }
+  - id: eng_mechanised_army
+    name: A Mechanised Army
+    description: The first army in the world to give up its horses.
+    country: ENG
+    days: 42
+    ai_weight: 23
+    x: 17
+    y: 1
+    prerequisites: [[eng_expeditionary_force]]
+    effects:
+      - add_equipment: { motorized_equipment: 800 }
+  - id: eng_home_defence
+    name: Home Defence
+    description: Coastal batteries and stop lines across southern England.
+    country: ENG
+    days: 42
+    ai_weight: 21
+    x: 19
+    y: 1
+    prerequisites: [[eng_expeditionary_force]]
+    effects:
+      - add_building: { state: south_east_england, building: fort, levels: 2 }
+      - add_building: { state: east_anglia, building: fort, levels: 1 }
+  - id: eng_territorial_army
+    name: Double the Territorial Army
+    description: Every Territorial unit forms a duplicate.
+    country: ENG
+    days: 42
+    ai_weight: 22
+    x: 18
+    y: 2
+    prerequisites: [[eng_mechanised_army, eng_home_defence]]
+    effects:
+      - add_manpower: 150000
+      - add_tech: infantry_weapons_1

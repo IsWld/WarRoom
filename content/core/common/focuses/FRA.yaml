@@ -1,0 +1,384 @@
+# France, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_FRA_historical  - the Popular Front, then the Daladier governments and war in 1939
+#   path_FRA_reactionary - the leagues win: an authoritarian Croix-de-Feu government
+#   path_FRA_communist   - the Communists enter government and turn France towards Moscow
+# The 1936 election falls on 3 May, so the historical root takes until then.
+
+spirits:
+  - id: fra_matignon_agreements
+    name: The Matignon Agreements
+    description: Paid holidays, collective bargaining and a 40-hour week paid as 48.
+    modifiers: { stability: 0.1, production_output: -0.1, consumer_goods: 0.05 }
+  - id: fra_daladier_decrees
+    name: Government by Decree
+    description: Daladier governs by decree-law to restore the franc and the factories.
+    modifiers: { political_power_gain: 0.2, production_output: 0.05 }
+  - id: fra_reynaud_reforms
+    name: Reynaud's Reforms
+    description: The 40-hour week is suspended and capital comes home.
+    modifiers: { production_output: 0.1, construction_speed: 0.05, stability: -0.05 }
+  - id: fra_maginot_mentality
+    name: The Maginot Mentality
+    description: France will wait behind its fortifications for the enemy to break himself.
+    modifiers: { division_defense: 0.1, division_attack: -0.05 }
+  - id: fra_national_revolution
+    name: National Revolution
+    description: Work, Family, Fatherland replaces Liberty, Equality, Fraternity.
+    modifiers: { stability: 0.05, political_power_gain: 0.2, war_support: 0.05 }
+  - id: fra_workers_state
+    name: The Workers' Government
+    description: Factory committees share management with the new state planners.
+    modifiers: { recruitable_population: 0.005, stability: -0.05, construction_speed: 0.05 }
+
+focuses:
+  # ------------------------------------------------------------- historical path (x 0-4)
+  - id: fra_popular_front
+    name: The Popular Front
+    description: Socialists, Radicals and Communists win the May elections. Blum forms a cabinet.
+    country: FRA
+    days: 123
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [fra_leagues, fra_thorez]
+    effects:
+      - set_flag: path_FRA_historical
+      - add_stability: 0.05
+  - id: fra_matignon
+    name: The Matignon Agreements
+    description: The great strike wave ends with sweeping social reforms.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 1
+    prerequisites: [[fra_popular_front]]
+    effects:
+      - add_spirit: fra_matignon_agreements
+  - id: fra_non_intervention
+    name: Non-Intervention
+    description: Blum wants to help Madrid but closes the border under British pressure.
+    country: FRA
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[fra_popular_front]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - add_stability: 0.02
+  - id: fra_nationalise_arms
+    name: Nationalise the Arms Industry
+    description: The state takes over Schneider's and Hotchkiss's arms works.
+    country: FRA
+    days: 49
+    ai_weight: 80
+    x: 1
+    y: 2
+    prerequisites: [[fra_matignon]]
+    effects:
+      - add_building: { state: ile_de_france, building: military_factory, levels: 1 }
+      - add_building: { state: rhone_alpes, building: military_factory, levels: 1 }
+  - id: fra_little_entente
+    name: Honour the Czech Alliance
+    description: Reaffirm the 1925 treaty with Prague.
+    country: FRA
+    days: 35
+    ai_weight: 60
+    x: 3
+    y: 2
+    prerequisites: [[fra_non_intervention]]
+    effects:
+      - add_political_power: 25
+      - set_flag: fra_czech_alliance
+  - id: fra_daladier
+    name: The Daladier Government
+    description: The Popular Front breaks up; Daladier asks for full powers.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 3
+    prerequisites: [[fra_nationalise_arms, fra_little_entente]]
+    available: { date_after: '1938-04-10' }
+    effects:
+      - add_spirit: fra_daladier_decrees
+  - id: fra_follow_britain
+    name: Follow the British Lead
+    description: France will not fight for Czechoslovakia without Britain.
+    country: FRA
+    days: 21
+    ai_weight: 90
+    x: 1
+    y: 4
+    prerequisites: [[fra_daladier]]
+    available: { has_global_flag: sudeten_crisis }
+    effects:
+      - add_stability: 0.03
+      - add_war_support: -0.03
+  - id: fra_maginot_extension
+    name: Extend the Maginot Line
+    description: Carry the fortifications along the Belgian frontier.
+    country: FRA
+    days: 49
+    ai_weight: 70
+    x: 3
+    y: 4
+    prerequisites: [[fra_daladier]]
+    effects:
+      - add_spirit: fra_maginot_mentality
+      - add_building: { state: nord_and_picardy, building: fort, levels: 2 }
+      - add_building: { state: alsace_lorraine, building: fort, levels: 2 }
+  - id: fra_reynaud_reforms
+    name: Reynaud's Economic Reforms
+    description: Suspend the 40-hour week and devalue to bring back capital.
+    country: FRA
+    days: 35
+    ai_weight: 92
+    x: 2
+    y: 5
+    prerequisites: [[fra_follow_britain, fra_maginot_extension]]
+    available: { date_after: '1938-11-12' }
+    effects:
+      - remove_spirit: fra_matignon_agreements
+      - add_spirit: fra_reynaud_reforms
+  - id: fra_drole_de_guerre
+    name: La Drôle de Guerre
+    description: France is at war. Mobilise, join the British and wait for the spring.
+    country: FRA
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 6
+    prerequisites: [[fra_reynaud_reforms]]
+    available: { has_war_with: GER }
+    effects:
+      - join_faction_of: ENG
+      - add_spirit: war_economy
+      - add_manpower: 300000
+
+  # ---------------------------------------------------- reactionary path (x 6)
+  - id: fra_leagues
+    name: Victory of the Leagues
+    description: The Croix-de-Feu and the right-wing leagues sweep the 1936 elections.
+    country: FRA
+    days: 123
+    ai_weight: 2
+    x: 6
+    y: 0
+    mutually_exclusive: [fra_popular_front, fra_thorez]
+    effects:
+      - set_flag: path_FRA_reactionary
+      - set_ideology: neutrality
+      - add_stability: -0.05
+  - id: fra_parti_social_francais
+    name: The Parti Social Français
+    description: Colonel de La Rocque's mass party takes the ministries.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 1
+    prerequisites: [[fra_leagues]]
+    effects:
+      - add_spirit: fra_national_revolution
+  - id: fra_corporatist_economy
+    name: A Corporatist Economy
+    description: Professions and employers organised in state-sponsored corporations.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 2
+    prerequisites: [[fra_parti_social_francais]]
+    effects:
+      - add_building: { state: nord_and_picardy, building: civilian_factory, levels: 2 }
+  - id: fra_latin_entente
+    name: The Latin Entente
+    description: An alliance of the Latin nations with Rome and a reborn Spain.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 3
+    prerequisites: [[fra_corporatist_economy]]
+    effects:
+      - create_faction: Latin Entente
+      - add_to_faction: ITA
+      - add_to_faction: SPR
+  - id: fra_call_the_marshal
+    name: Call on the Marshal
+    description: Pétain takes the war ministry and restores the army's spirit.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 4
+    prerequisites: [[fra_latin_entente]]
+    effects:
+      - add_war_support: 0.1
+      - add_tech: defensive_doctrine_1
+
+  # ------------------------------------------------------ communist path (x 8)
+  - id: fra_thorez
+    name: Communists in Government
+    description: Thorez's PCF joins the cabinet and takes the labour and war ministries.
+    country: FRA
+    days: 123
+    ai_weight: 1
+    x: 8
+    y: 0
+    mutually_exclusive: [fra_popular_front, fra_leagues]
+    effects:
+      - set_flag: path_FRA_communist
+      - add_stability: -0.1
+  - id: fra_workers_government
+    name: The Workers' Government
+    description: Occupied factories become the base of a new order.
+    country: FRA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 1
+    prerequisites: [[fra_thorez]]
+    effects:
+      - set_ideology: communism
+      - add_spirit: fra_workers_state
+  - id: fra_planes_for_spain
+    name: Planes for Spain
+    description: Open the Pyrenees border and send aircraft to the Republic.
+    country: FRA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 2
+    prerequisites: [[fra_workers_government]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - fire_event_for: { event: foreign_aid_republic, country: SPR }
+  - id: fra_join_comintern
+    name: Join the Comintern
+    description: A military alliance with the Soviet Union.
+    country: FRA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 3
+    prerequisites: [[fra_workers_government]]
+    effects:
+      - join_faction_of: SOV
+  - id: fra_peoples_army
+    name: The People's Army
+    description: A militia army of workers and peasants backs the regular forces.
+    country: FRA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 4
+    prerequisites: [[fra_join_comintern, fra_planes_for_spain]]
+    effects:
+      - add_manpower: 300000
+
+  # ------------------------------------------------------- industry (x 11-13)
+  - id: fra_sncf
+    name: The SNCF
+    description: Nationalise and modernise the railways.
+    country: FRA
+    days: 42
+    ai_weight: 30
+    x: 11
+    y: 0
+    effects:
+      - add_building: { state: ile_de_france, building: infrastructure, levels: 1 }
+      - add_building: { state: champagne, building: infrastructure, levels: 1 }
+  - id: fra_aviation_plan
+    name: Plan V for the Air Force
+    description: Nationalised aircraft firms and a crash programme of modern fighters.
+    country: FRA
+    days: 42
+    ai_weight: 28
+    x: 13
+    y: 0
+    effects:
+      - add_building: { state: centre, building: military_factory, levels: 1 }
+      - add_building: { state: aquitaine, building: military_factory, levels: 1 }
+  - id: fra_cnrs
+    name: The CNRS
+    description: A national centre for scientific research.
+    country: FRA
+    days: 42
+    ai_weight: 26
+    x: 12
+    y: 1
+    prerequisites: [[fra_sncf, fra_aviation_plan]]
+    effects:
+      - add_research_slot: 1
+  - id: fra_north_africa
+    name: Develop North Africa
+    description: Industry and ports in Algeria beyond the reach of German bombers.
+    country: FRA
+    days: 42
+    ai_weight: 22
+    x: 11
+    y: 2
+    prerequisites: [[fra_cnrs]]
+    effects:
+      - add_building: { state: oran, building: civilian_factory, levels: 1 }
+      - add_building: { state: west_constantine, building: civilian_factory, levels: 1 }
+  - id: fra_armament_ministry
+    name: Ministry of Armament
+    description: Dautry's ministry coordinates war production.
+    country: FRA
+    days: 42
+    ai_weight: 24
+    x: 13
+    y: 2
+    prerequisites: [[fra_cnrs]]
+    effects:
+      - add_building: { state: ile_de_france, building: military_factory, levels: 2 }
+
+  # ------------------------------------------------------------ army (x 15-17)
+  - id: fra_methodical_battle
+    name: The Methodical Battle
+    description: Firepower and careful control in the manner of 1918.
+    country: FRA
+    days: 42
+    ai_weight: 25
+    x: 16
+    y: 0
+    effects:
+      - add_tech: defensive_doctrine_1
+  - id: fra_char_b
+    name: The Char B1
+    description: Heavy tanks from Renault for the new armoured divisions.
+    country: FRA
+    days: 42
+    ai_weight: 23
+    x: 15
+    y: 1
+    prerequisites: [[fra_methodical_battle]]
+    effects:
+      - add_equipment: { light_tank_equipment: 300 }
+  - id: fra_colonial_army
+    name: L'Armée d'Afrique
+    description: North African and colonial divisions for the metropole.
+    country: FRA
+    days: 42
+    ai_weight: 21
+    x: 17
+    y: 1
+    prerequisites: [[fra_methodical_battle]]
+    effects:
+      - add_manpower: 200000
+  - id: fra_mobilisation_plan
+    name: Mobilisation Plan E
+    description: Five million reservists can be under arms within weeks.
+    country: FRA
+    days: 42
+    ai_weight: 22
+    x: 16
+    y: 2
+    prerequisites: [[fra_char_b, fra_colonial_army]]
+    effects:
+      - add_equipment: { infantry_equipment: 3000, artillery_equipment: 300 }
+      - add_tech: infantry_weapons_1

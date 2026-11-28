@@ -1,0 +1,578 @@
+# Germany, 1936 scenario. One historical path (National Socialist expansion) and three
+# alternate histories that branch at the root and exclude each other:
+#   path_GER_historical  - Remilitarise the Rhineland: the road to war, 1936-41
+#   path_GER_military    - the Beck-Oster circle removes Hitler and installs a military regency
+#   path_GER_kaiserreich - the army restores the Hohenzollern monarchy
+#   path_GER_democratic  - the anti-Nazi opposition restores parliamentary government
+# The industry and army branches are shared by every path. The historical chain is
+# date-gated and carries the highest ai_weight, so the default AI follows history.
+# Key beats (Anschluss, Munich, Danzig) fire event chains in events/193x.yaml.
+
+spirits:
+  - id: ger_four_year_plan
+    name: Four-Year Plan
+    description: Göring's office centralises raw materials, labour and synthetic fuel for war by 1940.
+    modifiers: { production_output: 0.1, construction_speed: 0.1, consumer_goods: -0.05 }
+  - id: ger_lebensraum
+    name: Lebensraum
+    description: The Hossbach conference commits the regime to expansion in the east.
+    modifiers: { war_support: 0.1, political_power_gain: 0.25 }
+  - id: ger_blitzkrieg
+    name: Bewegungskrieg
+    description: Combined arms, radio and tanks concentrated at the point of main effort.
+    modifiers: { division_attack: 0.1 }
+  - id: ger_military_regency
+    name: Military Regency
+    description: The generals rule in the name of order while the party is dismantled.
+    modifiers: { stability: 0.05, political_power_gain: 0.15, division_defense: 0.05 }
+  - id: ger_restored_monarchy
+    name: Restored Monarchy
+    description: The Hohenzollern crown rallies conservatives, the army and the old elites.
+    modifiers: { stability: 0.1, war_support: 0.05 }
+  - id: ger_restored_republic
+    name: Restored Republic
+    description: Free elections and the rule of law return; the army stays wary.
+    modifiers: { stability: 0.1, war_support: -0.1, consumer_goods: 0.05 }
+  - id: ger_schacht_new_plan
+    name: Schacht's New Plan
+    description: Clearing trade with south-eastern Europe pays for slower, sounder rearmament.
+    modifiers: { production_output: 0.05, consumer_goods: 0.02, stability: 0.03 }
+
+focuses:
+  # ------------------------------------------------------------- historical path (x 0-4)
+  - id: ger_rhineland
+    name: Remilitarise the Rhineland
+    description: Send the Wehrmacht across the Rhine bridges and tear up Locarno.
+    country: GER
+    days: 66
+    ai_weight: 100
+    x: 2
+    y: 0
+    mutually_exclusive: [ger_beck_oster, ger_hohenzollern, ger_opposition]
+    effects:
+      - set_flag: path_GER_historical
+      - set_global_flag: rhineland_remilitarized
+      - add_war_support: 0.05
+      - add_tension: 0.03
+      - add_building: { state: westphalia_and_rhineland, building: fort, levels: 1 }
+      - fire_event_for: { event: rhineland_france, country: FRA }
+  - id: ger_four_year_plan
+    name: The Four-Year Plan
+    description: Hitler's memorandum demands an army ready for war and an economy fit for war in four years.
+    country: GER
+    days: 49
+    ai_weight: 90
+    x: 0
+    y: 1
+    prerequisites: [[ger_rhineland]]
+    available: { date_after: '1936-08-25' }
+    effects:
+      - add_spirit: ger_four_year_plan
+      - add_building: { state: saxony_anhalt, building: refinery, levels: 1 }
+      - add_political_power: 50
+  - id: ger_condor_legion
+    name: The Condor Legion
+    description: Volunteers and aircraft for Franco test the new Wehrmacht's weapons in Spain.
+    country: GER
+    days: 35
+    ai_weight: 85
+    x: 2
+    y: 1
+    prerequisites: [[ger_rhineland]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - set_flag: ger_condor_legion_sent
+      - add_war_support: 0.03
+      - add_tech: infantry_weapons_1
+      - fire_event_for: { event: condor_legion_spain, country: SPR }
+  - id: ger_anti_comintern_pact
+    name: The Anti-Comintern Pact
+    description: An agreement with Japan against the Communist International founds a new bloc.
+    country: GER
+    days: 35
+    ai_weight: 88
+    x: 4
+    y: 1
+    prerequisites: [[ger_rhineland]]
+    available: { date_after: '1936-10-15' }
+    effects:
+      - create_faction: Axis
+      - set_global_flag: anti_comintern_pact
+      - set_global_flag: rome_berlin_axis
+      - add_political_power: 50
+  - id: ger_lebensraum
+    name: The Hossbach Memorandum
+    description: Hitler tells his commanders that Germany's problems can only be solved by force.
+    country: GER
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 2
+    prerequisites: [[ger_four_year_plan]]
+    available: { date_after: '1937-10-15' }
+    effects:
+      - add_spirit: ger_lebensraum
+      - add_tension: 0.02
+  - id: ger_anschluss
+    name: Anschluss
+    description: Austria is German. Force Schuschnigg out and bring the Ostmark home to the Reich.
+    country: GER
+    days: 21
+    ai_weight: 100
+    x: 1
+    y: 3
+    prerequisites: [[ger_lebensraum]]
+    available: { date_after: '1938-02-20', country_exists: AUS }
+    effects:
+      - add_tension: 0.05
+      - fire_event_for: { event: anschluss_austria, country: AUS }
+  - id: ger_sudetenland
+    name: Demand the Sudetenland
+    description: Henlein's party stirs the Sudeten Germans; the Reich demands their territory.
+    country: GER
+    days: 28
+    ai_weight: 100
+    x: 1
+    y: 4
+    prerequisites: [[ger_anschluss]]
+    available: { date_after: '1938-08-20', country_exists: CZE }
+    effects:
+      - set_global_flag: sudeten_crisis
+      - add_tension: 0.05
+      - fire_event_for: { event: munich_conference, country: ENG }
+  - id: ger_prague
+    name: Occupy Bohemia and Moravia
+    description: Hácha is summoned to Berlin; the rump of Czechoslovakia becomes a protectorate.
+    country: GER
+    days: 14
+    ai_weight: 100
+    x: 0
+    y: 5
+    prerequisites: [[ger_sudetenland]]
+    available: { date_after: '1939-03-10', owns_state: moravia_silesia, country_exists: CZE }
+    effects:
+      - transfer_state: { state: bohemia, to: GER }
+      - transfer_state: { state: south_bohemia_and_moravia, to: GER }
+      - puppet: CZE
+      - set_global_flag: prague_occupied
+      - add_tension: 0.1
+      - fire_event_for: { event: hungary_ruthenia, country: HUN }
+  - id: ger_memel
+    name: The Memel Ultimatum
+    description: Lithuania is told to hand back the Memel territory.
+    country: GER
+    days: 14
+    ai_weight: 96
+    x: 2
+    y: 5
+    prerequisites: [[ger_sudetenland]]
+    available: { date_after: '1939-03-15', country_exists: LIT }
+    effects:
+      - add_tension: 0.02
+      - fire_event_for: { event: memel_ultimatum, country: LIT }
+  - id: ger_danzig_or_war
+    name: Danzig or War
+    description: Demand Danzig and a road across the Corridor. Poland will refuse.
+    country: GER
+    days: 28
+    ai_weight: 98
+    x: 1
+    y: 6
+    prerequisites: [[ger_prague, ger_memel]]
+    available: { date_after: '1939-03-25', country_exists: POL }
+    effects:
+      - set_global_flag: danzig_crisis
+      - add_tension: 0.05
+      - add_war_support: 0.05
+      - fire_event_for: { event: danzig_demand, country: POL }
+  - id: ger_pact_of_steel
+    name: The Pact of Steel
+    description: A formal military alliance with Italy, signed in Berlin.
+    country: GER
+    days: 21
+    ai_weight: 70
+    x: 4
+    y: 2
+    prerequisites: [[ger_anti_comintern_pact]]
+    available: { date_after: '1939-05-01' }
+    effects:
+      - set_global_flag: pact_of_steel
+      - fire_event_for: { event: pact_of_steel_italy, country: ITA }
+  - id: ger_fall_weiss
+    name: Fall Weiss
+    description: The campaign in Poland is under way. Feed the armoured spearheads.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 7
+    prerequisites: [[ger_danzig_or_war]]
+    available: { has_war_with: POL }
+    effects:
+      - add_war_support: 0.05
+      - add_equipment: { infantry_equipment: 2000, artillery_equipment: 200 }
+  - id: ger_weserubung
+    name: Weserübung
+    description: Seize Denmark and Norway before the British mine the Leads.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 0
+    y: 8
+    prerequisites: [[ger_fall_weiss]]
+    available: { date_after: '1940-03-25', has_war_with: ENG }
+    effects:
+      - create_war_goal: { target: DEN, type: puppet }
+      - create_war_goal: { target: NOR, type: conquest }
+      - declare_war_on: DEN
+      - declare_war_on: NOR
+  - id: ger_fall_gelb
+    name: Fall Gelb
+    description: Strike through the Low Countries and the Ardennes.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 8
+    prerequisites: [[ger_fall_weiss]]
+    available: { date_after: '1940-04-25', has_war_with: FRA }
+    effects:
+      - create_war_goal: { target: HOL, type: conquest }
+      - create_war_goal: { target: BEL, type: conquest }
+      - create_war_goal: { target: LUX, type: conquest }
+      - declare_war_on: HOL
+      - declare_war_on: BEL
+      - declare_war_on: LUX
+  - id: ger_barbarossa
+    name: Operation Barbarossa
+    description: Break the pact and destroy the Soviet Union in a single summer.
+    country: GER
+    days: 70
+    ai_weight: 90
+    x: 1
+    y: 9
+    prerequisites: [[ger_weserubung, ger_fall_gelb]]
+    available: { date_after: '1941-04-01', country_exists: SOV }
+    effects:
+      - clear_global_flag: molotov_ribbentrop_pact
+      - create_war_goal: { target: SOV, type: conquest }
+      - declare_war_on: SOV
+
+  # ------------------------------------------------- military regency path (x 6)
+  - id: ger_beck_oster
+    name: The Beck-Oster Circle
+    description: Army conservatives decide that Hitler will lead Germany into a war it cannot win.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 0
+    mutually_exclusive: [ger_rhineland, ger_hohenzollern, ger_opposition]
+    effects:
+      - set_flag: path_GER_military
+      - set_ideology: neutrality
+      - add_stability: -0.1
+      - add_spirit: ger_military_regency
+  - id: ger_arrest_the_party
+    name: Arrest the Party Leadership
+    description: The Berlin garrison occupies the Chancellery; the SS is disarmed.
+    country: GER
+    days: 49
+    ai_weight: 3
+    x: 6
+    y: 1
+    prerequisites: [[ger_beck_oster]]
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 75
+  - id: ger_negotiated_revision
+    name: Negotiated Revision
+    description: Seek Danzig and the Corridor road at the conference table, not by war.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 2
+    prerequisites: [[ger_arrest_the_party]]
+    effects:
+      - add_tension: -0.02
+      - fire_event_for: { event: danzig_negotiations, country: POL }
+  - id: ger_general_staff_army
+    name: An Army of the General Staff
+    description: Slow, thorough expansion built on doctrine rather than slogans.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 3
+    prerequisites: [[ger_negotiated_revision]]
+    effects:
+      - add_tech: defensive_doctrine_1
+      - add_manpower: 150000
+  - id: ger_mitteleuropa
+    name: Mitteleuropa
+    description: A German-led customs union with Austria and Hungary, guarded by a defensive pact.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 4
+    prerequisites: [[ger_general_staff_army]]
+    effects:
+      - create_faction: Mitteleuropa
+      - add_to_faction: AUS
+      - add_to_faction: HUN
+
+  # ----------------------------------------------------- Kaiserreich path (x 8)
+  - id: ger_hohenzollern
+    name: Call on the Crown Prince
+    description: Monarchist officers and the Stahlhelm turn to Crown Prince Wilhelm.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 0
+    mutually_exclusive: [ger_rhineland, ger_beck_oster, ger_opposition]
+    effects:
+      - set_flag: path_GER_kaiserreich
+      - set_ideology: neutrality
+      - add_stability: -0.1
+  - id: ger_restore_the_crown
+    name: Restore the Crown
+    description: A constitutional empire under the House of Hohenzollern.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 1
+    prerequisites: [[ger_hohenzollern]]
+    effects:
+      - add_spirit: ger_restored_monarchy
+      - add_political_power: 50
+  - id: ger_reichspakt
+    name: The Reichspakt
+    description: Bind Austria and Hungary to the empire in a new defensive league.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 2
+    prerequisites: [[ger_restore_the_crown]]
+    effects:
+      - create_faction: Reichspakt
+      - add_to_faction: AUS
+      - add_to_faction: HUN
+  - id: ger_eastern_marches
+    name: Reclaim the Eastern Marches
+    description: The Corridor and Upper Silesia were Prussian. The empire wants them back.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 3
+    prerequisites: [[ger_reichspakt]]
+    available: { tension_above: 0.3 }
+    effects:
+      - create_war_goal: { target: POL, type: conquest }
+      - add_war_support: 0.1
+
+  # ---------------------------------------------------- democratic path (x 10)
+  - id: ger_opposition
+    name: The Anti-Nazi Opposition
+    description: Social Democrats, the Centre and conservative dissidents bring the regime down.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 0
+    mutually_exclusive: [ger_rhineland, ger_beck_oster, ger_hohenzollern]
+    effects:
+      - set_flag: path_GER_democratic
+      - set_ideology: democratic
+      - add_stability: -0.15
+  - id: ger_free_elections
+    name: Free Elections
+    description: The first free Reichstag elections since 1932.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 1
+    prerequisites: [[ger_opposition]]
+    effects:
+      - add_spirit: ger_restored_republic
+      - add_stability: 0.1
+  - id: ger_return_to_locarno
+    name: Return to Locarno
+    description: Rejoin the League and settle the western frontier with Paris and London.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 2
+    prerequisites: [[ger_free_elections]]
+    effects:
+      - add_tension: -0.03
+      - add_political_power: 50
+  - id: ger_guarantee_central_europe
+    name: Guarantee Central Europe
+    description: A democratic Germany guarantees Austria and Czechoslovakia against all comers.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 3
+    prerequisites: [[ger_return_to_locarno]]
+    effects:
+      - give_guarantee: AUS
+      - give_guarantee: CZE
+  - id: ger_western_entente
+    name: The Western Entente
+    description: Join Britain and France against Soviet and Italian adventurism.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 4
+    prerequisites: [[ger_guarantee_central_europe]]
+    available: { tension_above: 0.4 }
+    effects:
+      - join_faction_of: ENG
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: FRA }]
+
+  # ------------------------------------------------------- industry (x 12-15)
+  - id: ger_reichsautobahn
+    name: The Reichsautobahn
+    description: Motorways and rail for a modern economy and fast troop movements.
+    country: GER
+    days: 42
+    ai_weight: 30
+    x: 12
+    y: 0
+    effects:
+      - add_building: { state: berlin, building: infrastructure, levels: 1 }
+      - add_building: { state: saxony, building: infrastructure, levels: 1 }
+      - add_building: { state: bavaria, building: infrastructure, levels: 1 }
+  - id: ger_mefo_bills
+    name: Mefo Bills
+    description: Schacht's hidden credit pays for rearmament off the books.
+    country: GER
+    days: 42
+    ai_weight: 28
+    x: 14
+    y: 0
+    effects:
+      - add_political_power: 50
+      - add_building: { state: westphalia_and_rhineland, building: civilian_factory, levels: 2 }
+  - id: ger_synthetic_fuel
+    name: Synthetic Fuel
+    description: IG Farben's hydrogenation plants at Leuna turn coal into petrol.
+    country: GER
+    days: 42
+    ai_weight: 25
+    x: 12
+    y: 1
+    prerequisites: [[ger_reichsautobahn]]
+    effects:
+      - add_building: { state: saxony_anhalt, building: refinery, levels: 1 }
+      - add_building: { state: silesia, building: refinery, levels: 1 }
+  - id: ger_new_plan
+    name: Schacht's New Plan
+    description: Barter trade with the Balkans instead of strict autarky.
+    country: GER
+    days: 42
+    ai_weight: 10
+    x: 14
+    y: 1
+    prerequisites: [[ger_mefo_bills]]
+    effects:
+      - add_spirit: ger_schacht_new_plan
+  - id: ger_arms_industry
+    name: Expand the Arms Industry
+    description: Krupp, Rheinmetall and the new state works turn out guns and tanks.
+    country: GER
+    days: 42
+    ai_weight: 26
+    x: 13
+    y: 2
+    prerequisites: [[ger_synthetic_fuel], [ger_new_plan]]
+    effects:
+      - add_building: { state: westphalia_and_rhineland, building: military_factory, levels: 2 }
+      - add_building: { state: saxony, building: military_factory, levels: 1 }
+      - add_building: { state: brandenburg, building: military_factory, levels: 1 }
+  - id: ger_kaiser_wilhelm_society
+    name: Kaiser Wilhelm Society
+    description: Fund the research institutes in Berlin-Dahlem.
+    country: GER
+    days: 42
+    ai_weight: 24
+    x: 12
+    y: 3
+    prerequisites: [[ger_arms_industry]]
+    effects:
+      - add_research_slot: 1
+      - add_tech: electronic_computing
+
+  # ------------------------------------------------------------ army (x 17-19)
+  - id: ger_army_expansion
+    name: Wehrmacht Expansion
+    description: Conscription, reintroduced in 1935, fills thirty-six new divisions.
+    country: GER
+    days: 42
+    ai_weight: 29
+    x: 18
+    y: 0
+    effects:
+      - add_manpower: 200000
+      - add_equipment: { infantry_equipment: 3000, support_equipment: 200 }
+  - id: ger_panzerwaffe
+    name: The Panzerwaffe
+    description: Guderian's armoured divisions get their first tanks.
+    country: GER
+    days: 42
+    ai_weight: 27
+    x: 17
+    y: 1
+    prerequisites: [[ger_army_expansion]]
+    effects:
+      - add_equipment: { light_tank_equipment: 300, motorized_equipment: 500 }
+  - id: ger_westwall
+    name: The Westwall
+    description: Fortify the western frontier facing the Maginot Line.
+    country: GER
+    days: 42
+    ai_weight: 22
+    x: 19
+    y: 1
+    prerequisites: [[ger_army_expansion]]
+    effects:
+      - add_building: { state: westphalia_and_rhineland, building: fort, levels: 2 }
+      - add_building: { state: palatinate, building: fort, levels: 2 }
+      - add_building: { state: saarland, building: fort, levels: 2 }
+      - add_building: { state: baden_wurttemberg, building: fort, levels: 2 }
+  - id: ger_blitzkrieg
+    name: Bewegungskrieg
+    description: A doctrine of speed, shock and concentration.
+    country: GER
+    days: 42
+    ai_weight: 27
+    x: 17
+    y: 2
+    prerequisites: [[ger_panzerwaffe]]
+    effects:
+      - add_spirit: ger_blitzkrieg
+      - add_tech: infantry_weapons_1
+  - id: ger_mass_conscription
+    name: Two-Year Service
+    description: Extend conscription to two years and train a large reserve.
+    country: GER
+    days: 42
+    ai_weight: 23
+    x: 19
+    y: 2
+    prerequisites: [[ger_westwall]]
+    effects:
+      - add_tech: mass_mobilization
+      - add_manpower: 150000
