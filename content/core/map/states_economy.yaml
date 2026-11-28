@@ -1,0 +1,647 @@
+# 1936 state economy: population (the manpower base), building slots and resources.
+# Patches the generated map/states.yaml, which loads first (files load in sorted path order).
+#
+# manpower: population. Colonies, mandates and protectorates list about half of it, since
+#   only part of it could be recruited.
+# building_slots: shared by civilian factories, military factories and dockyards.
+# resources: produced per day, on the scale of economy.yaml (an infantry equipment line
+#   needs 2 steel per factory). Steel stands for iron ore and steel; aluminium for bauxite.
+#   Major-power steel and oil follow the 1936 output table in the 1936 research doc
+#   (Hansard); other figures are first-pass estimates of where 1936 mines, oil fields and
+#   smelters were, in HOI4-like proportions. Europe has almost no natural rubber; the
+#   Soviet synthetic rubber plants (Yaroslavl, Voronezh, Kazan) are the exception.
+states:
+  # Germany: population 65.8 million; oil 4, steel 66, aluminium 18
+  - id: schleswig_holstein
+    '@merge': { manpower: 3300000, building_slots: 8 }
+  - id: east_prussia
+    '@merge': { manpower: 2300000, building_slots: 4 }
+  - id: mecklenburg
+    '@merge': { manpower: 800000, building_slots: 3 }
+  - id: pomerania
+    '@merge': { manpower: 1900000, building_slots: 4 }
+  - id: hanover
+    '@merge': { manpower: 4500000, building_slots: 9, resources: { oil: 4, steel: 6 } }
+  - id: brandenburg
+    '@merge': { manpower: 2700000, building_slots: 5 }
+  - id: berlin
+    '@merge': { manpower: 4200000, building_slots: 10 }
+  - id: east_brandenburg
+    '@merge': { manpower: 700000, building_slots: 2 }
+  - id: saxony_anhalt
+    '@merge': { manpower: 3400000, building_slots: 7, resources: { aluminium: 8 } }
+  - id: westphalia_and_rhineland
+    '@merge': { manpower: 12500000, building_slots: 14, resources: { steel: 40 } }
+  - id: saxony
+    '@merge': { manpower: 5200000, building_slots: 8, resources: { aluminium: 4 } }
+  - id: hesse
+    '@merge': { manpower: 3300000, building_slots: 6 }
+  - id: thuringia
+    '@merge': { manpower: 1700000, building_slots: 5 }
+  - id: silesia
+    '@merge': { manpower: 4700000, building_slots: 7, resources: { steel: 12 } }
+  - id: palatinate
+    '@merge': { manpower: 1000000, building_slots: 3 }
+  - id: saarland
+    '@merge': { manpower: 800000, building_slots: 4, resources: { steel: 8 } }
+  - id: bavaria
+    '@merge': { manpower: 7700000, building_slots: 9, resources: { aluminium: 6 } }
+  - id: baden_wurttemberg
+    '@merge': { manpower: 5100000, building_slots: 8 }
+  # United Kingdom: population 44.2 million; steel 39, tungsten 2, chromium 2
+  - id: aberdeenshire
+    '@merge': { manpower: 500000, building_slots: 3 }
+  - id: west_scottish_highlands
+    '@merge': { manpower: 200000, building_slots: 1 }
+  - id: central_scottish_highlands
+    '@merge': { manpower: 300000, building_slots: 2 }
+  - id: lothian_and_fife
+    '@merge': { manpower: 1200000, building_slots: 5 }
+  - id: strathclyde
+    '@merge': { manpower: 2700000, building_slots: 8, resources: { steel: 6 } }
+  - id: northern_ireland
+    '@merge': { manpower: 1300000, building_slots: 4 }
+  - id: isle_of_man
+    '@merge': { manpower: 50000, building_slots: 1 }
+  - id: northern_england
+    '@merge': { manpower: 4500000, building_slots: 9, resources: { steel: 8 } }
+  - id: yorkshire
+    '@merge': { manpower: 4400000, building_slots: 7, resources: { steel: 10 } }
+  - id: east_midlands
+    '@merge': { manpower: 2600000, building_slots: 5, resources: { steel: 4 } }
+  - id: wales
+    '@merge': { manpower: 2600000, building_slots: 5, resources: { steel: 8 } }
+  - id: west_midlands
+    '@merge': { manpower: 4500000, building_slots: 8, resources: { steel: 3 } }
+  - id: east_anglia
+    '@merge': { manpower: 1500000, building_slots: 3 }
+  - id: south_east_england
+    '@merge': { manpower: 4800000, building_slots: 7 }
+  - id: london
+    '@merge': { manpower: 8700000, building_slots: 12 }
+  - id: south_west_england
+    '@merge': { manpower: 3000000, building_slots: 5, resources: { tungsten: 2 } }
+  - id: channel_islands
+    '@merge': { manpower: 90000, building_slots: 0 }
+  - id: gibraltar
+    '@merge': { manpower: 20000, building_slots: 1 }
+  - id: malta
+    '@merge': { manpower: 260000, building_slots: 1 }
+  - id: cyprus
+    '@merge': { manpower: 190000, building_slots: 1, resources: { chromium: 2 } }
+  - id: palestine
+    '@merge': { manpower: 650000, building_slots: 2 }
+  - id: transjordan
+    '@merge': { manpower: 150000, building_slots: 1 }
+  - id: kuwait
+    '@merge': { manpower: 35000, building_slots: 1 }
+  # France: population 53.0 million; steel 41, aluminium 24
+  - id: nord_and_picardy
+    '@merge': { manpower: 4500000, building_slots: 9, resources: { steel: 6 } }
+  - id: normandy
+    '@merge': { manpower: 3000000, building_slots: 6, resources: { steel: 3 } }
+  - id: ile_de_france
+    '@merge': { manpower: 6800000, building_slots: 12 }
+  - id: champagne
+    '@merge': { manpower: 1200000, building_slots: 3 }
+  - id: alsace_lorraine
+    '@merge': { manpower: 3800000, building_slots: 8, resources: { steel: 26 } }
+  - id: brittany
+    '@merge': { manpower: 2900000, building_slots: 4 }
+  - id: loire
+    '@merge': { manpower: 2900000, building_slots: 5 }
+  - id: centre
+    '@merge': { manpower: 2000000, building_slots: 4 }
+  - id: burgundy_and_franche_comte
+    '@merge': { manpower: 2300000, building_slots: 5 }
+  - id: poitou_charentes
+    '@merge': { manpower: 1500000, building_slots: 3 }
+  - id: limousin_and_auvergne
+    '@merge': { manpower: 1900000, building_slots: 4 }
+  - id: rhone_alpes
+    '@merge': { manpower: 3700000, building_slots: 8, resources: { aluminium: 6 } }
+  - id: aquitaine
+    '@merge': { manpower: 2400000, building_slots: 4 }
+  - id: midi_pyrenees
+    '@merge': { manpower: 1900000, building_slots: 4, resources: { aluminium: 4 } }
+  - id: provence
+    '@merge': { manpower: 2200000, building_slots: 5, resources: { aluminium: 10 } }
+  - id: languedoc
+    '@merge': { manpower: 1700000, building_slots: 3, resources: { aluminium: 4 } }
+  - id: corsica
+    '@merge': { manpower: 320000, building_slots: 1 }
+  - id: west_constantine
+    '@merge': { manpower: 1050000, building_slots: 3, resources: { steel: 2 } }
+  - id: east_constantine
+    '@merge': { manpower: 350000, building_slots: 2, resources: { steel: 4 } }
+  - id: tunisia
+    '@merge': { manpower: 800000, building_slots: 3 }
+  - id: jazira
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: oran
+    '@merge': { manpower: 800000, building_slots: 3 }
+  - id: lebanon
+    '@merge': { manpower: 425000, building_slots: 2 }
+  - id: damascus
+    '@merge': { manpower: 650000, building_slots: 2 }
+  - id: fez
+    '@merge': { manpower: 750000, building_slots: 2 }
+  - id: north_ouargla
+    '@merge': { manpower: 100000, building_slots: 0 }
+  - id: southern_tunisia
+    '@merge': { manpower: 450000, building_slots: 1 }
+  - id: rabat_and_meknes
+    '@merge': { manpower: 1100000, building_slots: 3 }
+  - id: laghouat
+    '@merge': { manpower: 200000, building_slots: 1 }
+  - id: northeast_oran_sahara
+    '@merge': { manpower: 50000, building_slots: 0 }
+  - id: marrakesh
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: southwest_oran_sahara
+    '@merge': { manpower: 30000, building_slots: 0 }
+  - id: south_ouargla
+    '@merge': { manpower: 30000, building_slots: 0 }
+  # Soviet Union: population 101.6 million; oil 102, steel 54, aluminium 4, rubber 6, chromium 4
+  - id: west_murmansk
+    '@merge': { manpower: 150000, building_slots: 1 }
+  - id: east_murmansk
+    '@merge': { manpower: 30000, building_slots: 0 }
+  - id: pechora
+    '@merge': { manpower: 100000, building_slots: 0 }
+  - id: northwest_karelia
+    '@merge': { manpower: 150000, building_slots: 1 }
+  - id: northeast_arkhangelsk
+    '@merge': { manpower: 60000, building_slots: 0 }
+  - id: west_arkhangelsk
+    '@merge': { manpower: 400000, building_slots: 2 }
+  - id: southeast_karelia
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: komi
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: southwest_arkhangelsk
+    '@merge': { manpower: 400000, building_slots: 1 }
+  - id: southeast_arkhangelsk
+    '@merge': { manpower: 400000, building_slots: 1 }
+  - id: leningrad_city
+    '@merge': { manpower: 3100000, building_slots: 12 }
+  - id: west_vologda
+    '@merge': { manpower: 800000, building_slots: 2 }
+  - id: east_vologda
+    '@merge': { manpower: 700000, building_slots: 1 }
+  - id: leningrad
+    '@merge': { manpower: 1600000, building_slots: 3 }
+  - id: novgorod
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: kostroma
+    '@merge': { manpower: 1000000, building_slots: 2 }
+  - id: kirov
+    '@merge': { manpower: 2200000, building_slots: 3 }
+  - id: pskov
+    '@merge': { manpower: 1200000, building_slots: 2 }
+  - id: kalinin
+    '@merge': { manpower: 3200000, building_slots: 3 }
+  - id: yaroslavl
+    '@merge': { manpower: 2500000, building_slots: 4, resources: { rubber: 2 } }
+  - id: gorky
+    '@merge': { manpower: 3500000, building_slots: 6 }
+  - id: kazan
+    '@merge': { manpower: 2900000, building_slots: 4, resources: { rubber: 2 } }
+  - id: vitebsk
+    '@merge': { manpower: 1300000, building_slots: 2 }
+  - id: moscow
+    '@merge': { manpower: 9000000, building_slots: 14 }
+  - id: smolensk
+    '@merge': { manpower: 2800000, building_slots: 3 }
+  - id: minsk
+    '@merge': { manpower: 1700000, building_slots: 4 }
+  - id: penza
+    '@merge': { manpower: 1700000, building_slots: 2 }
+  - id: kuibyshev
+    '@merge': { manpower: 2000000, building_slots: 3 }
+  - id: mogilev
+    '@merge': { manpower: 1300000, building_slots: 2 }
+  - id: tambov
+    '@merge': { manpower: 2500000, building_slots: 2 }
+  - id: orel
+    '@merge': { manpower: 3400000, building_slots: 3 }
+  - id: gomel
+    '@merge': { manpower: 1200000, building_slots: 2 }
+  - id: saratov
+    '@merge': { manpower: 2800000, building_slots: 4 }
+  - id: chernigov
+    '@merge': { manpower: 1700000, building_slots: 2 }
+  - id: voronezh
+    '@merge': { manpower: 3500000, building_slots: 4, resources: { rubber: 2 } }
+  - id: kiev
+    '@merge': { manpower: 4500000, building_slots: 6 }
+  - id: stalingrad
+    '@merge': { manpower: 2000000, building_slots: 5 }
+  - id: vinnitsa
+    '@merge': { manpower: 2800000, building_slots: 2 }
+  - id: dnepropetrovsk
+    '@merge': { manpower: 3500000, building_slots: 6, resources: { steel: 24, aluminium: 4 } }
+  - id: kirovograd
+    '@merge': { manpower: 1200000, building_slots: 2 }
+  - id: donbas
+    '@merge': { manpower: 4500000, building_slots: 7, resources: { steel: 26 } }
+  - id: west_kazakhstan
+    '@merge': { manpower: 900000, building_slots: 1, resources: { oil: 2, chromium: 4 } }
+  - id: rostov
+    '@merge': { manpower: 2700000, building_slots: 4 }
+  - id: odessa
+    '@merge': { manpower: 2500000, building_slots: 4 }
+  - id: crimea_and_taurida
+    '@merge': { manpower: 1200000, building_slots: 4, resources: { steel: 4 } }
+  - id: astrakhan
+    '@merge': { manpower: 900000, building_slots: 1 }
+  - id: kuban
+    '@merge': { manpower: 3000000, building_slots: 3, resources: { oil: 8 } }
+  - id: north_caucasus
+    '@merge': { manpower: 2400000, building_slots: 3, resources: { oil: 20 } }
+  - id: dagestan
+    '@merge': { manpower: 900000, building_slots: 1 }
+  - id: georgia
+    '@merge': { manpower: 3400000, building_slots: 3 }
+  - id: armenia
+    '@merge': { manpower: 1200000, building_slots: 2 }
+  - id: azerbaijan
+    '@merge': { manpower: 3200000, building_slots: 3, resources: { oil: 72 } }
+  # Italy: population 41.3 million; steel 10, aluminium 6
+  - id: south_tyrol
+    '@merge': { manpower: 300000, building_slots: 2 }
+  - id: lombardy
+    '@merge': { manpower: 5800000, building_slots: 10 }
+  - id: venetia
+    '@merge': { manpower: 4300000, building_slots: 6, resources: { aluminium: 6 } }
+  - id: piedmont_and_liguria
+    '@merge': { manpower: 5000000, building_slots: 9, resources: { steel: 2 } }
+  - id: emilia_romagna
+    '@merge': { manpower: 3300000, building_slots: 5 }
+  - id: tuscany
+    '@merge': { manpower: 3000000, building_slots: 5, resources: { steel: 4 } }
+  - id: umbria_and_marche
+    '@merge': { manpower: 2000000, building_slots: 3, resources: { steel: 2 } }
+  - id: lazio
+    '@merge': { manpower: 2600000, building_slots: 6 }
+  - id: abruzzo
+    '@merge': { manpower: 1500000, building_slots: 2 }
+  - id: campania
+    '@merge': { manpower: 3700000, building_slots: 5 }
+  - id: apulia
+    '@merge': { manpower: 2500000, building_slots: 3 }
+  - id: sardinia
+    '@merge': { manpower: 1000000, building_slots: 2, resources: { steel: 2 } }
+  - id: calabria
+    '@merge': { manpower: 1700000, building_slots: 1 }
+  - id: sicily
+    '@merge': { manpower: 4000000, building_slots: 3 }
+  - id: dodecanese
+    '@merge': { manpower: 130000, building_slots: 1 }
+  - id: tripolitania
+    '@merge': { manpower: 275000, building_slots: 2 }
+  - id: fezzan
+    '@merge': { manpower: 25000, building_slots: 0 }
+  - id: cyrenaica
+    '@merge': { manpower: 150000, building_slots: 1 }
+  # Poland: population 31.8 million; oil 6, steel 6
+  - id: wilno
+    '@merge': { manpower: 1500000, building_slots: 1 }
+  - id: nowogrodek
+    '@merge': { manpower: 1300000, building_slots: 1 }
+  - id: pomorze
+    '@merge': { manpower: 1200000, building_slots: 3 }
+  - id: bialystok
+    '@merge': { manpower: 1700000, building_slots: 2 }
+  - id: poznan
+    '@merge': { manpower: 2400000, building_slots: 5 }
+  - id: warsaw
+    '@merge': { manpower: 3500000, building_slots: 6 }
+  - id: polesia
+    '@merge': { manpower: 1300000, building_slots: 1 }
+  - id: lodz
+    '@merge': { manpower: 3000000, building_slots: 4 }
+  - id: lublin
+    '@merge': { manpower: 3200000, building_slots: 3 }
+  - id: volhynia
+    '@merge': { manpower: 2200000, building_slots: 2 }
+  - id: krakow
+    '@merge': { manpower: 4300000, building_slots: 5, resources: { steel: 6 } }
+  - id: rzeszow
+    '@merge': { manpower: 2600000, building_slots: 3 }
+  - id: lwow
+    '@merge': { manpower: 3600000, building_slots: 3, resources: { oil: 6 } }
+  # Czechoslovakia: population 14.8 million; steel 12
+  - id: bohemia
+    '@merge': { manpower: 5800000, building_slots: 10, resources: { steel: 6 } }
+  - id: moravia_silesia
+    '@merge': { manpower: 2500000, building_slots: 6, resources: { steel: 6 } }
+  - id: south_bohemia_and_moravia
+    '@merge': { manpower: 2600000, building_slots: 6 }
+  - id: slovakia
+    '@merge': { manpower: 2100000, building_slots: 4 }
+  - id: east_slovakia
+    '@merge': { manpower: 1100000, building_slots: 2 }
+  - id: ruthenia
+    '@merge': { manpower: 700000, building_slots: 1 }
+  # Austria: population 6.8 million; oil 1, steel 4
+  - id: lower_austria
+    '@merge': { manpower: 3500000, building_slots: 6, resources: { oil: 1 } }
+  - id: upper_austria
+    '@merge': { manpower: 1300000, building_slots: 4, resources: { steel: 4 } }
+  - id: tyrol
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: salzburg
+    '@merge': { manpower: 1100000, building_slots: 2 }
+  # Hungary: population 9.0 million; steel 2, aluminium 8
+  - id: miskolc
+    '@merge': { manpower: 1300000, building_slots: 3, resources: { steel: 2 } }
+  - id: debrecen
+    '@merge': { manpower: 1400000, building_slots: 2 }
+  - id: gyor
+    '@merge': { manpower: 900000, building_slots: 3, resources: { aluminium: 6 } }
+  - id: budapest
+    '@merge': { manpower: 2300000, building_slots: 6 }
+  - id: szeged
+    '@merge': { manpower: 1600000, building_slots: 2 }
+  - id: pecs
+    '@merge': { manpower: 1500000, building_slots: 2, resources: { aluminium: 2 } }
+  # Romania: population 18.5 million; oil 36, steel 6
+  - id: bukovina
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: cluj_and_maramures
+    '@merge': { manpower: 1400000, building_slots: 2 }
+  - id: transylvania
+    '@merge': { manpower: 1700000, building_slots: 3 }
+  - id: moldavia
+    '@merge': { manpower: 1900000, building_slots: 2 }
+  - id: bessarabia
+    '@merge': { manpower: 2900000, building_slots: 2 }
+  - id: banat_and_crisana
+    '@merge': { manpower: 1700000, building_slots: 3, resources: { steel: 2 } }
+  - id: hunedoara
+    '@merge': { manpower: 600000, building_slots: 2, resources: { steel: 4 } }
+  - id: galati
+    '@merge': { manpower: 1400000, building_slots: 3 }
+  - id: oltenia
+    '@merge': { manpower: 1700000, building_slots: 2 }
+  - id: muntenia
+    '@merge': { manpower: 3500000, building_slots: 5, resources: { oil: 36 } }
+  - id: dobruja
+    '@merge': { manpower: 800000, building_slots: 2 }
+  # Yugoslavia: population 14.4 million; steel 4, aluminium 10, chromium 8
+  - id: slovenia
+    '@merge': { manpower: 1150000, building_slots: 3 }
+  - id: croatia
+    '@merge': { manpower: 1800000, building_slots: 4 }
+  - id: slavonia
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: severno_banatski
+    '@merge': { manpower: 1500000, building_slots: 3 }
+  - id: banja_luka
+    '@merge': { manpower: 1100000, building_slots: 2 }
+  - id: nis
+    '@merge': { manpower: 1800000, building_slots: 5 }
+  - id: dalmatia
+    '@merge': { manpower: 900000, building_slots: 2, resources: { aluminium: 4 } }
+  - id: sarajevo
+    '@merge': { manpower: 1000000, building_slots: 2, resources: { steel: 4 } }
+  - id: moravicki
+    '@merge': { manpower: 1200000, building_slots: 3 }
+  - id: herzegovina
+    '@merge': { manpower: 500000, building_slots: 1, resources: { aluminium: 6 } }
+  - id: montenegro
+    '@merge': { manpower: 400000, building_slots: 1 }
+  - id: pcinjski
+    '@merge': { manpower: 800000, building_slots: 1, resources: { chromium: 2 } }
+  - id: vardar_macedonia
+    '@merge': { manpower: 1400000, building_slots: 2, resources: { chromium: 6 } }
+  # Bulgaria: population 6.2 million
+  - id: pleven
+    '@merge': { manpower: 1700000, building_slots: 2 }
+  - id: sofia
+    '@merge': { manpower: 1900000, building_slots: 4 }
+  - id: varna
+    '@merge': { manpower: 1100000, building_slots: 3 }
+  - id: plovdiv
+    '@merge': { manpower: 1500000, building_slots: 2 }
+  # Greece: population 6.9 million; aluminium 4, chromium 4
+  - id: macedonia_and_thrace
+    '@merge': { manpower: 1600000, building_slots: 3, resources: { chromium: 4 } }
+  - id: thessaly_and_epirus
+    '@merge': { manpower: 1200000, building_slots: 2 }
+  - id: attica_and_the_aegean
+    '@merge': { manpower: 2600000, building_slots: 5, resources: { aluminium: 4 } }
+  - id: peloponnese
+    '@merge': { manpower: 1100000, building_slots: 2 }
+  - id: crete
+    '@merge': { manpower: 400000, building_slots: 1 }
+  # Albania: population 1.0 million; oil 4, chromium 2
+  - id: albania
+    '@merge': { manpower: 1000000, building_slots: 2, resources: { oil: 4, chromium: 2 } }
+  # Turkey: population 15.8 million; chromium 16
+  - id: thrace
+    '@merge': { manpower: 400000, building_slots: 1 }
+  - id: istanbul
+    '@merge': { manpower: 900000, building_slots: 4 }
+  - id: kastamonu
+    '@merge': { manpower: 1500000, building_slots: 2 }
+  - id: bursa_and_bal_kesir
+    '@merge': { manpower: 2000000, building_slots: 3, resources: { chromium: 6 } }
+  - id: sivas
+    '@merge': { manpower: 1400000, building_slots: 2 }
+  - id: ankara
+    '@merge': { manpower: 1800000, building_slots: 3 }
+  - id: erzurum
+    '@merge': { manpower: 1600000, building_slots: 2 }
+  - id: adana
+    '@merge': { manpower: 1300000, building_slots: 2 }
+  - id: diyarbak_r
+    '@merge': { manpower: 1400000, building_slots: 2, resources: { chromium: 10 } }
+  - id: konya
+    '@merge': { manpower: 1500000, building_slots: 2 }
+  - id: izmir
+    '@merge': { manpower: 2000000, building_slots: 3 }
+  # Spain: population 23.5 million; steel 16, tungsten 8
+  - id: galicia_and_asturias
+    '@merge': { manpower: 3000000, building_slots: 4, resources: { steel: 4, tungsten: 6 } }
+  - id: basque_country_and_navarre
+    '@merge': { manpower: 1600000, building_slots: 5, resources: { steel: 10 } }
+  - id: old_castile
+    '@merge': { manpower: 2900000, building_slots: 3, resources: { tungsten: 2 } }
+  - id: catalonia
+    '@merge': { manpower: 2900000, building_slots: 6 }
+  - id: aragon
+    '@merge': { manpower: 1100000, building_slots: 2 }
+  - id: madrid
+    '@merge': { manpower: 1600000, building_slots: 4 }
+  - id: extremadura
+    '@merge': { manpower: 1100000, building_slots: 1 }
+  - id: new_castile
+    '@merge': { manpower: 1700000, building_slots: 3 }
+  - id: valencia_and_murcia
+    '@merge': { manpower: 2600000, building_slots: 4 }
+  - id: andalusia
+    '@merge': { manpower: 4600000, building_slots: 4 }
+  - id: spanish_morocco
+    '@merge': { manpower: 400000, building_slots: 1, resources: { steel: 2 } }
+  # Portugal: population 7.3 million; tungsten 10
+  - id: porto_and_minho
+    '@merge': { manpower: 2300000, building_slots: 3 }
+  - id: beira
+    '@merge': { manpower: 1800000, building_slots: 2, resources: { tungsten: 10 } }
+  - id: lisbon_and_alentejo
+    '@merge': { manpower: 3200000, building_slots: 4 }
+  # Ireland: population 3.0 million
+  - id: ulster_border
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: connacht
+    '@merge': { manpower: 520000, building_slots: 1 }
+  - id: leinster
+    '@merge': { manpower: 1200000, building_slots: 3 }
+  - id: munster
+    '@merge': { manpower: 940000, building_slots: 2 }
+  # Belgium: population 8.3 million; steel 10
+  - id: flanders
+    '@merge': { manpower: 4400000, building_slots: 7 }
+  - id: wallonia
+    '@merge': { manpower: 3900000, building_slots: 7, resources: { steel: 10 } }
+  # Netherlands: population 8.5 million
+  - id: friesland_and_groningen
+    '@merge': { manpower: 1100000, building_slots: 3 }
+  - id: holland
+    '@merge': { manpower: 3700000, building_slots: 9 }
+  - id: gelderland_and_overijssel
+    '@merge': { manpower: 1700000, building_slots: 3 }
+  - id: brabant
+    '@merge': { manpower: 2000000, building_slots: 4 }
+  # Luxembourg: population 0.3 million; steel 10
+  - id: luxembourg
+    '@merge': { manpower: 300000, building_slots: 2, resources: { steel: 10 } }
+  # Switzerland: population 4.2 million
+  - id: zurich
+    '@merge': { manpower: 1500000, building_slots: 5 }
+  - id: bern
+    '@merge': { manpower: 2300000, building_slots: 5 }
+  - id: graubunden
+    '@merge': { manpower: 400000, building_slots: 1 }
+  # Denmark: population 3.7 million
+  - id: faroe_islands
+    '@merge': { manpower: 25000, building_slots: 0 }
+  - id: north_jutland
+    '@merge': { manpower: 900000, building_slots: 2 }
+  - id: south_jutland
+    '@merge': { manpower: 1000000, building_slots: 2 }
+  - id: zealand
+    '@merge': { manpower: 1800000, building_slots: 5 }
+  # Norway: population 3.0 million; steel 6, aluminium 8
+  - id: finnmark
+    '@merge': { manpower: 55000, building_slots: 0, resources: { steel: 4 } }
+  - id: troms
+    '@merge': { manpower: 90000, building_slots: 1 }
+  - id: north_nordland
+    '@merge': { manpower: 120000, building_slots: 1 }
+  - id: south_nordland
+    '@merge': { manpower: 100000, building_slots: 1, resources: { steel: 2 } }
+  - id: nord_tr_ndelag
+    '@merge': { manpower: 100000, building_slots: 1 }
+  - id: tr_ndelag
+    '@merge': { manpower: 400000, building_slots: 2 }
+  - id: hedmark
+    '@merge': { manpower: 350000, building_slots: 2 }
+  - id: bergen
+    '@merge': { manpower: 550000, building_slots: 3, resources: { aluminium: 4 } }
+  - id: oslo
+    '@merge': { manpower: 900000, building_slots: 4 }
+  - id: southern_norway
+    '@merge': { manpower: 300000, building_slots: 2, resources: { aluminium: 4 } }
+  # Sweden: population 6.3 million; steel 50, tungsten 2
+  - id: west_norrbotten
+    '@merge': { manpower: 40000, building_slots: 1, resources: { steel: 30 } }
+  - id: east_norrbotten
+    '@merge': { manpower: 200000, building_slots: 1, resources: { steel: 10 } }
+  - id: vasterbotten
+    '@merge': { manpower: 250000, building_slots: 1 }
+  - id: jamtland
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: svealand
+    '@merge': { manpower: 2600000, building_slots: 7, resources: { steel: 10, tungsten: 2 } }
+  - id: varmland
+    '@merge': { manpower: 270000, building_slots: 2 }
+  - id: ostergotland
+    '@merge': { manpower: 600000, building_slots: 3 }
+  - id: gotaland
+    '@merge': { manpower: 2000000, building_slots: 6 }
+  # Finland: population 3.7 million
+  - id: west_lapland
+    '@merge': { manpower: 80000, building_slots: 0 }
+  - id: east_lapland
+    '@merge': { manpower: 60000, building_slots: 1 }
+  - id: oulu
+    '@merge': { manpower: 300000, building_slots: 1 }
+  - id: kainuu
+    '@merge': { manpower: 150000, building_slots: 1 }
+  - id: kuopio
+    '@merge': { manpower: 500000, building_slots: 2 }
+  - id: vaasa
+    '@merge': { manpower: 550000, building_slots: 2 }
+  - id: viipuri
+    '@merge': { manpower: 600000, building_slots: 3 }
+  - id: turku_and_hame
+    '@merge': { manpower: 1400000, building_slots: 5 }
+  - id: aland
+    '@merge': { manpower: 25000, building_slots: 0 }
+  # Estonia: population 1.1 million; oil 2
+  - id: tallinn
+    '@merge': { manpower: 700000, building_slots: 3, resources: { oil: 2 } }
+  - id: saaremaa
+    '@merge': { manpower: 60000, building_slots: 0 }
+  - id: tartu
+    '@merge': { manpower: 350000, building_slots: 2 }
+  # Latvia: population 2.0 million
+  - id: vidzeme
+    '@merge': { manpower: 400000, building_slots: 1 }
+  - id: courland
+    '@merge': { manpower: 500000, building_slots: 1 }
+  - id: riga
+    '@merge': { manpower: 700000, building_slots: 3 }
+  - id: latgale
+    '@merge': { manpower: 400000, building_slots: 1 }
+  # Lithuania: population 2.5 million
+  - id: siauliai
+    '@merge': { manpower: 600000, building_slots: 1 }
+  - id: panevezys
+    '@merge': { manpower: 600000, building_slots: 1 }
+  - id: memel
+    '@merge': { manpower: 150000, building_slots: 1 }
+  - id: kaunas
+    '@merge': { manpower: 1100000, building_slots: 3 }
+  # Danzig: population 0.4 million
+  - id: danzig
+    '@merge': { manpower: 410000, building_slots: 3 }
+  # Egypt: population 9.0 million; oil 2
+  - id: western_desert
+    '@merge': { manpower: 20000, building_slots: 0 }
+  - id: lower_egypt
+    '@merge': { manpower: 9000000, building_slots: 4, resources: { oil: 2 } }
+  # Iraq: population 3.7 million; oil 24
+  - id: mosul
+    '@merge': { manpower: 1000000, building_slots: 2, resources: { oil: 24 } }
+  - id: anbar
+    '@merge': { manpower: 1500000, building_slots: 2 }
+  - id: basra
+    '@merge': { manpower: 1200000, building_slots: 1 }
+  # Persia: population 6.4 million; oil 40
+  - id: northwest_azerbaijan
+    '@merge': { manpower: 2500000, building_slots: 3 }
+  - id: southeast_azerbaijan
+    '@merge': { manpower: 1500000, building_slots: 3 }
+  - id: kurdistan
+    '@merge': { manpower: 1000000, building_slots: 1 }
+  - id: luristan
+    '@merge': { manpower: 800000, building_slots: 1 }
+  - id: khuzestan
+    '@merge': { manpower: 600000, building_slots: 2, resources: { oil: 40 } }
+  # Saudi Arabia: population 0.3 million
+  - id: northern_arabia
+    '@merge': { manpower: 300000, building_slots: 1 }

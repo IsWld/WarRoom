@@ -1,0 +1,59 @@
+# National spirits of the 1936 start. They use only the modifier keys listed in
+# engine/src/politics.ts (MODIFIER_KEYS). Focuses and events remove or replace them later.
+spirits:
+  - id: sov_great_purge
+    name: The Great Purge
+    description: >-
+      The NKVD hunts enemies of the people everywhere, and the officer corps is next.
+    modifiers: { division_attack: -0.15, division_defense: -0.1, research_speed: -0.05 }
+  - id: sov_second_five_year_plan
+    name: Second Five-Year Plan
+    description: Heavy industry grows at a forced pace while consumers go without.
+    modifiers: { construction_speed: 0.15, production_output: 0.05, consumer_goods: -0.05 }
+  - id: ger_four_year_plan_prep
+    name: Drive for Autarky
+    description: >-
+      Germany prepares to make itself independent of imports and ready for war within four
+      years.
+    modifiers: { construction_speed: 0.1, production_output: 0.05, consumer_goods: -0.05 }
+  - id: ger_wehrmacht_expansion
+    name: Wehrmacht Expansion
+    description: Conscription is back since March 1935, and the army grows every month.
+    modifiers: { recruitable_population: 0.005, war_support: 0.05 }
+  - id: fra_maginot_mentality
+    name: Maginot Mentality
+    description: France trusts its fortifications and plans to fight a defensive war.
+    modifiers: { division_defense: 0.1, division_attack: -0.1, war_support: -0.05 }
+  - id: fra_political_turmoil
+    name: Political Turmoil
+    description: >-
+      Governments fall every few months, and the street fights of 1934 have not been forgotten.
+    modifiers: { stability: -0.1, political_power_gain: -0.15 }
+  - id: eng_appeasement
+    name: Appeasement
+    description: Britain will go far to avoid another Great War.
+    modifiers: { war_support: -0.15 }
+  - id: eng_disarmament_legacy
+    name: Ten Year Rule Legacy
+    description: Years of planning for no great war have left the army small and ill-equipped.
+    modifiers: { production_output: -0.05, division_attack: -0.05 }
+  - id: ita_abyssinian_war
+    name: War in Abyssinia
+    description: The war in East Africa and the League's sanctions drain Italy's economy.
+    modifiers: { war_support: 0.1, production_output: -0.1, stability: -0.05 }
+  - id: usa_neutrality_acts
+    name: Neutrality Acts
+    description: Congress has forbidden arms sales to any nation at war.
+    modifiers: { war_support: -0.2 }
+  - id: jap_army_factionalism
+    name: Army Factionalism
+    description: The Imperial Way and Control factions fight for the army, and for Japan.
+    modifiers: { stability: -0.1, political_power_gain: -0.1 }
+  - id: spr_political_violence
+    name: Political Violence
+    description: Strikes, assassinations and church burnings tear the Republic apart.
+    modifiers: { stability: -0.15, war_support: 0.1, production_output: -0.05 }
+  - id: armed_neutrality
+    name: Armed Neutrality
+    description: Neutral, but ready to defend every valley and every fjord.
+    modifiers: { division_defense: 0.1, war_support: 0.05 }

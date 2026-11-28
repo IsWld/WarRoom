@@ -1,0 +1,1358 @@
+# 1936 starting position for every country: buildings, politics, economy, armies and
+# diplomacy. Merges into the generated setup in history/1936.yaml (owners and cores), which
+# loads first. See docs/design/economy.md and docs/design/diplomacy.md.
+#
+# Factory counts follow the HOI4 1936 start in proportion, adjusted to the map (only European
+# Russia is on it, so the Urals industry is missing). Armies approximate the 1936 peacetime
+# orders of battle, scaled to the core templates in common/units.yaml: one infantry_division
+# is about one 1936 infantry division. Minor armies are scaled down more than major ones.
+# First pass from general historical knowledge; still to be checked against the League of
+# Nations Armaments Year-Book (see the 1936 research doc). Divisions stay within each
+# state's supply limit (supply.base + infrastructure). No German troops stand in the
+# demilitarized Rhineland.
+setups:
+  - id: '1936'
+    '@merge':
+      states:
+        # Germany: 36 civilian, 28 military, 8 dockyards
+        schleswig_holstein:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 4, infrastructure: 7 }
+        east_prussia:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 5 }
+        mecklenburg:
+          buildings: { civilian_factory: 1, infrastructure: 6 }
+        pomerania:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 6 }
+        hanover:
+          buildings: { civilian_factory: 3, military_factory: 2, dockyard: 2, infrastructure: 7 }
+        brandenburg:
+          buildings: { civilian_factory: 1, military_factory: 2, infrastructure: 7 }
+        berlin:
+          buildings: { civilian_factory: 4, military_factory: 3, infrastructure: 8 }
+        east_brandenburg:
+          buildings: { infrastructure: 5 }
+        saxony_anhalt:
+          buildings: { civilian_factory: 2, military_factory: 3, infrastructure: 7, refinery: 1 }
+        westphalia_and_rhineland:
+          buildings: { civilian_factory: 6, military_factory: 5, infrastructure: 8, refinery: 1 }
+        saxony:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 8 }
+        hesse:
+          buildings: { civilian_factory: 2, infrastructure: 7 }
+        thuringia:
+          buildings: { civilian_factory: 1, military_factory: 2, infrastructure: 7 }
+        silesia:
+          buildings: { civilian_factory: 2, military_factory: 2, infrastructure: 6 }
+        palatinate:
+          buildings: { civilian_factory: 1, infrastructure: 7 }
+        saarland:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 7 }
+        bavaria:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 6 }
+        baden_wurttemberg:
+          buildings: { civilian_factory: 2, military_factory: 2, infrastructure: 7 }
+        # United Kingdom: 27 civilian, 12 military, 16 dockyards
+        aberdeenshire:
+          buildings: { civilian_factory: 1, infrastructure: 5 }
+        west_scottish_highlands:
+          buildings: { infrastructure: 3 }
+        central_scottish_highlands:
+          buildings: { infrastructure: 4 }
+        lothian_and_fife:
+          buildings: { civilian_factory: 2, dockyard: 1, infrastructure: 7 }
+        strathclyde:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 3, infrastructure: 7 }
+        northern_ireland:
+          buildings: { civilian_factory: 1, dockyard: 2, infrastructure: 6 }
+        isle_of_man:
+          buildings: { infrastructure: 5 }
+        northern_england:
+          buildings: { civilian_factory: 3, military_factory: 1, dockyard: 3, infrastructure: 7 }
+        yorkshire:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 8 }
+        east_midlands:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 7 }
+        wales:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 7 }
+        west_midlands:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 8 }
+        east_anglia:
+          buildings: { civilian_factory: 1, infrastructure: 6 }
+        south_east_england:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 2, infrastructure: 8 }
+        london:
+          buildings: { civilian_factory: 4, military_factory: 2, infrastructure: 9 }
+        south_west_england:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 2, infrastructure: 7 }
+        channel_islands:
+          buildings: { infrastructure: 4 }
+        gibraltar:
+          buildings: { dockyard: 1, infrastructure: 5 }
+        malta:
+          buildings: { dockyard: 1, infrastructure: 5 }
+        cyprus:
+          buildings: { infrastructure: 3 }
+        palestine:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        transjordan:
+          buildings: { infrastructure: 2 }
+        kuwait:
+          buildings: { infrastructure: 1 }
+        # France: 34 civilian, 17 military, 8 dockyards
+        nord_and_picardy:
+          buildings: { civilian_factory: 4, military_factory: 2, dockyard: 1, infrastructure: 7 }
+        normandy:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 2, infrastructure: 6 }
+        ile_de_france:
+          buildings: { civilian_factory: 5, military_factory: 3, infrastructure: 8 }
+        champagne:
+          buildings: { civilian_factory: 1, infrastructure: 6, fort: 3 }
+        alsace_lorraine:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 7, fort: 8 }
+        brittany:
+          buildings: { civilian_factory: 1, dockyard: 2, infrastructure: 5 }
+        loire:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 1, infrastructure: 6 }
+        centre:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 6 }
+        burgundy_and_franche_comte:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6, fort: 2 }
+        poitou_charentes:
+          buildings: { civilian_factory: 1, infrastructure: 5 }
+        limousin_and_auvergne:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        rhone_alpes:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 6, fort: 2 }
+        aquitaine:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        midi_pyrenees:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        provence:
+          buildings:
+            { civilian_factory: 1, military_factory: 1, dockyard: 2, infrastructure: 6, fort: 1 }
+        languedoc:
+          buildings: { civilian_factory: 1, infrastructure: 5 }
+        corsica:
+          buildings: { infrastructure: 3 }
+        west_constantine:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        east_constantine:
+          buildings: { infrastructure: 3 }
+        tunisia:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        jazira:
+          buildings: { infrastructure: 2 }
+        oran:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        lebanon:
+          buildings: { infrastructure: 4 }
+        damascus:
+          buildings: { infrastructure: 3 }
+        fez:
+          buildings: { infrastructure: 3 }
+        north_ouargla:
+          buildings: { infrastructure: 1 }
+        southern_tunisia:
+          buildings: { infrastructure: 2 }
+        rabat_and_meknes:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        laghouat:
+          buildings: { infrastructure: 1 }
+        northeast_oran_sahara:
+          buildings: { infrastructure: 1 }
+        marrakesh:
+          buildings: { infrastructure: 3 }
+        southwest_oran_sahara:
+          buildings: { infrastructure: 1 }
+        south_ouargla:
+          buildings: { infrastructure: 1 }
+        # Soviet Union: 39 civilian, 25 military, 7 dockyards
+        west_murmansk:
+          buildings: { infrastructure: 2 }
+        east_murmansk:
+          buildings: { infrastructure: 1 }
+        pechora:
+          buildings: { infrastructure: 1 }
+        northwest_karelia:
+          buildings: { infrastructure: 2 }
+        northeast_arkhangelsk:
+          buildings: { infrastructure: 1 }
+        west_arkhangelsk:
+          buildings: { infrastructure: 2 }
+        southeast_karelia:
+          buildings: { infrastructure: 2 }
+        komi:
+          buildings: { infrastructure: 1 }
+        southwest_arkhangelsk:
+          buildings: { infrastructure: 2 }
+        southeast_arkhangelsk:
+          buildings: { infrastructure: 2 }
+        leningrad_city:
+          buildings: { civilian_factory: 4, military_factory: 3, dockyard: 3, infrastructure: 6 }
+        west_vologda:
+          buildings: { infrastructure: 3 }
+        east_vologda:
+          buildings: { infrastructure: 2 }
+        leningrad:
+          buildings: { civilian_factory: 1, infrastructure: 4, fort: 2 }
+        novgorod:
+          buildings: { infrastructure: 3 }
+        kostroma:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        kirov:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        pskov:
+          buildings: { infrastructure: 3, fort: 2 }
+        kalinin:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        yaroslavl:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 4 }
+        gorky:
+          buildings: { civilian_factory: 2, military_factory: 2, dockyard: 1, infrastructure: 4 }
+        kazan:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        vitebsk:
+          buildings: { infrastructure: 3, fort: 2 }
+        moscow:
+          buildings: { civilian_factory: 6, military_factory: 4, infrastructure: 6 }
+        smolensk:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        minsk:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 4, fort: 2 }
+        penza:
+          buildings: { infrastructure: 3 }
+        kuibyshev:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        mogilev:
+          buildings: { infrastructure: 3 }
+        tambov:
+          buildings: { infrastructure: 3 }
+        orel:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        gomel:
+          buildings: { infrastructure: 3, fort: 1 }
+        saratov:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        chernigov:
+          buildings: { infrastructure: 3 }
+        voronezh:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        kiev:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 4, fort: 2 }
+        stalingrad:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 3 }
+        vinnitsa:
+          buildings: { infrastructure: 3, fort: 2 }
+        dnepropetrovsk:
+          buildings: { civilian_factory: 2, military_factory: 2, infrastructure: 4 }
+        kirovograd:
+          buildings: { infrastructure: 3 }
+        donbas:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 4 }
+        west_kazakhstan:
+          buildings: { infrastructure: 1 }
+        rostov:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 4 }
+        odessa:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 4, fort: 2 }
+        crimea_and_taurida:
+          buildings: { civilian_factory: 1, dockyard: 2, infrastructure: 3 }
+        astrakhan:
+          buildings: { infrastructure: 2 }
+        kuban:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        north_caucasus:
+          buildings: { military_factory: 1, infrastructure: 3 }
+        dagestan:
+          buildings: { infrastructure: 2 }
+        georgia:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        armenia:
+          buildings: { infrastructure: 2 }
+        azerbaijan:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        # Italy: 18 civilian, 12 military, 6 dockyards
+        south_tyrol:
+          buildings: { infrastructure: 5, fort: 2 }
+        lombardy:
+          buildings: { civilian_factory: 4, military_factory: 3, infrastructure: 7 }
+        venetia:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 1, infrastructure: 6 }
+        piedmont_and_liguria:
+          buildings:
+            { civilian_factory: 3, military_factory: 3, dockyard: 2, infrastructure: 7, fort: 2 }
+        emilia_romagna:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6 }
+        tuscany:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 6 }
+        umbria_and_marche:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        lazio:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6 }
+        abruzzo:
+          buildings: { infrastructure: 4 }
+        campania:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 5 }
+        apulia:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 5 }
+        sardinia:
+          buildings: { infrastructure: 3 }
+        calabria:
+          buildings: { infrastructure: 3 }
+        sicily:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        dodecanese:
+          buildings: { infrastructure: 2 }
+        tripolitania:
+          buildings: { infrastructure: 3 }
+        fezzan:
+          buildings: { infrastructure: 1 }
+        cyrenaica:
+          buildings: { infrastructure: 2 }
+        # Poland: 10 civilian, 5 military, 1 dockyards
+        wilno:
+          buildings: { infrastructure: 3 }
+        nowogrodek:
+          buildings: { infrastructure: 3 }
+        pomorze:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 5 }
+        bialystok:
+          buildings: { infrastructure: 4 }
+        poznan:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 5 }
+        warsaw:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 5 }
+        polesia:
+          buildings: { infrastructure: 2 }
+        lodz:
+          buildings: { civilian_factory: 2, infrastructure: 5 }
+        lublin:
+          buildings: { military_factory: 1, infrastructure: 4 }
+        volhynia:
+          buildings: { infrastructure: 3 }
+        krakow:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 5 }
+        rzeszow:
+          buildings: { military_factory: 1, infrastructure: 4 }
+        lwow:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        # Czechoslovakia: 10 civilian, 7 military, 0 dockyards
+        bohemia:
+          buildings: { civilian_factory: 5, military_factory: 3, infrastructure: 6, fort: 1 }
+        moravia_silesia:
+          buildings: { civilian_factory: 2, military_factory: 2, infrastructure: 6, fort: 1 }
+        south_bohemia_and_moravia:
+          buildings: { civilian_factory: 2, military_factory: 2, infrastructure: 5 }
+        slovakia:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        east_slovakia:
+          buildings: { infrastructure: 3 }
+        ruthenia:
+          buildings: { infrastructure: 2 }
+        # Austria: 3 civilian, 2 military, 0 dockyards
+        lower_austria:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6 }
+        upper_austria:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 6 }
+        tyrol:
+          buildings: { infrastructure: 5 }
+        salzburg:
+          buildings: { infrastructure: 5 }
+        # Hungary: 4 civilian, 2 military, 0 dockyards
+        miskolc:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        debrecen:
+          buildings: { infrastructure: 3 }
+        gyor:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        budapest:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 5 }
+        szeged:
+          buildings: { infrastructure: 3 }
+        pecs:
+          buildings: { infrastructure: 4 }
+        # Romania: 6 civilian, 3 military, 1 dockyards
+        bukovina:
+          buildings: { infrastructure: 3 }
+        cluj_and_maramures:
+          buildings: { infrastructure: 3 }
+        transylvania:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        moldavia:
+          buildings: { infrastructure: 3 }
+        bessarabia:
+          buildings: { infrastructure: 2 }
+        banat_and_crisana:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        hunedoara:
+          buildings: { military_factory: 1, infrastructure: 3 }
+        galati:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 3 }
+        oltenia:
+          buildings: { infrastructure: 3 }
+        muntenia:
+          buildings: { civilian_factory: 3, military_factory: 1, infrastructure: 4 }
+        dobruja:
+          buildings: { infrastructure: 3 }
+        # Yugoslavia: 5 civilian, 2 military, 1 dockyards
+        slovenia:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 4 }
+        croatia:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        slavonia:
+          buildings: { infrastructure: 3 }
+        severno_banatski:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        banja_luka:
+          buildings: { infrastructure: 2 }
+        nis:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        dalmatia:
+          buildings: { dockyard: 1, infrastructure: 3 }
+        sarajevo:
+          buildings: { infrastructure: 2 }
+        moravicki:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 2 }
+        herzegovina:
+          buildings: { infrastructure: 2 }
+        montenegro:
+          buildings: { infrastructure: 2 }
+        pcinjski:
+          buildings: { infrastructure: 2 }
+        vardar_macedonia:
+          buildings: { infrastructure: 2 }
+        # Bulgaria: 2 civilian, 1 military, 0 dockyards
+        pleven:
+          buildings: { infrastructure: 3 }
+        sofia:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 4 }
+        varna:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        plovdiv:
+          buildings: { infrastructure: 3 }
+        # Greece: 3 civilian, 1 military, 1 dockyards
+        macedonia_and_thrace:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        thessaly_and_epirus:
+          buildings: { infrastructure: 2 }
+        attica_and_the_aegean:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 1, infrastructure: 4 }
+        peloponnese:
+          buildings: { infrastructure: 3 }
+        crete:
+          buildings: { infrastructure: 2 }
+        # Albania: 1 civilian, 0 military, 0 dockyards
+        albania:
+          buildings: { civilian_factory: 1, infrastructure: 2 }
+        # Turkey: 4 civilian, 2 military, 1 dockyards
+        thrace:
+          buildings: { infrastructure: 2 }
+        istanbul:
+          buildings: { civilian_factory: 2, dockyard: 1, infrastructure: 4 }
+        kastamonu:
+          buildings: { infrastructure: 2 }
+        bursa_and_bal_kesir:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        sivas:
+          buildings: { infrastructure: 2 }
+        ankara:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 3 }
+        erzurum:
+          buildings: { infrastructure: 1 }
+        adana:
+          buildings: { infrastructure: 2 }
+        diyarbak_r:
+          buildings: { infrastructure: 1 }
+        konya:
+          buildings: { infrastructure: 2 }
+        izmir:
+          buildings: { military_factory: 1, infrastructure: 3 }
+        # Spain: 10 civilian, 4 military, 2 dockyards
+        galicia_and_asturias:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 4 }
+        basque_country_and_navarre:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 5 }
+        old_castile:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        catalonia:
+          buildings: { civilian_factory: 3, military_factory: 1, infrastructure: 5 }
+        aragon:
+          buildings: { infrastructure: 3 }
+        madrid:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        extremadura:
+          buildings: { infrastructure: 2 }
+        new_castile:
+          buildings: { military_factory: 1, infrastructure: 3 }
+        valencia_and_murcia:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        andalusia:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 3 }
+        spanish_morocco:
+          buildings: { infrastructure: 2 }
+        # Portugal: 2 civilian, 1 military, 1 dockyards
+        porto_and_minho:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        beira:
+          buildings: { infrastructure: 2 }
+        lisbon_and_alentejo:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 3 }
+        # Ireland: 1 civilian, 0 military, 0 dockyards
+        ulster_border:
+          buildings: { infrastructure: 3 }
+        connacht:
+          buildings: { infrastructure: 3 }
+        leinster:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        munster:
+          buildings: { infrastructure: 3 }
+        # Belgium: 6 civilian, 3 military, 1 dockyards
+        flanders:
+          buildings: { civilian_factory: 3, military_factory: 1, dockyard: 1, infrastructure: 7 }
+        wallonia:
+          buildings: { civilian_factory: 3, military_factory: 2, infrastructure: 7, fort: 4 }
+        # Netherlands: 6 civilian, 2 military, 3 dockyards
+        friesland_and_groningen:
+          buildings: { civilian_factory: 1, infrastructure: 6 }
+        holland:
+          buildings: { civilian_factory: 3, military_factory: 1, dockyard: 3, infrastructure: 7 }
+        gelderland_and_overijssel:
+          buildings: { civilian_factory: 1, infrastructure: 6 }
+        brabant:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 6 }
+        # Luxembourg: 1 civilian, 0 military, 0 dockyards
+        luxembourg:
+          buildings: { civilian_factory: 1, infrastructure: 6 }
+        # Switzerland: 4 civilian, 2 military, 0 dockyards
+        zurich:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6 }
+        bern:
+          buildings: { civilian_factory: 2, military_factory: 1, infrastructure: 6, fort: 3 }
+        graubunden:
+          buildings: { infrastructure: 4, fort: 3 }
+        # Denmark: 3 civilian, 1 military, 1 dockyards
+        faroe_islands:
+          buildings: { infrastructure: 2 }
+        north_jutland:
+          buildings: { infrastructure: 5 }
+        south_jutland:
+          buildings: { civilian_factory: 1, infrastructure: 5 }
+        zealand:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 1, infrastructure: 6 }
+        # Norway: 2 civilian, 1 military, 1 dockyards
+        finnmark:
+          buildings: { infrastructure: 1 }
+        troms:
+          buildings: { infrastructure: 1 }
+        north_nordland:
+          buildings: { infrastructure: 1 }
+        south_nordland:
+          buildings: { infrastructure: 1 }
+        nord_tr_ndelag:
+          buildings: { infrastructure: 2 }
+        tr_ndelag:
+          buildings: { infrastructure: 3 }
+        hedmark:
+          buildings: { infrastructure: 3 }
+        bergen:
+          buildings: { civilian_factory: 1, infrastructure: 3 }
+        oslo:
+          buildings: { civilian_factory: 1, military_factory: 1, dockyard: 1, infrastructure: 4 }
+        southern_norway:
+          buildings: { infrastructure: 3 }
+        # Sweden: 6 civilian, 3 military, 2 dockyards
+        west_norrbotten:
+          buildings: { infrastructure: 2 }
+        east_norrbotten:
+          buildings: { infrastructure: 2 }
+        vasterbotten:
+          buildings: { infrastructure: 2 }
+        jamtland:
+          buildings: { infrastructure: 2 }
+        svealand:
+          buildings: { civilian_factory: 3, military_factory: 1, dockyard: 1, infrastructure: 5 }
+        varmland:
+          buildings: { military_factory: 1, infrastructure: 4 }
+        ostergotland:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 5 }
+        gotaland:
+          buildings: { civilian_factory: 2, dockyard: 1, infrastructure: 5 }
+        # Finland: 3 civilian, 1 military, 1 dockyards
+        west_lapland:
+          buildings: { infrastructure: 1 }
+        east_lapland:
+          buildings: { infrastructure: 1 }
+        oulu:
+          buildings: { infrastructure: 2 }
+        kainuu:
+          buildings: { infrastructure: 2 }
+        kuopio:
+          buildings: { infrastructure: 2 }
+        vaasa:
+          buildings: { infrastructure: 3 }
+        viipuri:
+          buildings: { civilian_factory: 1, infrastructure: 3, fort: 2 }
+        turku_and_hame:
+          buildings: { civilian_factory: 2, military_factory: 1, dockyard: 1, infrastructure: 4 }
+        aland:
+          buildings: { infrastructure: 2 }
+        # Estonia: 1 civilian, 0 military, 0 dockyards
+        tallinn:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        saaremaa:
+          buildings: { infrastructure: 2 }
+        tartu:
+          buildings: { infrastructure: 3 }
+        # Latvia: 1 civilian, 0 military, 0 dockyards
+        vidzeme:
+          buildings: { infrastructure: 3 }
+        courland:
+          buildings: { infrastructure: 3 }
+        riga:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        latgale:
+          buildings: { infrastructure: 3 }
+        # Lithuania: 1 civilian, 0 military, 0 dockyards
+        siauliai:
+          buildings: { infrastructure: 3 }
+        panevezys:
+          buildings: { infrastructure: 3 }
+        memel:
+          buildings: { infrastructure: 4 }
+        kaunas:
+          buildings: { civilian_factory: 1, infrastructure: 4 }
+        # Danzig: 1 civilian, 0 military, 1 dockyards
+        danzig:
+          buildings: { civilian_factory: 1, dockyard: 1, infrastructure: 6 }
+        # Egypt: 2 civilian, 0 military, 0 dockyards
+        western_desert:
+          buildings: { infrastructure: 1 }
+        lower_egypt:
+          buildings: { civilian_factory: 2, infrastructure: 4 }
+        # Iraq: 1 civilian, 0 military, 0 dockyards
+        mosul:
+          buildings: { infrastructure: 2 }
+        anbar:
+          buildings: { civilian_factory: 1, infrastructure: 1 }
+        basra:
+          buildings: { infrastructure: 2 }
+        # Persia: 2 civilian, 1 military, 0 dockyards
+        northwest_azerbaijan:
+          buildings: { civilian_factory: 1, infrastructure: 2 }
+        southeast_azerbaijan:
+          buildings: { civilian_factory: 1, military_factory: 1, infrastructure: 2 }
+        kurdistan:
+          buildings: { infrastructure: 1 }
+        luristan:
+          buildings: { infrastructure: 1 }
+        khuzestan:
+          buildings: { infrastructure: 2 }
+        # Saudi Arabia: 0 civilian, 0 military, 0 dockyards
+        northern_arabia:
+          buildings: { infrastructure: 1 }
+
+      countries:
+        GER: # Germany
+          ideology: fascism
+          stability: 0.75
+          war_support: 0.45
+          political_power: 50
+          research_slots: 4
+          spirits: [ger_four_year_plan_prep, ger_wehrmacht_expansion]
+          techs: [infantry_weapons_1, machine_tools_1, construction_1, electronic_computing]
+          manpower: 300000
+          stockpile:
+            {
+              infantry_equipment: 6000,
+              support_equipment: 300,
+              artillery_equipment: 250,
+              motorized_equipment: 200,
+              light_tank_equipment: 150,
+            }
+          production:
+            - { equipment: infantry_equipment, factories: 12 }
+            - { equipment: support_equipment, factories: 3 }
+            - { equipment: artillery_equipment, factories: 6 }
+            - { equipment: motorized_equipment, factories: 3 }
+            - { equipment: light_tank_equipment, factories: 4 }
+        ENG: # United Kingdom
+          ideology: democratic
+          stability: 0.8
+          war_support: 0.2
+          political_power: 50
+          research_slots: 4
+          spirits: [eng_appeasement, eng_disarmament_legacy]
+          techs: [infantry_weapons_1, machine_tools_1, construction_1, electronic_computing]
+          manpower: 150000
+          stockpile:
+            {
+              infantry_equipment: 4000,
+              support_equipment: 200,
+              artillery_equipment: 150,
+              motorized_equipment: 250,
+              light_tank_equipment: 60,
+            }
+          production:
+            - { equipment: infantry_equipment, factories: 5 }
+            - { equipment: support_equipment, factories: 1 }
+            - { equipment: artillery_equipment, factories: 3 }
+            - { equipment: motorized_equipment, factories: 2 }
+            - { equipment: light_tank_equipment, factories: 1 }
+        FRA: # France
+          ideology: democratic
+          stability: 0.55
+          war_support: 0.15
+          political_power: 50
+          research_slots: 3
+          spirits: [fra_maginot_mentality, fra_political_turmoil, great_depression]
+          techs: [infantry_weapons_1, defensive_doctrine_1, machine_tools_1, construction_1]
+          manpower: 250000
+          stockpile:
+            {
+              infantry_equipment: 8000,
+              support_equipment: 250,
+              artillery_equipment: 400,
+              motorized_equipment: 150,
+              light_tank_equipment: 100,
+            }
+          production:
+            - { equipment: infantry_equipment, factories: 7 }
+            - { equipment: support_equipment, factories: 2 }
+            - { equipment: artillery_equipment, factories: 5 }
+            - { equipment: motorized_equipment, factories: 1 }
+            - { equipment: light_tank_equipment, factories: 2 }
+        SOV: # Soviet Union
+          ideology: communism
+          stability: 0.6
+          war_support: 0.35
+          political_power: 50
+          research_slots: 3
+          spirits: [sov_great_purge, sov_second_five_year_plan]
+          techs: [infantry_weapons_1, machine_tools_1, construction_1]
+          manpower: 600000
+          stockpile:
+            {
+              infantry_equipment: 10000,
+              support_equipment: 300,
+              artillery_equipment: 400,
+              motorized_equipment: 150,
+              light_tank_equipment: 300,
+            }
+          production:
+            - { equipment: infantry_equipment, factories: 12 }
+            - { equipment: support_equipment, factories: 2 }
+            - { equipment: artillery_equipment, factories: 6 }
+            - { equipment: motorized_equipment, factories: 1 }
+            - { equipment: light_tank_equipment, factories: 4 }
+        USA: # United States
+          ideology: democratic
+          stability: 0.6
+          war_support: 0.05
+          political_power: 50
+          research_slots: 3
+          spirits: [usa_neutrality_acts, great_depression]
+          techs: [infantry_weapons_1, machine_tools_1, construction_1, electronic_computing]
+        ITA: # Italy
+          ideology: fascism
+          stability: 0.7
+          war_support: 0.55
+          political_power: 50
+          research_slots: 3
+          spirits: [ita_abyssinian_war]
+          techs: [infantry_weapons_1, machine_tools_1]
+          manpower: 200000
+          stockpile:
+            {
+              infantry_equipment: 4000,
+              support_equipment: 150,
+              artillery_equipment: 200,
+              motorized_equipment: 100,
+              light_tank_equipment: 60,
+            }
+          production:
+            - { equipment: infantry_equipment, factories: 6 }
+            - { equipment: support_equipment, factories: 1 }
+            - { equipment: artillery_equipment, factories: 3 }
+            - { equipment: motorized_equipment, factories: 1 }
+            - { equipment: light_tank_equipment, factories: 1 }
+        JAP: # Japan
+          ideology: fascism
+          stability: 0.55
+          war_support: 0.55
+          political_power: 50
+          research_slots: 3
+          spirits: [jap_army_factionalism]
+          techs: [infantry_weapons_1, machine_tools_1]
+        POL: # Poland
+          ideology: neutrality
+          stability: 0.6
+          war_support: 0.35
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          techs: [infantry_weapons_1]
+          manpower: 125000
+          stockpile: { infantry_equipment: 4800, artillery_equipment: 64, support_equipment: 160 }
+          production:
+            - { equipment: infantry_equipment, factories: 4 }
+            - { equipment: artillery_equipment, factories: 1 }
+        CZE: # Czechoslovakia
+          ideology: democratic
+          stability: 0.65
+          war_support: 0.3
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          techs: [infantry_weapons_1, machine_tools_1]
+          manpower: 60000
+          stockpile: { infantry_equipment: 3900, artillery_equipment: 52, support_equipment: 130 }
+          production:
+            - { equipment: infantry_equipment, factories: 6 }
+            - { equipment: artillery_equipment, factories: 1 }
+        AUS: # Austria
+          ideology: neutrality
+          stability: 0.45
+          war_support: 0.15
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 25000
+          stockpile: { infantry_equipment: 1500, artillery_equipment: 20, support_equipment: 50 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        HUN: # Hungary
+          ideology: neutrality
+          stability: 0.55
+          war_support: 0.3
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 35000
+          stockpile: { infantry_equipment: 1800, artillery_equipment: 24, support_equipment: 60 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        ROM: # Romania
+          ideology: democratic
+          stability: 0.5
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 75000
+          stockpile: { infantry_equipment: 4500, artillery_equipment: 60, support_equipment: 150 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+            - { equipment: artillery_equipment, factories: 1 }
+        YUG: # Yugoslavia
+          ideology: neutrality
+          stability: 0.45
+          war_support: 0.25
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 60000
+          stockpile: { infantry_equipment: 3900, artillery_equipment: 52, support_equipment: 130 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        BUL: # Bulgaria
+          ideology: neutrality
+          stability: 0.5
+          war_support: 0.25
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 25000
+          stockpile: { infantry_equipment: 1500, artillery_equipment: 20, support_equipment: 50 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        GRE: # Greece
+          ideology: neutrality
+          stability: 0.4
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          manpower: 30000
+          stockpile: { infantry_equipment: 2100, artillery_equipment: 28, support_equipment: 70 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        ALB: # Albania
+          ideology: neutrality
+          stability: 0.5
+          war_support: 0.15
+          political_power: 25
+          research_slots: 1
+          manpower: 5000
+          stockpile: { infantry_equipment: 300, artillery_equipment: 4 }
+        TUR: # Turkey
+          ideology: neutrality
+          stability: 0.65
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          manpower: 65000
+          stockpile: { infantry_equipment: 3600, artillery_equipment: 48, support_equipment: 120 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        SPR: # Spain
+          ideology: democratic
+          stability: 0.3
+          war_support: 0.3
+          political_power: 25
+          research_slots: 2
+          spirits: [spr_political_violence, great_depression]
+          techs: [infantry_weapons_1]
+          manpower: 95000
+          stockpile: { infantry_equipment: 3600, artillery_equipment: 48, support_equipment: 120 }
+          production:
+            - { equipment: infantry_equipment, factories: 3 }
+            - { equipment: artillery_equipment, factories: 1 }
+        POR: # Portugal
+          ideology: neutrality
+          stability: 0.6
+          war_support: 0.15
+          political_power: 25
+          research_slots: 2
+          manpower: 30000
+          stockpile: { infantry_equipment: 900, artillery_equipment: 12 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        IRE: # Ireland
+          ideology: democratic
+          stability: 0.65
+          war_support: 0.1
+          political_power: 25
+          research_slots: 2
+          manpower: 10000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+        BEL: # Belgium
+          ideology: democratic
+          stability: 0.6
+          war_support: 0.15
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          techs: [infantry_weapons_1]
+          manpower: 35000
+          stockpile: { infantry_equipment: 2100, artillery_equipment: 28, support_equipment: 70 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+            - { equipment: artillery_equipment, factories: 1 }
+        HOL: # Netherlands
+          ideology: democratic
+          stability: 0.7
+          war_support: 0.1
+          political_power: 25
+          research_slots: 2
+          spirits: [great_depression]
+          techs: [infantry_weapons_1]
+          manpower: 35000
+          stockpile: { infantry_equipment: 1200, artillery_equipment: 16 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        LUX: # Luxembourg
+          ideology: democratic
+          stability: 0.75
+          war_support: 0.05
+          political_power: 25
+          research_slots: 1
+          manpower: 5000
+        SWI: # Switzerland
+          ideology: democratic
+          stability: 0.75
+          war_support: 0.3
+          political_power: 25
+          research_slots: 2
+          spirits: [armed_neutrality, great_depression]
+          techs: [infantry_weapons_1]
+          manpower: 15000
+          stockpile: { infantry_equipment: 1800, artillery_equipment: 24, support_equipment: 60 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+        DEN: # Denmark
+          ideology: democratic
+          stability: 0.75
+          war_support: 0.05
+          political_power: 25
+          research_slots: 2
+          manpower: 15000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        NOR: # Norway
+          ideology: democratic
+          stability: 0.75
+          war_support: 0.05
+          political_power: 25
+          research_slots: 2
+          manpower: 10000
+          stockpile: { infantry_equipment: 900, artillery_equipment: 12 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        SWE: # Sweden
+          ideology: democratic
+          stability: 0.75
+          war_support: 0.15
+          political_power: 25
+          research_slots: 2
+          spirits: [armed_neutrality]
+          techs: [infantry_weapons_1]
+          manpower: 25000
+          stockpile: { infantry_equipment: 1500, artillery_equipment: 20, support_equipment: 50 }
+          production:
+            - { equipment: infantry_equipment, factories: 2 }
+            - { equipment: artillery_equipment, factories: 1 }
+        FIN: # Finland
+          ideology: democratic
+          stability: 0.65
+          war_support: 0.3
+          political_power: 25
+          research_slots: 2
+          manpower: 15000
+          stockpile: { infantry_equipment: 1200, artillery_equipment: 16 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        EST: # Estonia
+          ideology: neutrality
+          stability: 0.6
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          manpower: 5000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+        LAT: # Latvia
+          ideology: neutrality
+          stability: 0.6
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          manpower: 10000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+        LIT: # Lithuania
+          ideology: neutrality
+          stability: 0.55
+          war_support: 0.25
+          political_power: 25
+          research_slots: 2
+          manpower: 10000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+        DNZ: # Danzig
+          ideology: fascism
+          stability: 0.6
+          war_support: 0.2
+          political_power: 25
+          research_slots: 1
+          manpower: 5000
+        EGY: # Egypt
+          ideology: neutrality
+          stability: 0.45
+          war_support: 0.1
+          political_power: 25
+          research_slots: 1
+          manpower: 35000
+          stockpile: { infantry_equipment: 300, artillery_equipment: 4 }
+        IRQ: # Iraq
+          ideology: neutrality
+          stability: 0.45
+          war_support: 0.2
+          political_power: 25
+          research_slots: 1
+          manpower: 15000
+          stockpile: { infantry_equipment: 600, artillery_equipment: 8 }
+        PER: # Persia
+          ideology: neutrality
+          stability: 0.55
+          war_support: 0.2
+          political_power: 25
+          research_slots: 2
+          manpower: 25000
+          stockpile: { infantry_equipment: 900, artillery_equipment: 12 }
+          production:
+            - { equipment: infantry_equipment, factories: 1 }
+        SAU: # Saudi Arabia
+          ideology: neutrality
+          stability: 0.6
+          war_support: 0.3
+          political_power: 25
+          research_slots: 1
+          manpower: 5000
+          stockpile: { infantry_equipment: 300, artillery_equipment: 4 }
+
+      divisions:
+        # Germany: 30 (25 infantry, 3 panzer, 1 mountain, 1 cavalry)
+        - { owner: GER, template: infantry_division, province: 31, count: 3 } # Berlin
+        - { owner: GER, template: panzer_division, province: 31, count: 1 } # Berlin
+        - { owner: GER, template: infantry_division, province: 29, count: 3 } # Brandenburg
+        - { owner: GER, template: infantry_division, province: 6, count: 3 } # East Prussia
+        - { owner: GER, template: infantry_division, province: 19, count: 2 } # Pomerania
+        - { owner: GER, template: infantry_division, province: 51, count: 3 } # Silesia
+        - { owner: GER, template: infantry_division, province: 41, count: 2 } # Saxony
+        - { owner: GER, template: infantry_division, province: 61, count: 3 } # Bavaria
+        - { owner: GER, template: mountain_division, province: 61, count: 1 } # Bavaria
+        - { owner: GER, template: panzer_division, province: 61, count: 1 } # Bavaria
+        - { owner: GER, template: infantry_division, province: 63, count: 2 } # Baden-Württemberg
+        - { owner: GER, template: infantry_division, province: 21, count: 2 } # Hanover
+        - { owner: GER, template: cavalry_division, province: 21, count: 1 } # Hanover
+        - { owner: GER, template: infantry_division, province: 5, count: 1 } # Schleswig-Holstein
+        - { owner: GER, template: infantry_division, province: 47, count: 1 } # Thuringia
+        - { owner: GER, template: panzer_division, province: 47, count: 1 } # Thuringia
+        # United Kingdom: 21 (20 infantry, 1 cavalry)
+        - { owner: ENG, template: infantry_division, province: 116, count: 3 } # London
+        - { owner: ENG, template: infantry_division, province: 114, count: 3 } # South East England
+        - { owner: ENG, template: infantry_division, province: 117, count: 2 } # South West England
+        - { owner: ENG, template: cavalry_division, province: 117, count: 1 } # South West England
+        - { owner: ENG, template: infantry_division, province: 109, count: 2 } # West Midlands
+        - { owner: ENG, template: infantry_division, province: 101, count: 2 } # Northern England
+        - { owner: ENG, template: infantry_division, province: 102, count: 2 } # Yorkshire
+        - { owner: ENG, template: infantry_division, province: 94, count: 1 } # Strathclyde
+        - { owner: ENG, template: infantry_division, province: 86, count: 1 } # Lothian and Fife
+        - { owner: ENG, template: infantry_division, province: 96, count: 1 } # Northern Ireland
+        - { owner: ENG, template: infantry_division, province: 124, count: 1 } # Palestine
+        - { owner: ENG, template: infantry_division, province: 122, count: 1 } # Malta
+        - { owner: ENG, template: infantry_division, province: 1416, count: 1 } # Lower Egypt
+        # France: 36 (29 infantry, 1 motorized, 4 cavalry, 2 mountain)
+        - { owner: FRA, template: infantry_division, province: 143, count: 6 } # Alsace-Lorraine
+        - { owner: FRA, template: infantry_division, province: 139, count: 3 } # Champagne
+        - { owner: FRA, template: motorized_division, province: 139, count: 1 } # Champagne
+        - { owner: FRA, template: infantry_division, province: 130, count: 3 } # Nord and Picardy
+        - { owner: FRA, template: cavalry_division, province: 130, count: 1 } # Nord and Picardy
+        - { owner: FRA, template: infantry_division, province: 138, count: 3 } # Île-de-France
+        - { owner: FRA, template: infantry_division, province: 159, count: 2 } # Burgundy and Franche-Comté
+        - { owner: FRA, template: cavalry_division, province: 159, count: 1 } # Burgundy and Franche-Comté
+        - { owner: FRA, template: mountain_division, province: 174, count: 2 } # Rhône-Alpes
+        - { owner: FRA, template: infantry_division, province: 174, count: 1 } # Rhône-Alpes
+        - { owner: FRA, template: infantry_division, province: 189, count: 1 } # Provence
+        - { owner: FRA, template: infantry_division, province: 148, count: 1 } # Brittany
+        - { owner: FRA, template: infantry_division, province: 134, count: 1 } # Normandy
+        - { owner: FRA, template: infantry_division, province: 179, count: 1 } # Aquitaine
+        - { owner: FRA, template: cavalry_division, province: 156, count: 1 } # Centre
+        - { owner: FRA, template: infantry_division, province: 195, count: 2 } # West Constantine
+        - { owner: FRA, template: infantry_division, province: 228, count: 1 } # Oran
+        - { owner: FRA, template: infantry_division, province: 211, count: 2 } # Tunisia
+        - { owner: FRA, template: infantry_division, province: 256, count: 1 } # Rabat and Meknes
+        - { owner: FRA, template: cavalry_division, province: 256, count: 1 } # Rabat and Meknes
+        - { owner: FRA, template: infantry_division, province: 236, count: 1 } # Damascus
+        # Soviet Union: 93 (70 infantry, 4 panzer, 16 cavalry, 3 mountain)
+        - { owner: SOV, template: infantry_division, province: 396, count: 5 } # Leningrad
+        - { owner: SOV, template: infantry_division, province: 371, count: 3 } # Leningrad City
+        - { owner: SOV, template: panzer_division, province: 371, count: 1 } # Leningrad City
+        - { owner: SOV, template: infantry_division, province: 421, count: 4 } # Pskov
+        - { owner: SOV, template: infantry_division, province: 345, count: 1 } # Southeast Karelia
+        - { owner: SOV, template: infantry_division, province: 319, count: 1 } # Northwest Karelia
+        - { owner: SOV, template: infantry_division, province: 290, count: 1 } # West Murmansk
+        - { owner: SOV, template: infantry_division, province: 473, count: 4 } # Vitebsk
+        - { owner: SOV, template: infantry_division, province: 497, count: 4 } # Minsk
+        - { owner: SOV, template: cavalry_division, province: 497, count: 1 } # Minsk
+        - { owner: SOV, template: panzer_division, province: 497, count: 1 } # Minsk
+        - { owner: SOV, template: infantry_division, province: 516, count: 2 } # Mogilev
+        - { owner: SOV, template: cavalry_division, province: 516, count: 2 } # Mogilev
+        - { owner: SOV, template: infantry_division, province: 543, count: 3 } # Gomel
+        - { owner: SOV, template: cavalry_division, province: 543, count: 1 } # Gomel
+        - { owner: SOV, template: infantry_division, province: 489, count: 3 } # Smolensk
+        - { owner: SOV, template: cavalry_division, province: 489, count: 1 } # Smolensk
+        - { owner: SOV, template: infantry_division, province: 581, count: 4 } # Kiev
+        - { owner: SOV, template: cavalry_division, province: 581, count: 1 } # Kiev
+        - { owner: SOV, template: panzer_division, province: 581, count: 1 } # Kiev
+        - { owner: SOV, template: infantry_division, province: 602, count: 3 } # Vinnitsa
+        - { owner: SOV, template: cavalry_division, province: 602, count: 2 } # Vinnitsa
+        - { owner: SOV, template: infantry_division, province: 559, count: 2 } # Chernigov
+        - { owner: SOV, template: cavalry_division, province: 559, count: 1 } # Chernigov
+        - { owner: SOV, template: infantry_division, province: 653, count: 3 } # Odessa
+        - { owner: SOV, template: cavalry_division, province: 653, count: 1 } # Odessa
+        - { owner: SOV, template: infantry_division, province: 616, count: 1 } # Kirovograd
+        - { owner: SOV, template: cavalry_division, province: 616, count: 1 } # Kirovograd
+        - { owner: SOV, template: infantry_division, province: 606, count: 2 } # Dnepropetrovsk
+        - { owner: SOV, template: infantry_division, province: 478, count: 4 } # Moscow
+        - { owner: SOV, template: panzer_division, province: 478, count: 1 } # Moscow
+        - { owner: SOV, template: infantry_division, province: 433, count: 2 } # Kalinin
+        - { owner: SOV, template: infantry_division, province: 540, count: 2 } # Orel
+        - { owner: SOV, template: infantry_division, province: 566, count: 2 } # Voronezh
+        - { owner: SOV, template: infantry_division, province: 625, count: 1 } # Donbas
+        - { owner: SOV, template: infantry_division, province: 643, count: 1 } # Rostov
+        - { owner: SOV, template: cavalry_division, province: 643, count: 2 } # Rostov
+        - { owner: SOV, template: infantry_division, province: 683, count: 1 } # Kuban
+        - { owner: SOV, template: cavalry_division, province: 683, count: 1 } # Kuban
+        - { owner: SOV, template: infantry_division, province: 697, count: 1 } # North Caucasus
+        - { owner: SOV, template: cavalry_division, province: 697, count: 1 } # North Caucasus
+        - { owner: SOV, template: cavalry_division, province: 520, count: 1 } # Tambov
+        - { owner: SOV, template: infantry_division, province: 708, count: 2 } # Georgia
+        - { owner: SOV, template: mountain_division, province: 708, count: 1 } # Georgia
+        - { owner: SOV, template: infantry_division, province: 716, count: 1 } # Armenia
+        - { owner: SOV, template: mountain_division, province: 716, count: 1 } # Armenia
+        - { owner: SOV, template: infantry_division, province: 722, count: 2 } # Azerbaijan
+        - { owner: SOV, template: mountain_division, province: 722, count: 1 } # Azerbaijan
+        - { owner: SOV, template: infantry_division, province: 654, count: 1 } # Crimea and Taurida
+        - { owner: SOV, template: infantry_division, province: 459, count: 1 } # Gorky
+        - { owner: SOV, template: infantry_division, province: 513, count: 1 } # Kuibyshev
+        - { owner: SOV, template: infantry_division, province: 553, count: 1 } # Saratov
+        - { owner: SOV, template: infantry_division, province: 594, count: 1 } # Stalingrad
+        # Italy: 27 (22 infantry, 4 mountain, 1 cavalry)
+        - { owner: ITA, template: infantry_division, province: 736, count: 3 } # Piedmont and Liguria
+        - { owner: ITA, template: mountain_division, province: 736, count: 2 } # Piedmont and Liguria
+        - { owner: ITA, template: infantry_division, province: 726, count: 1 } # South Tyrol
+        - { owner: ITA, template: mountain_division, province: 726, count: 1 } # South Tyrol
+        - { owner: ITA, template: infantry_division, province: 731, count: 3 } # Venetia
+        - { owner: ITA, template: mountain_division, province: 731, count: 1 } # Venetia
+        - { owner: ITA, template: infantry_division, province: 727, count: 3 } # Lombardy
+        - { owner: ITA, template: infantry_division, province: 740, count: 1 } # Emilia-Romagna
+        - { owner: ITA, template: infantry_division, province: 742, count: 1 } # Tuscany
+        - { owner: ITA, template: infantry_division, province: 747, count: 2 } # Lazio
+        - { owner: ITA, template: cavalry_division, province: 747, count: 1 } # Lazio
+        - { owner: ITA, template: infantry_division, province: 751, count: 1 } # Campania
+        - { owner: ITA, template: infantry_division, province: 753, count: 1 } # Apulia
+        - { owner: ITA, template: infantry_division, province: 760, count: 1 } # Sicily
+        - { owner: ITA, template: infantry_division, province: 755, count: 1 } # Sardinia
+        - { owner: ITA, template: infantry_division, province: 759, count: 1 } # Calabria
+        - { owner: ITA, template: infantry_division, province: 767, count: 2 } # Tripolitania
+        - { owner: ITA, template: infantry_division, province: 775, count: 1 } # Cyrenaica
+        # Poland: 16 (13 infantry, 3 cavalry)
+        - { owner: POL, template: infantry_division, province: 801, count: 2 } # Warsaw
+        - { owner: POL, template: infantry_division, province: 795, count: 3 } # Poznań
+        - { owner: POL, template: cavalry_division, province: 795, count: 1 } # Poznań
+        - { owner: POL, template: infantry_division, province: 791, count: 2 } # Pomorze
+        - { owner: POL, template: infantry_division, province: 818, count: 2 } # Kraków
+        - { owner: POL, template: infantry_division, province: 807, count: 1 } # Łódź
+        - { owner: POL, template: infantry_division, province: 794, count: 1 } # Białystok
+        - { owner: POL, template: cavalry_division, province: 794, count: 1 } # Białystok
+        - { owner: POL, template: infantry_division, province: 782, count: 1 } # Wilno
+        - { owner: POL, template: cavalry_division, province: 814, count: 1 } # Volhynia
+        - { owner: POL, template: infantry_division, province: 824, count: 1 } # Lwów
+        # Czechoslovakia: 13 (10 infantry, 1 cavalry, 2 mountain)
+        - { owner: CZE, template: infantry_division, province: 833, count: 4 } # Bohemia
+        - { owner: CZE, template: cavalry_division, province: 833, count: 1 } # Bohemia
+        - { owner: CZE, template: infantry_division, province: 836, count: 2 } # Moravia-Silesia
+        - { owner: CZE, template: mountain_division, province: 836, count: 1 } # Moravia-Silesia
+        - { owner: CZE, template: infantry_division, province: 839, count: 2 } # South Bohemia and Moravia
+        - { owner: CZE, template: infantry_division, province: 842, count: 2 } # Slovakia
+        - { owner: CZE, template: mountain_division, province: 842, count: 1 } # Slovakia
+        # Austria: 5 (4 infantry, 1 mountain)
+        - { owner: AUS, template: infantry_division, province: 849, count: 3 } # Lower Austria
+        - { owner: AUS, template: infantry_division, province: 851, count: 1 } # Upper Austria
+        - { owner: AUS, template: mountain_division, province: 854, count: 1 } # Tyrol
+        # Hungary: 6 (5 infantry, 1 cavalry)
+        - { owner: HUN, template: infantry_division, province: 863, count: 2 } # Budapest
+        - { owner: HUN, template: cavalry_division, province: 863, count: 1 } # Budapest
+        - { owner: HUN, template: infantry_division, province: 862, count: 1 } # Győr
+        - { owner: HUN, template: infantry_division, province: 866, count: 1 } # Szeged
+        - { owner: HUN, template: infantry_division, province: 860, count: 1 } # Debrecen
+        # Romania: 15 (12 infantry, 2 cavalry, 1 mountain)
+        - { owner: ROM, template: infantry_division, province: 882, count: 3 } # Bessarabia
+        - { owner: ROM, template: cavalry_division, province: 882, count: 1 } # Bessarabia
+        - { owner: ROM, template: infantry_division, province: 901, count: 2 } # Muntenia
+        - { owner: ROM, template: infantry_division, province: 877, count: 2 } # Transylvania
+        - { owner: ROM, template: mountain_division, province: 877, count: 1 } # Transylvania
+        - { owner: ROM, template: infantry_division, province: 874, count: 2 } # Cluj and Maramureș
+        - { owner: ROM, template: infantry_division, province: 888, count: 1 } # Banat and Crișana
+        - { owner: ROM, template: infantry_division, province: 879, count: 2 } # Moldavia
+        - { owner: ROM, template: cavalry_division, province: 879, count: 1 } # Moldavia
+        # Yugoslavia: 13 (10 infantry, 2 mountain, 1 cavalry)
+        - { owner: YUG, template: infantry_division, province: 916, count: 2 } # Niš
+        - { owner: YUG, template: infantry_division, province: 907, count: 2 } # Croatia
+        - { owner: YUG, template: infantry_division, province: 906, count: 2 } # Slovenia
+        - { owner: YUG, template: mountain_division, province: 906, count: 1 } # Slovenia
+        - { owner: YUG, template: infantry_division, province: 913, count: 2 } # Severno-Banatski
+        - { owner: YUG, template: cavalry_division, province: 913, count: 1 } # Severno-Banatski
+        - { owner: YUG, template: infantry_division, province: 935, count: 1 } # Vardar Macedonia
+        - { owner: YUG, template: mountain_division, province: 935, count: 1 } # Vardar Macedonia
+        - { owner: YUG, template: infantry_division, province: 926, count: 1 } # Sarajevo
+        # Bulgaria: 5 (4 infantry, 1 cavalry)
+        - { owner: BUL, template: infantry_division, province: 942, count: 2 } # Sofia
+        - { owner: BUL, template: infantry_division, province: 947, count: 1 } # Plovdiv
+        - { owner: BUL, template: infantry_division, province: 945, count: 1 } # Varna
+        - { owner: BUL, template: cavalry_division, province: 939, count: 1 } # Pleven
+        # Greece: 7 (6 infantry, 1 mountain)
+        - { owner: GRE, template: infantry_division, province: 951, count: 3 } # Macedonia and Thrace
+        - { owner: GRE, template: mountain_division, province: 951, count: 1 } # Macedonia and Thrace
+        - { owner: GRE, template: infantry_division, province: 957, count: 1 } # Thessaly and Epirus
+        - { owner: GRE, template: infantry_division, province: 964, count: 2 } # Attica and the Aegean
+        # Albania: 1 (1 infantry)
+        - { owner: ALB, template: infantry_division, province: 983, count: 1 } # Albania
+        # Turkey: 12 (10 infantry, 1 mountain, 1 cavalry)
+        - { owner: TUR, template: infantry_division, province: 985, count: 2 } # Thrace
+        - { owner: TUR, template: infantry_division, province: 989, count: 2 } # Istanbul
+        - { owner: TUR, template: infantry_division, province: 1016, count: 2 } # Ankara
+        - { owner: TUR, template: infantry_division, province: 1026, count: 2 } # Erzurum
+        - { owner: TUR, template: mountain_division, province: 1026, count: 1 } # Erzurum
+        - { owner: TUR, template: infantry_division, province: 1064, count: 1 } # Izmir
+        - { owner: TUR, template: infantry_division, province: 1043, count: 1 } # Adana
+        - { owner: TUR, template: cavalry_division, province: 1009, count: 1 } # Sivas
+        # Spain: 12 (10 infantry, 1 mountain, 1 cavalry)
+        - { owner: SPR, template: infantry_division, province: 1090, count: 2 } # Madrid
+        - { owner: SPR, template: infantry_division, province: 1083, count: 2 } # Catalonia
+        - { owner: SPR, template: infantry_division, province: 1070, count: 1 } # Basque Country and Navarre
+        - { owner: SPR, template: mountain_division, province: 1070, count: 1 } # Basque Country and Navarre
+        - { owner: SPR, template: infantry_division, province: 1111, count: 1 } # Andalusia
+        - { owner: SPR, template: infantry_division, province: 1106, count: 1 } # Valencia and Murcia
+        - { owner: SPR, template: infantry_division, province: 1067, count: 1 } # Galicia and Asturias
+        - { owner: SPR, template: cavalry_division, province: 1079, count: 1 } # Old Castile
+        - { owner: SPR, template: infantry_division, province: 1118, count: 2 } # Spanish Morocco
+        # Portugal: 3 (3 infantry)
+        - { owner: POR, template: infantry_division, province: 1125, count: 2 } # Lisbon and Alentejo
+        - { owner: POR, template: infantry_division, province: 1120, count: 1 } # Porto and Minho
+        # Ireland: 2 (2 infantry)
+        - { owner: IRE, template: infantry_division, province: 1134, count: 1 } # Leinster
+        - { owner: IRE, template: infantry_division, province: 1138, count: 1 } # Munster
+        # Belgium: 7 (6 infantry, 1 cavalry)
+        - { owner: BEL, template: infantry_division, province: 1142, count: 3 } # Wallonia
+        - { owner: BEL, template: infantry_division, province: 1140, count: 3 } # Flanders
+        - { owner: BEL, template: cavalry_division, province: 1140, count: 1 } # Flanders
+        # Netherlands: 4 (4 infantry)
+        - { owner: HOL, template: infantry_division, province: 1146, count: 2 } # Holland
+        - { owner: HOL, template: infantry_division, province: 1148, count: 1 } # Gelderland and Overijssel
+        - { owner: HOL, template: infantry_division, province: 1149, count: 1 } # Brabant
+        # Switzerland: 6 (4 infantry, 2 mountain)
+        - { owner: SWI, template: infantry_division, province: 1152, count: 2 } # Bern
+        - { owner: SWI, template: mountain_division, province: 1152, count: 1 } # Bern
+        - { owner: SWI, template: infantry_division, province: 1151, count: 2 } # Zürich
+        - { owner: SWI, template: mountain_division, province: 1154, count: 1 } # Graubünden
+        # Denmark: 2 (2 infantry)
+        - { owner: DEN, template: infantry_division, province: 1171, count: 1 } # Zealand
+        - { owner: DEN, template: infantry_division, province: 1168, count: 1 } # South Jutland
+        # Norway: 3 (2 infantry, 1 mountain)
+        - { owner: NOR, template: infantry_division, province: 1261, count: 1 } # Oslo
+        - { owner: NOR, template: infantry_division, province: 1238, count: 1 } # Trøndelag
+        - { owner: NOR, template: mountain_division, province: 1252, count: 1 } # Bergen
+        # Sweden: 5 (4 infantry, 1 mountain)
+        - { owner: SWE, template: infantry_division, province: 1306, count: 2 } # Svealand
+        - { owner: SWE, template: infantry_division, province: 1323, count: 1 } # Götaland
+        - { owner: SWE, template: infantry_division, province: 1294, count: 1 } # Jämtland
+        - { owner: SWE, template: mountain_division, province: 1282, count: 1 } # East Norrbotten
+        # Finland: 4 (3 infantry, 1 mountain)
+        - { owner: FIN, template: infantry_division, province: 1373, count: 2 } # Viipuri
+        - { owner: FIN, template: infantry_division, province: 1379, count: 1 } # Turku and Häme
+        - { owner: FIN, template: mountain_division, province: 1349, count: 1 } # Kainuu
+        # Estonia: 2 (2 infantry)
+        - { owner: EST, template: infantry_division, province: 1387, count: 1 } # Tallinn
+        - { owner: EST, template: infantry_division, province: 1392, count: 1 } # Tartu
+        # Latvia: 2 (2 infantry)
+        - { owner: LAT, template: infantry_division, province: 1398, count: 1 } # Riga
+        - { owner: LAT, template: infantry_division, province: 1402, count: 1 } # Latgale
+        # Lithuania: 2 (2 infantry)
+        - { owner: LIT, template: infantry_division, province: 1409, count: 2 } # Kaunas
+        # Egypt: 1 (1 infantry)
+        - { owner: EGY, template: infantry_division, province: 1416, count: 1 } # Lower Egypt
+        # Iraq: 2 (2 infantry)
+        - { owner: IRQ, template: infantry_division, province: 1433, count: 1 } # Anbar
+        - { owner: IRQ, template: infantry_division, province: 1430, count: 1 } # Mosul
+        # Persia: 3 (3 infantry)
+        - { owner: PER, template: infantry_division, province: 1453, count: 2 } # Southeast Azerbaijan
+        - { owner: PER, template: infantry_division, province: 1475, count: 1 } # Khuzestan
+        # Saudi Arabia: 1 (1 cavalry)
+        - { owner: SAU, template: cavalry_division, province: 1480, count: 1 } # Northern Arabia
+
+      # 1 January 1936. The Axis and the Anti-Comintern Pact come later through focuses and
+      # events; Italy and Ethiopia are at war off the map.
+      diplomacy:
+        tension: 0.08
+        factions:
+          - { name: Comintern, members: [SOV] }
+        guarantees:
+          - [FRA, POL] # Franco-Polish alliance, 1921
+          - [FRA, CZE] # Franco-Czechoslovak treaty, 1924
+          - [FRA, BEL] # Franco-Belgian military accord, 1920 (ends October 1936)
+          - [ENG, FRA] # Locarno, 1925
+          - [ENG, BEL] # Locarno, 1925
+          - [ENG, POR] # Anglo-Portuguese alliance
+          - [ENG, IRQ] # Anglo-Iraqi treaty, 1930
+        subjects:
+          EGY: ENG # British troops and "reserved points" until the treaty of August 1936
