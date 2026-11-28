@@ -43,7 +43,10 @@ interface PwPage {
   evaluate<T>(fn: string): Promise<T>;
   screenshot(opts: { path: string }): Promise<unknown>;
   on(event: string, cb: (msg: { type(): string; text(): string }) => void): void;
-  mouse: { move(x: number, y: number): Promise<void>; click(x: number, y: number): Promise<void> };
+  mouse: {
+    move(x: number, y: number): Promise<void>;
+    click(x: number, y: number, opts?: { button: string }): Promise<void>;
+  };
   keyboard: { press(key: string): Promise<void>; type(text: string): Promise<void> };
   waitForTimeout(ms: number): Promise<void>;
   selectOption(selector: string, value: string): Promise<unknown>;
@@ -271,7 +274,43 @@ async function shots(outDir: string): Promise<void> {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(400);
     await shot('09-game-console');
+    // Divisions: spawn a stack for Germany and one for France, zoom in, order a move.
+    const ids = await page.evaluate<number[]>('window.__warroomGame.provinceIdsOf("GER")');
+    const fra = await page.evaluate<number[]>('window.__warroomGame.provinceIdsOf("FRA")');
+    for (const line of [
+      `spawn infantry_division ${ids[0]} 4`,
+      `spawn infantry_division ${ids[3]} 2`,
+      `spawn FRA infantry_division ${fra[0]} 3`,
+      'war FRA',
+    ]) {
+      await page.keyboard.type(line);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+    }
     await page.keyboard.press('Escape');
+    await page.evaluate(`window.__warroomGame.focusProvince(${ids[0]}, 9)`);
+    await page.waitForTimeout(300);
+    await shot('10-units');
+    // Select the German stack and order it into France.
+    const [ux, uy] = await page.evaluate<[number, number]>(
+      `window.__warroomGame.screenPointOf(${ids[0]})`,
+    );
+    await page.mouse.click(ux, uy);
+    // Target: a German province on screen, away from the stack.
+    const [tx, ty] = await page.evaluate<[number, number]>(`(() => {
+      const g = window.__warroomGame;
+      const pts = ${JSON.stringify(ids)}.map((id) => g.screenPointOf(id));
+      const ok = pts.filter(([x, y]) => x > 200 && x < 1400 && y > 150 && y < 800 && Math.hypot(x - ${ux}, y - ${uy}) > 250);
+      return ok[0] || pts[1];
+    })()`);
+    await page.mouse.click(tx, ty, { button: 'right' });
+    await page.waitForTimeout(300);
+    await shot('11-move-order');
+    await page.click('.speed-pip:nth-child(3)');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(4000);
+    await page.keyboard.press('Space');
+    await shot('12-after-move');
 
     // Ownership repaint timing.
     const timing = await page.evaluate<string>(`(() => {

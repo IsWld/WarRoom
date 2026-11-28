@@ -9,6 +9,18 @@ import type { RejectedCommand } from '../../../engine/src/sim.ts';
 import type { Snapshot } from '../../../engine/src/snapshot.ts';
 import type { World } from '../../../engine/src/world.ts';
 
+/** Division positions and condition for the map, as parallel arrays (one entry per division). */
+export interface UnitView {
+  id: Int32Array;
+  owner: Uint16Array;
+  location: Int32Array;
+  /** Final province of the current move order, or -1. */
+  target: Int32Array;
+  /** Share of the template's full strength / organization, 0–1000. */
+  strength: Int32Array;
+  organization: Int32Array;
+}
+
 export type ToWorker =
   | {
       type: 'init';
@@ -24,7 +36,13 @@ export type ToWorker =
   | { type: 'save'; id: number; meta: SaveMeta };
 
 export type FromWorker =
-  | { type: 'ready'; tick: number; owner: Uint16Array; controller: Uint16Array }
+  | {
+      type: 'ready';
+      tick: number;
+      owner: Uint16Array;
+      controller: Uint16Array;
+      units: UnitView;
+    }
   | {
       type: 'update';
       tick: number;
@@ -34,6 +52,7 @@ export type FromWorker =
       /** Measured simulation time of this batch, for the performance overlay. */
       simMs: number;
       ticksRun: number;
+      units: UnitView;
     }
   | { type: 'executed'; id: number; rejected: RejectedCommand[] }
   | { type: 'saved'; id: number; text: string }

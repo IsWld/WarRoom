@@ -624,3 +624,7 @@ button {
   font: 12px var(--mono);
   outline: none;
 }
+
+.unit-canvas {
+  pointer-events: none;
+}

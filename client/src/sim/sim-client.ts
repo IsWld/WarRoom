@@ -8,7 +8,7 @@ import type { SaveMeta } from '../../../engine/src/save.ts';
 import type { RejectedCommand } from '../../../engine/src/sim.ts';
 import type { Snapshot } from '../../../engine/src/snapshot.ts';
 import type { World } from '../../../engine/src/world.ts';
-import type { FromWorker, ToWorker } from './protocol.ts';
+import type { FromWorker, ToWorker, UnitView } from './protocol.ts';
 
 export interface SimUpdate {
   tick: number;
@@ -16,6 +16,14 @@ export interface SimUpdate {
   controller?: Uint16Array;
   simMs: number;
   ticksRun: number;
+  units: UnitView;
+}
+
+export interface SimReady {
+  tick: number;
+  owner: Uint16Array;
+  controller: Uint16Array;
+  units: UnitView;
 }
 
 export interface SimClientOptions {
@@ -28,9 +36,7 @@ export class SimClient {
   private readonly options: SimClientOptions;
   private nextId = 1;
   private readonly pending = new Map<number, (value: unknown) => void>();
-  private readyResolve:
-    | ((value: { tick: number; owner: Uint16Array; controller: Uint16Array }) => void)
-    | null = null;
+  private readyResolve: ((value: SimReady) => void) | null = null;
   speed = 0;
   tick = 0;
 
@@ -48,7 +54,7 @@ export class SimClient {
     speeds: number[],
     world: World,
     log?: CommandLog,
-  ): Promise<{ tick: number; owner: Uint16Array; controller: Uint16Array }> {
+  ): Promise<SimReady> {
     this.speed = 0;
     return new Promise((resolve) => {
       this.readyResolve = resolve;
@@ -93,6 +99,7 @@ export class SimClient {
           tick: message.tick,
           owner: message.owner,
           controller: message.controller,
+          units: message.units,
         });
         this.readyResolve = null;
         break;

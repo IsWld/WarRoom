@@ -40,6 +40,12 @@ export interface GameController {
   /** Runs a debug console line; returns the message to show. */
   console(line: string): Promise<string>;
   onChange(listener: () => void): void;
+  /** Debug/test helper: province ids (from provinces.csv) owned by a country. */
+  provinceIdsOf(tag: string): number[];
+  /** Debug/test helper: centers the map on a province id. */
+  focusProvince(id: number, zoom: number): void;
+  /** Debug/test helper: page coordinates of a province's centroid. */
+  screenPointOf(id: number): [number, number];
 }
 
 export async function startGame(options: GameOptions): Promise<GameController> {
@@ -64,13 +70,23 @@ export async function startGame(options: GameOptions): Promise<GameController> {
   const sim = new SimClient({
     onUpdate(update) {
       showDate(update.tick);
-      if (update.owner) app.applyOwners(update.owner, tags);
+      if (update.owner) {
+        owner = update.owner;
+        app.applyOwners(update.owner, tags);
+      }
+      app.setUnits(update.units);
     },
     onError: options.onError,
   });
+  let owner = state.provinces.owner;
   const ready = await sim.start(toSnapshot(state), options.seed, options.speeds, world);
   showDate(ready.tick);
   app.applyOwners(ready.owner, tags);
+  app.setPlayer(0, tags);
+  app.setUnits(ready.units);
+  app.onMoveOrder((ids, province) => {
+    void sim.execute(ids.map((division) => ({ type: 'MoveDivision', division, target: province })));
+  });
 
   let speed = 3;
   let paused = true;
@@ -108,6 +124,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       if (playerTag) commands.push({ type: 'SetHuman', country: playerTag, human: false });
       if (tag) commands.push({ type: 'SetHuman', country: tag, human: true });
       playerTag = tag;
+      app.setPlayer(tag ? tags.indexOf(tag) : 0, tags);
       await sim.execute(commands);
       changed();
     },
@@ -139,6 +156,20 @@ export async function startGame(options: GameOptions): Promise<GameController> {
     },
     onChange(listener) {
       listeners.push(listener);
+    },
+    focusProvince(id, zoom) {
+      const i = world.indexById.get(id);
+      if (i !== undefined) app.setCamera({ x: model.centroidX[i]!, y: model.centroidY[i]!, zoom });
+    },
+    screenPointOf(id) {
+      const i = world.indexById.get(id) ?? 0;
+      return app.mapToPage(model.centroidX[i]!, model.centroidY[i]!);
+    },
+    provinceIdsOf(tag) {
+      const c = tags.indexOf(tag);
+      const out: number[] = [];
+      for (const [id, i] of world.indexById) if (owner[i] === c && world.isLand[i]) out.push(id);
+      return out.sort((a, b) => a - b);
     },
   };
   return controller;

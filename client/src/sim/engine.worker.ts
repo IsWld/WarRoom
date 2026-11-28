@@ -4,7 +4,7 @@
  */
 import { GameSession } from '../../../engine/src/session.ts';
 import { fromSnapshot } from '../../../engine/src/snapshot.ts';
-import type { FromWorker, ToWorker } from './protocol.ts';
+import type { FromWorker, ToWorker, UnitView } from './protocol.ts';
 
 const FRAME_MS = 50;
 /** Upper bound on ticks per frame so a slow machine degrades gracefully instead of freezing. */
@@ -31,6 +31,45 @@ function provinceArrays(s: GameSession): { owner: Uint16Array; controller: Uint1
   };
 }
 
+function unitView(s: GameSession): UnitView {
+  const d = s.state.divisions;
+  const n = d.count;
+  const templates = s.world.templates;
+  /** Current value as a share (0–1000) of the template's full value. */
+  const ratios = (values: Int32Array, max: (template: number) => number) => {
+    const out = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const m = max(d.template[i]!);
+      out[i] = m > 0 ? Math.max(0, Math.min(1000, Math.round((values[i]! * 1000) / m))) : 0;
+    }
+    return out;
+  };
+  const target = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const path = d.paths[i]!;
+    target[i] = path.length > 0 ? path[path.length - 1]! : -1;
+  }
+  return {
+    id: Int32Array.from(d.id.subarray(0, n)),
+    owner: Uint16Array.from(d.owner.subarray(0, n)),
+    location: Int32Array.from(d.location.subarray(0, n)),
+    target,
+    strength: ratios(d.strength, (t) => templates[t]?.hp ?? 0),
+    organization: ratios(d.organization, (t) => templates[t]?.organization ?? 0),
+  };
+}
+
+function unitBuffers(u: UnitView): Transferable[] {
+  return [
+    u.id.buffer,
+    u.owner.buffer,
+    u.location.buffer,
+    u.target.buffer,
+    u.strength.buffer,
+    u.organization.buffer,
+  ];
+}
+
 function frame(): void {
   timer = null;
   if (!session || speed === 0) return;
@@ -44,14 +83,19 @@ function frame(): void {
     const start = performance.now();
     const result = session.advance(ticks);
     const simMs = performance.now() - start;
+    const units = unitView(session);
     if (result.provincesChanged) {
       const arrays = provinceArrays(session);
-      post({ type: 'update', tick: result.tick, ...arrays, simMs, ticksRun: ticks }, [
+      post({ type: 'update', tick: result.tick, ...arrays, simMs, ticksRun: ticks, units }, [
         arrays.owner.buffer,
         arrays.controller.buffer,
+        ...unitBuffers(units),
       ]);
     } else {
-      post({ type: 'update', tick: result.tick, simMs, ticksRun: ticks });
+      post(
+        { type: 'update', tick: result.tick, simMs, ticksRun: ticks, units },
+        unitBuffers(units),
+      );
     }
   }
   timer = setTimeout(frame, FRAME_MS);
@@ -76,7 +120,9 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
         speeds = message.speeds;
         setSpeed(0);
         const arrays = provinceArrays(session);
-        post({ type: 'ready', tick: session.state.tick, ...arrays }, [
+        const units = unitView(session);
+        post({ type: 'ready', tick: session.state.tick, ...arrays, units }, [
+          ...unitBuffers(units),
           arrays.owner.buffer,
           arrays.controller.buffer,
         ]);
@@ -86,13 +132,16 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
         if (!session) throw new Error('Game not started');
         const result = session.execute(message.commands);
         post({ type: 'executed', id: message.id, rejected: result.rejected });
-        if (result.provincesChanged) {
-          const arrays = provinceArrays(session);
-          post({ type: 'update', tick: session.state.tick, ...arrays, simMs: 0, ticksRun: 0 }, [
-            arrays.owner.buffer,
-            arrays.controller.buffer,
-          ]);
-        }
+        // Always refresh: commands can move or create divisions without changing provinces.
+        const units = unitView(session);
+        const arrays = result.provincesChanged ? provinceArrays(session) : null;
+        post(
+          { type: 'update', tick: session.state.tick, ...arrays, simMs: 0, ticksRun: 0, units },
+          [
+            ...unitBuffers(units),
+            ...(arrays ? [arrays.owner.buffer, arrays.controller.buffer] : []),
+          ],
+        );
         break;
       }
       case 'speed':

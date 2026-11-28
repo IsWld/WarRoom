@@ -8,6 +8,7 @@
  *   peace [GER] POL    white peace
  *   owner 123 GER      province id 123 becomes German (owner and controller)
  *   control 123 GER    province id 123 becomes German-controlled
+ *   spawn infantry 123 3  three infantry divisions for the player in province id 123
  *   speed 3            set game speed 0–5 (client action; 0 pauses)
  *   help               list commands
  */
@@ -35,6 +36,7 @@ export const CONSOLE_HELP = [
   'peace [<TAG>] <TARGET>    white peace',
   'owner <province> <TAG>    give a province to a country',
   'control <province> <TAG>  give control of a province to a country',
+  'spawn [<TAG>] <template> <province> [count]   create divisions',
   'speed <0-5>               set game speed (0 pauses)',
   'help                      show this list',
 ].join('\n');
@@ -87,6 +89,31 @@ export function parseConsoleLine(line: string, ctx: ConsoleContext): ConsoleResu
         kind: 'commands',
         commands: [{ type: 'Annex', country, target }],
         message: `${country} annexes ${target}`,
+      };
+    }
+
+    case 'spawn': {
+      const hasTag = args.length > 0 && ctx.isCountry(args[0]!.toUpperCase());
+      const country = hasTag ? tagArg(0) : (ctx.playerTag ?? undefined);
+      const rest = hasTag ? args.slice(1) : args;
+      const [template, provinceText, countText] = rest;
+      if (!country)
+        return { kind: 'error', message: 'Pick a country first with "tag", or name one.' };
+      if (!template || !provinceText)
+        return { kind: 'error', message: 'Usage: spawn [<TAG>] <template> <province> [count]' };
+      const province = ctx.provinceIndex(Number(provinceText));
+      if (province === undefined)
+        return { kind: 'error', message: `No province with id ${provinceText}` };
+      const count = Math.max(1, Math.min(50, Number(countText ?? 1) || 1));
+      return {
+        kind: 'commands',
+        commands: Array.from({ length: count }, () => ({
+          type: 'SpawnDivision' as const,
+          country,
+          template,
+          province,
+        })),
+        message: `${count} × ${template} for ${country} in province ${provinceText}`,
       };
     }
 

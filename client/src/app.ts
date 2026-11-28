@@ -11,6 +11,9 @@ import { screenToMap, type Camera, type Viewport } from './map/camera.ts';
 import { createCameraControls, isTyping } from './map/camera-controls.ts';
 import { coastField } from './map/coast.ts';
 import { createLabelLayer, type VpMarker } from './map/label-layer.ts';
+import { createUnitLayer } from './map/unit-layer.ts';
+import { groupUnits, hitCounter, type PlacedCounter, type UnitStack } from './map/units.ts';
+import type { UnitView } from './sim/protocol.ts';
 import { countryLabels, makeLabelGrid, stateLabels } from './map/labels.ts';
 import { buildInfoLut, makeColorLut, updateInfoOwners } from './map/lookup.ts';
 import { MAP_MODES, type MapMode } from './map/map-modes.ts';
@@ -46,6 +49,15 @@ export interface AppHandle {
   /** Resolves after the next rendered frame. */
   frame(): Promise<void>;
   setDate(text: string): void;
+  /** Division positions from the worker. */
+  setUnits(view: UnitView): void;
+  /** Engine country index the player controls (0 = observing) and the engine's tag list. */
+  setPlayer(index: number, engineTags: readonly string[]): void;
+  /** Called on right-click with the selected division ids and the target province. */
+  onMoveOrder(handler: (ids: number[], province: number) => void): void;
+  selectedUnits(): number[];
+  /** Map pixel → page coordinates. */
+  mapToPage(x: number, y: number): [number, number];
   /** Top-bar slots for the game controls. */
   readonly slots: { time: HTMLElement; player: HTMLElement };
 }
@@ -63,7 +75,8 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
   // --- DOM ---
   const mapCanvas = el('canvas', { className: 'map-canvas' });
   const labelCanvas = el('canvas', { className: 'label-canvas' });
-  const mapArea = el('div', { className: 'map-area' }, [mapCanvas, labelCanvas]);
+  const unitCanvas = el('canvas', { className: 'label-canvas unit-canvas' });
+  const mapArea = el('div', { className: 'map-area' }, [mapCanvas, labelCanvas, unitCanvas]);
   root.append(mapArea);
 
   // --- Static derived data ---
@@ -120,6 +133,26 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     labelMs = performance.now() - t0;
   };
   relabelCountries();
+
+  // --- Units ---
+  let engineTags: readonly string[] = [];
+  let playerIndex = 0;
+  let stacks: UnitStack[] = [];
+  let placed: PlacedCounter[] = [];
+  const selected = new Set<number>();
+  let moveHandler: ((ids: number[], province: number) => void) | null = null;
+  let shiftDown = false;
+  window.addEventListener('keydown', (e) => (shiftDown = e.shiftKey));
+  window.addEventListener('keyup', (e) => (shiftDown = e.shiftKey));
+  const units = createUnitLayer(unitCanvas, {
+    model,
+    provinceSize,
+    colorOf: (owner) => {
+      const c = world.countryIndex.get(engineTags[owner] ?? '');
+      return c === undefined ? [128, 128, 128] : world.countries[c]!.color;
+    },
+    isPlayer: (owner) => owner === playerIndex && playerIndex > 0,
+  });
 
   // --- Lookup tables ---
   const colors = makeColorLut(model.provinceCount);
@@ -181,6 +214,7 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     renderer.setHighlight(highlight);
     renderer.render(cam);
     labels.draw(cam);
+    placed = units.draw(cam, stacks, selected);
     if (controls.pointer) updateHover(controls.pointer);
     statusbar.setZoom(`×${cam.zoom.toFixed(2)}`);
     statusbar.setPerf(
@@ -244,13 +278,33 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     requestFrame,
     onHover: (pos) => updateHover(pos),
     onClick: (pos, button) => {
+      const [mx, my] = screenToMap(controls.camera, controls.view, pos.x, pos.y);
+      const xi = Math.floor(mx);
+      const yi = Math.floor(my);
+      const inside = xi >= 0 && yi >= 0 && xi < model.width && yi < model.height;
+      if (button === 2 && selected.size > 0) {
+        // Move order for the selected divisions.
+        if (inside && moveHandler) {
+          const p = model.pixelProvince[yi * model.width + xi]!;
+          if (p >= 0 && model.kind[p] === KIND_LAND) moveHandler([...selected], p);
+        }
+        return;
+      }
       if (button !== 0) {
         selectState(-1);
         return;
       }
-      const [mx, my] = screenToMap(controls.camera, controls.view, pos.x, pos.y);
-      const xi = Math.floor(mx);
-      const yi = Math.floor(my);
+      const hit = hitCounter(placed, pos.x, pos.y);
+      if (hit && hit.stack.owner === playerIndex && playerIndex > 0) {
+        if (!shiftDown) selected.clear();
+        for (const id of hit.stack.ids) selected.add(id);
+        selectState(-1);
+        return;
+      }
+      if (selected.size > 0) {
+        selected.clear();
+        requestFrame();
+      }
       if (xi < 0 || yi < 0 || xi >= model.width || yi >= model.height) return selectState(-1);
       const s = model.state[model.pixelProvince[yi * model.width + xi]!]!;
       selectState(s === highlight.selectedState ? -1 : s);
@@ -270,7 +324,11 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
 
   window.addEventListener('keydown', (e) => {
     if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape') selectState(-1);
+    if (e.key === 'Escape') {
+      selectState(-1);
+      selected.clear();
+      requestFrame();
+    }
     const m = MAP_MODES.find((mm) => mm.hotkey === e.key);
     if (m) setMode(m.id);
   });
@@ -281,6 +339,7 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     controls.setView(view);
     renderer.resize(view, dpr);
     labels.resize(view, dpr);
+    units.resize(view, dpr);
     requestFrame();
   };
   new ResizeObserver(resize).observe(mapArea);
@@ -329,6 +388,32 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     },
     stats: () => ({ ...renderer.stats, repaintMs, labelMs }),
     setDate: (text) => topbar.setDate(text),
+    setUnits(view) {
+      stacks = groupUnits(view);
+      // Drop selected divisions that no longer exist.
+      const alive = new Set(view.id);
+      for (const id of [...selected]) if (!alive.has(id)) selected.delete(id);
+      requestFrame();
+    },
+    setPlayer(index, tags) {
+      playerIndex = index;
+      engineTags = tags;
+      selected.clear();
+      requestFrame();
+    },
+    onMoveOrder(handler) {
+      moveHandler = handler;
+    },
+    selectedUnits: () => [...selected],
+    mapToPage(x, y) {
+      const cam = controls.camera;
+      const view = controls.view;
+      const rect = mapArea.getBoundingClientRect();
+      return [
+        (x - cam.x) * cam.zoom + view.width / 2 + rect.left,
+        (y - cam.y) * cam.zoom + view.height / 2 + rect.top,
+      ];
+    },
     slots: { time: topbar.timeSlot, player: topbar.playerSlot },
     frame: () =>
       new Promise((resolve) => {
