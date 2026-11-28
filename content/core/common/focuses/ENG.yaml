@@ -10,10 +10,6 @@ spirits:
     name: Finance, the Fourth Arm
     description: The Treasury limits rearmament to protect sterling for a long war.
     modifiers: { stability: 0.05, production_output: -0.05, consumer_goods: 0.03 }
-  - id: eng_appeasement
-    name: Appeasement
-    description: Chamberlain believes reasonable concessions will satisfy the dictators.
-    modifiers: { stability: 0.05, war_support: -0.15 }
   - id: eng_rearmament
     name: Rearmament
     description: After Munich the cabinet accepts that war may come within a year.

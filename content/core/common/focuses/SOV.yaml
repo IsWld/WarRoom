@@ -7,10 +7,6 @@
 # events/1939.yaml and events/1940.yaml, unlocked by the Molotov-Ribbentrop pact.
 
 spirits:
-  - id: sov_great_purge
-    name: The Great Purge
-    description: Show trials and mass arrests leave no rival to Stalin and no one safe.
-    modifiers: { political_power_gain: 0.5, stability: 0.05, research_speed: -0.05 }
   - id: sov_purged_officer_corps
     name: Purged Officer Corps
     description: Three of five marshals and most corps commanders have been shot.

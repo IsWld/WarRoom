@@ -17,10 +17,6 @@ spirits:
     name: Reynaud's Reforms
     description: The 40-hour week is suspended and capital comes home.
     modifiers: { production_output: 0.1, construction_speed: 0.05, stability: -0.05 }
-  - id: fra_maginot_mentality
-    name: The Maginot Mentality
-    description: France will wait behind its fortifications for the enemy to break himself.
-    modifiers: { division_defense: 0.1, division_attack: -0.05 }
   - id: fra_national_revolution
     name: National Revolution
     description: Work, Family, Fatherland replaces Liberty, Equality, Fraternity.
