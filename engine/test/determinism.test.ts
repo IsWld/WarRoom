@@ -57,7 +57,7 @@ function run(seed: number, ticks: number, saveAndReloadAt?: number): string {
 }
 
 // Recorded from the first run. Changes only when the rules deliberately change.
-const GOLDEN_HASH = '';
+const GOLDEN_HASH = '74866d75';
 
 test('the same seed and commands produce the same state', () => {
   assert.equal(run(1936, TICKS), run(1936, TICKS));
