@@ -1,3 +1,4 @@
+import { aiDefines, DEFAULT_AI_DEFINES, type AiDefines } from './ai-economy.ts';
 import { DEFAULT_DIPLOMACY_DEFINES, diplomacyDefines, type DiplomacyDefines } from './diplomacy.ts';
 /**
  * The World is the immutable data a game runs on: the map graph, terrain effects, unit
@@ -150,6 +151,7 @@ export interface World {
   decisions: DecisionData[];
   politicsDefines: PoliticsDefines;
   diplomacyDefines: DiplomacyDefines;
+  aiDefines: AiDefines;
 }
 
 export const DEFAULT_COMBAT: CombatDefines = {
@@ -212,6 +214,7 @@ export const EMPTY_WORLD: World = {
   decisions: [],
   politicsDefines: DEFAULT_POLITICS_DEFINES,
   diplomacyDefines: DEFAULT_DIPLOMACY_DEFINES,
+  aiDefines: DEFAULT_AI_DEFINES,
 };
 
 /** Derives division stats from its battalions (see docs/design/land-warfare.md). */
@@ -281,6 +284,7 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
     supply?: Record<string, number>;
     politics?: Record<string, number>;
     diplomacy?: Record<string, number>;
+    ai?: Record<string, unknown>;
   };
   const terrain = (content.collections.terrain ?? []) as TerrainDef[];
   const battalions = (content.collections.battalions ?? []) as BattalionDef[];
@@ -440,6 +444,7 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
     },
     ...politicsData(content, defines.politics ?? {}),
     diplomacyDefines: diplomacyDefines(defines.diplomacy ?? {}),
+    aiDefines: aiDefines(defines.ai ?? {}),
   };
 }
 

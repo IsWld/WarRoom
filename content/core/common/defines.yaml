@@ -21,6 +21,14 @@ defines:
     organization_recovery: 0.4 # per hour when idle
 
   # Economy. See docs/design/economy.md.
+  # Economic AI. See engine/src/ai-economy.ts.
+  ai:
+    civilian_factories_until: 1938 # build civilian factories in peacetime until this year
+    military_war_support: 0.7 # ...or until war support reaches this
+    divisions_per_military_factory: 1.5 # target army size
+    max_training: 3 # divisions in training at once
+    template: infantry_division # what the AI trains and equips for
+
   economy:
     consumer_goods: 0.3 # share of civilian factories making consumer goods
     resources_per_trade_factory: 8 # resources imported per civilian factory per day

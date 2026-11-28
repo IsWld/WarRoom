@@ -52,5 +52,5 @@ defines:
     tension_justify: 0.02 # world tension added per war goal
     tension_declare: 0.05 # per declaration of war
     tension_annex: 0.05 # per country annexed
-    tension_decay: 0.0005 # per day while nobody is at war
+    tension_decay: 0.0001 # per day while nobody is at war
     ai_declare_ratio: 1 # AI army size relative to the target's side before declaring war

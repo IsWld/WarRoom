@@ -395,6 +395,17 @@ export const diplomacyDefinesSchema = z
   .partial()
   .strict();
 
+export const aiDefinesSchema = z
+  .object({
+    civilian_factories_until: z.number().int(),
+    military_war_support: ratio,
+    divisions_per_military_factory: z.number().nonnegative(),
+    max_training: z.number().int().nonnegative(),
+    template: slug,
+  })
+  .partial()
+  .strict();
+
 export const combatDefinesSchema = z
   .object({
     width: z.number().positive(),
@@ -449,6 +460,7 @@ export const definesSchema = z
     economy: economyDefinesSchema.optional(),
     politics: politicsDefinesSchema.optional(),
     diplomacy: diplomacyDefinesSchema.optional(),
+    ai: aiDefinesSchema.optional(),
     supply: supplyDefinesSchema.optional(),
   })
   .passthrough();
