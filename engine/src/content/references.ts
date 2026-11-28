@@ -3,6 +3,7 @@
  * provinces, states, terrain, countries and scenario setups. Run after loadMods.
  */
 import type { CountryDef, ProvinceDef, SetupDef, StateDef, TerrainDef } from './schemas.ts';
+import { validateEffects, validateTrigger, type ScriptContext } from '../script.ts';
 import type { ContentError, LoadedContent } from './types.ts';
 
 const SOURCE = 'content';
@@ -89,5 +90,91 @@ export function checkReferences(content: LoadedContent): ContentError[] {
     }
   }
 
+  errors.push(...checkScripts(content));
+  return errors;
+}
+
+type Rec = { id: string } & Record<string, unknown>;
+
+/** Checks triggers, effects and id references in focuses, events, decisions and technologies. */
+export function checkScripts(content: LoadedContent): ContentError[] {
+  const errors: ContentError[] = [];
+  const col = (name: string) => (content.collections[name] ?? []) as Rec[];
+  const ids = (name: string) => new Set(col(name).map((r) => r.id));
+  const ctx: ScriptContext = {
+    countries: ids('countries'),
+    states: ids('states'),
+    focuses: ids('focuses'),
+    techs: ids('technologies'),
+    spirits: ids('spirits'),
+    ideologies: ids('ideologies'),
+    events: ids('events'),
+    equipment: ids('equipment'),
+    buildings: ids('buildings'),
+  };
+  const report = (record: string, messages: string[]) => {
+    for (const message of messages) errors.push({ mod: SOURCE, record, message });
+  };
+  const trig = (where: string, t: unknown, out: string[]) => {
+    if (t !== undefined) validateTrigger(t as Record<string, unknown>, ctx, out, where);
+  };
+  const eff = (where: string, e: unknown, out: string[]) => {
+    if (e !== undefined) validateEffects(e, ctx, out, where);
+  };
+
+  for (const f of col('focuses')) {
+    const out: string[] = [];
+    for (const group of (f.prerequisites as string[][]) ?? []) {
+      for (const id of group)
+        if (!ctx.focuses.has(id)) out.push(`prerequisites: unknown focus "${id}"`);
+    }
+    for (const id of (f.mutually_exclusive as string[]) ?? []) {
+      if (!ctx.focuses.has(id)) out.push(`mutually_exclusive: unknown focus "${id}"`);
+    }
+    if (f.country !== 'generic' && !ctx.countries.has(String(f.country)))
+      out.push(`unknown country "${String(f.country)}"`);
+    trig('available', f.available, out);
+    eff('effects', f.effects, out);
+    report(`focuses/${f.id}`, out);
+  }
+  for (const t of col('technologies')) {
+    const out: string[] = [];
+    for (const id of (t.prerequisites as string[]) ?? [])
+      if (!ctx.techs.has(id)) out.push(`prerequisites: unknown technology "${id}"`);
+    report(`technologies/${t.id}`, out);
+  }
+  for (const e of col('events')) {
+    const out: string[] = [];
+    trig('trigger', e.trigger, out);
+    ((e.options as { effects?: unknown }[]) ?? []).forEach((o, i) =>
+      eff(`options[${i}].effects`, o.effects, out),
+    );
+    report(`events/${e.id}`, out);
+  }
+  for (const d of col('decisions')) {
+    const out: string[] = [];
+    trig('visible', d.visible, out);
+    trig('available', d.available, out);
+    eff('effects', d.effects, out);
+    report(`decisions/${d.id}`, out);
+  }
+  for (const setup of col('setups')) {
+    const out: string[] = [];
+    for (const [tag, c] of Object.entries(
+      (setup.countries as Record<string, Record<string, unknown>>) ?? {},
+    )) {
+      if (!ctx.countries.has(tag)) out.push(`countries: unknown country "${tag}"`);
+      if (c.ideology !== undefined && !ctx.ideologies.has(String(c.ideology)))
+        out.push(`${tag}: unknown ideology "${String(c.ideology)}"`);
+      for (const id of (c.spirits as string[]) ?? [])
+        if (!ctx.spirits.has(id)) out.push(`${tag}: unknown national spirit "${id}"`);
+      for (const id of (c.techs as string[]) ?? [])
+        if (!ctx.techs.has(id)) out.push(`${tag}: unknown technology "${id}"`);
+      for (const id of Object.keys((c.stockpile as Record<string, number>) ?? {})) {
+        if (!ctx.equipment.has(id)) out.push(`${tag}: unknown equipment "${id}"`);
+      }
+    }
+    report(`setups/${setup.id}`, out);
+  }
   return errors;
 }

@@ -1,4 +1,5 @@
 import { createDivisions } from './divisions.ts';
+import type { CountryPolitics } from './politics.ts';
 import { STATE_VERSION, type CountryEconomy, type GameState } from './state.ts';
 
 /**
@@ -31,6 +32,8 @@ export interface Snapshot {
   buildingCount: number;
   buildings: number[];
   economy: CountryEconomy[];
+  politics: CountryPolitics[];
+  globalFlags: string[];
 }
 
 export function toSnapshot(state: GameState): Snapshot {
@@ -72,6 +75,8 @@ export function toSnapshot(state: GameState): Snapshot {
     buildingCount: state.buildingCount,
     buildings: Array.from(state.buildings),
     economy: cloneEconomy(state.economy),
+    politics: clonePolitics(state.politics),
+    globalFlags: [...state.globalFlags],
   };
 }
 
@@ -143,6 +148,8 @@ export function fromSnapshot(snapshot: Snapshot): GameState {
       return Uint8Array.from(snapshot.buildings);
     })(),
     economy: cloneEconomy(snapshot.economy),
+    politics: clonePolitics(snapshot.politics),
+    globalFlags: [...snapshot.globalFlags],
   };
 }
 
@@ -158,5 +165,20 @@ function cloneEconomy(economy: readonly CountryEconomy[]): CountryEconomy[] {
     lines: e.lines.map((l) => ({ ...l })),
     construction: e.construction.map((c) => ({ ...c })),
     training: e.training.map((t) => ({ ...t })),
+  }));
+}
+
+function clonePolitics(politics: readonly CountryPolitics[]): CountryPolitics[] {
+  return politics.map((p) => ({
+    ...p,
+    flags: [...p.flags],
+    spirits: [...p.spirits],
+    techs: [...p.techs],
+    research: p.research.map((r) => (r ? { ...r } : null)),
+    focus: p.focus ? { ...p.focus } : null,
+    completedFocuses: [...p.completedFocuses],
+    pendingEvents: [...p.pendingEvents],
+    firedEvents: [...p.firedEvents],
+    decisionsTaken: [...p.decisionsTaken],
   }));
 }

@@ -74,6 +74,31 @@ export function createGameFromContent(
         if (q < 0) throw new Error(`Setup "${setup.id}": unknown equipment "${equipmentId}"`);
         target.stockpile[q] = amount;
       }
+      const pol = state.politics[c]!;
+      if (eco.ideology !== undefined) {
+        const i = world.ideologyIds.indexOf(eco.ideology);
+        if (i < 0) throw new Error(`Setup "${setup.id}": unknown ideology "${eco.ideology}"`);
+        pol.ideology = i;
+      }
+      if (eco.stability !== undefined) pol.stability = Math.round(eco.stability * 1000);
+      if (eco.war_support !== undefined) pol.warSupport = Math.round(eco.war_support * 1000);
+      if (eco.political_power !== undefined)
+        pol.politicalPower = Math.round(eco.political_power * 1000);
+      for (const id of eco.spirits) {
+        const sp = world.spiritIds.indexOf(id);
+        if (sp < 0) throw new Error(`Setup "${setup.id}": unknown national spirit "${id}"`);
+        pol.spirits.push(sp);
+      }
+      for (const id of eco.techs) {
+        const t = world.techIds.indexOf(id);
+        if (t < 0) throw new Error(`Setup "${setup.id}": unknown technology "${id}"`);
+        if (!pol.techs.includes(t)) pol.techs.push(t);
+      }
+      pol.techs.sort((a, b) => a - b);
+      if (eco.research_slots !== undefined) {
+        pol.researchSlots = eco.research_slots;
+        pol.research = new Array(eco.research_slots).fill(null);
+      }
       for (const line of eco.production) {
         const q = world.equipmentIds.indexOf(line.equipment);
         if (q < 0) throw new Error(`Setup "${setup.id}": unknown equipment "${line.equipment}"`);

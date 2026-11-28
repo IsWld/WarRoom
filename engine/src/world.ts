@@ -18,6 +18,16 @@ import type { LoadedContent } from './content/types.ts';
 import { toFixed, type Fixed } from './fixed.ts';
 import { KIND_LAND, type MapModel } from './map/model.ts';
 import { makeProjection } from './map/projection.ts';
+import {
+  DEFAULT_POLITICS_DEFINES,
+  type DecisionData,
+  type EventData,
+  type FocusData,
+  type IdeologyData,
+  type PoliticsDefines,
+  type SpiritData,
+  type TechData,
+} from './politics.ts';
 
 export interface DivisionStats {
   softAttack: Fixed;
@@ -123,6 +133,21 @@ export interface World {
   /** Per equipment × resource: needed per factory per day (fixed-point). */
   equipmentResources: Int32Array;
   economy: EconomyDefines;
+
+  // Politics (plain content data; scripts are interpreted by script.ts)
+  ideologyIds: string[];
+  ideologies: IdeologyData[];
+  spiritIds: string[];
+  spirits: SpiritData[];
+  techIds: string[];
+  techs: TechData[];
+  focusIds: string[];
+  focuses: FocusData[];
+  eventIds: string[];
+  events: EventData[];
+  decisionIds: string[];
+  decisions: DecisionData[];
+  politicsDefines: PoliticsDefines;
 }
 
 export const DEFAULT_COMBAT: CombatDefines = {
@@ -171,6 +196,19 @@ export const EMPTY_WORLD: World = {
   equipmentCost: new Int32Array(0),
   equipmentResources: new Int32Array(0),
   economy: DEFAULT_ECONOMY,
+  ideologyIds: [],
+  ideologies: [],
+  spiritIds: [],
+  spirits: [],
+  techIds: [],
+  techs: [],
+  focusIds: [],
+  focuses: [],
+  eventIds: [],
+  events: [],
+  decisionIds: [],
+  decisions: [],
+  politicsDefines: DEFAULT_POLITICS_DEFINES,
 };
 
 /** Derives division stats from its battalions (see docs/design/land-warfare.md). */
@@ -238,6 +276,7 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
     combat?: Record<string, number>;
     economy?: Record<string, number>;
     supply?: Record<string, number>;
+    politics?: Record<string, number>;
   };
   const terrain = (content.collections.terrain ?? []) as TerrainDef[];
   const battalions = (content.collections.battalions ?? []) as BattalionDef[];
@@ -394,6 +433,41 @@ export function buildWorld(content: LoadedContent, map: MapModel): World {
         DEFAULT_ECONOMY.supplyPerInfrastructure,
       ),
       supplyAttrition: efx(sup, 'attrition', DEFAULT_ECONOMY.supplyAttrition),
+    },
+    ...politicsData(content, defines.politics ?? {}),
+  };
+}
+
+function politicsData(content: LoadedContent, defines: Record<string, number>) {
+  const list = <T>(name: string) => (content.collections[name] ?? []) as unknown as T[];
+  const ideologies = list<IdeologyData>('ideologies');
+  const spirits = list<SpiritData>('spirits');
+  const techs = list<TechData>('technologies');
+  const focuses = list<FocusData>('focuses');
+  const events = list<EventData>('events');
+  const decisions = list<DecisionData>('decisions');
+  return {
+    ideologyIds: ideologies.map((x) => x.id),
+    ideologies,
+    spiritIds: spirits.map((x) => x.id),
+    spirits,
+    techIds: techs.map((x) => x.id),
+    techs,
+    focusIds: focuses.map((x) => x.id),
+    focuses,
+    eventIds: events.map((x) => x.id),
+    events,
+    decisionIds: decisions.map((x) => x.id),
+    decisions,
+    politicsDefines: {
+      basePoliticalPower:
+        typeof defines.base_political_power === 'number'
+          ? toFixed(defines.base_political_power)
+          : DEFAULT_POLITICS_DEFINES.basePoliticalPower,
+      aheadOfTimePenalty:
+        typeof defines.ahead_of_time_penalty === 'number'
+          ? toFixed(defines.ahead_of_time_penalty)
+          : DEFAULT_POLITICS_DEFINES.aheadOfTimePenalty,
     },
   };
 }

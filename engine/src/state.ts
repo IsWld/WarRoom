@@ -1,7 +1,8 @@
 import { createDivisions, type DivisionArrays } from './divisions.ts';
+import { emptyPolitics, type CountryPolitics } from './politics.ts';
 import { createRng, type RngState } from './rng.ts';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 /** Country index 0 is reserved for "nobody" (unowned land, open sea). */
 export const NO_COUNTRY = 0;
@@ -38,6 +39,9 @@ export interface GameState {
   buildings: Uint8Array;
   /** Per country index. */
   economy: CountryEconomy[];
+  /** Per country index. */
+  politics: CountryPolitics[];
+  globalFlags: string[];
 }
 
 export interface ProductionLine {
@@ -120,6 +124,8 @@ export function createState(options: CreateStateOptions): GameState {
     buildingCount: options.buildingCount ?? 0,
     buildings: new Uint8Array((options.stateCount ?? 0) * (options.buildingCount ?? 0)),
     economy: countryTags.map(() => emptyEconomy()),
+    politics: countryTags.map(() => emptyPolitics()),
+    globalFlags: [],
   };
 }
 

@@ -1,5 +1,13 @@
 import { addDivision, divisionIndex } from './divisions.ts';
 import { canBuild } from './economy.ts';
+import {
+  canResearch,
+  canStartFocus,
+  canTakeDecision,
+  chooseEventOption,
+  fireEvent,
+} from './politics.ts';
+import { execute } from './script.ts';
 import { findPath } from './pathfinding.ts';
 import { atWar, NO_COUNTRY, setWar, type GameState } from './state.ts';
 import type { World } from './world.ts';
@@ -34,7 +42,12 @@ export type Command =
       factories: number;
     }
   | { type: 'RemoveProductionLine'; country: string; line: number }
-  | { type: 'TrainDivision'; country: string; template: string; province: number };
+  | { type: 'TrainDivision'; country: string; template: string; province: number }
+  | { type: 'StartFocus'; country: string; focus: string }
+  | { type: 'CancelFocus'; country: string }
+  | { type: 'StartResearch'; country: string; slot: number; tech: string }
+  | { type: 'TakeDecision'; country: string; decision: string }
+  | { type: 'ChooseEventOption'; country: string; event: string; option: number };
 
 export type CommandType = Command['type'];
 
@@ -136,6 +149,40 @@ export function validateCommand(state: GameState, command: Command, world: World
         return 'Divisions must train in a province you control';
       }
       return null;
+    }
+    case 'StartFocus': {
+      const c = country(command.country);
+      if (c <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      return canStartFocus(state, world, c, world.focusIds.indexOf(command.focus));
+    }
+    case 'CancelFocus': {
+      const c = country(command.country);
+      if (c <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      return state.politics[c]!.focus ? null : 'No focus in progress';
+    }
+    case 'StartResearch': {
+      const c = country(command.country);
+      if (c <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      const slots = state.politics[c]!.research.length;
+      if (!Number.isInteger(command.slot) || command.slot < 0 || command.slot >= slots)
+        return 'No such research slot';
+      return canResearch(state, world, c, world.techIds.indexOf(command.tech));
+    }
+    case 'TakeDecision': {
+      const c = country(command.country);
+      if (c <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      return canTakeDecision(state, world, c, world.decisionIds.indexOf(command.decision));
+    }
+    case 'ChooseEventOption': {
+      const c = country(command.country);
+      if (c <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      const e = world.eventIds.indexOf(command.event);
+      if (e < 0 || !state.politics[c]!.pendingEvents.includes(e))
+        return 'That event is not waiting for an answer';
+      const options = world.events[e]!.options.length;
+      return Number.isInteger(command.option) && command.option >= 0 && command.option < options
+        ? null
+        : 'No such option';
     }
     default:
       return `Unknown command type "${(command as { type: unknown }).type}"`;
@@ -254,6 +301,42 @@ export function applyCommand(state: GameState, command: Command, world: World): 
         province: command.province,
         daysLeft: -1,
       });
+      return;
+    case 'StartFocus':
+      state.politics[country(command.country)]!.focus = {
+        focus: world.focusIds.indexOf(command.focus),
+        progress: 0,
+      };
+      return;
+    case 'CancelFocus':
+      state.politics[country(command.country)]!.focus = null;
+      return;
+    case 'StartResearch':
+      state.politics[country(command.country)]!.research[command.slot] = {
+        tech: world.techIds.indexOf(command.tech),
+        progress: 0,
+      };
+      return;
+    case 'TakeDecision': {
+      const c = country(command.country);
+      const d = world.decisionIds.indexOf(command.decision);
+      const decision = world.decisions[d]!;
+      const pol = state.politics[c]!;
+      pol.politicalPower -= Math.round(decision.cost * 1000);
+      pol.decisionsTaken.push(d);
+      execute(state, world, c, decision.effects, (target, id) =>
+        fireEvent(state, world, target, id),
+      );
+      return;
+    }
+    case 'ChooseEventOption':
+      chooseEventOption(
+        state,
+        world,
+        country(command.country),
+        world.eventIds.indexOf(command.event),
+        command.option,
+      );
       return;
   }
 }

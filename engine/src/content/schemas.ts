@@ -32,6 +32,7 @@ export const countrySchema = z
 
 const slug = z.string().regex(/^[a-z0-9_]+$/, 'must be a lowercase slug: a-z, 0-9 and _');
 const rgb = z.tuple([colorChannel, colorChannel, colorChannel]);
+const ratio = z.number().min(0).max(1);
 const positiveIntString = z.string().regex(/^[1-9][0-9]*$/, 'must be a positive whole number');
 
 /** One row of map/provinces.csv. CSV values arrive as strings and are converted here. */
@@ -167,6 +168,13 @@ export const setupCountrySchema = z
     production: z
       .array(z.object({ equipment: slug, factories: z.number().int().positive() }).strict())
       .default([]),
+    ideology: slug.optional(),
+    stability: ratio.optional(),
+    war_support: ratio.optional(),
+    political_power: z.number().nonnegative().optional(),
+    spirits: z.array(slug).default([]),
+    techs: z.array(slug).default([]),
+    research_slots: z.number().int().min(1).max(10).optional(),
   })
   .strict();
 
@@ -197,7 +205,111 @@ export const mapDefinesSchema = z
   .strict()
   .refine((m) => m.lon_max > m.lon_min, 'lon_max must be greater than lon_min');
 
-const ratio = z.number().min(0).max(1);
+const modifiers = z
+  .object({
+    production_output: z.number(),
+    construction_speed: z.number(),
+    consumer_goods: z.number(),
+    recruitable_population: z.number(),
+    research_speed: z.number(),
+    political_power_gain: z.number(),
+    stability: z.number(),
+    war_support: z.number(),
+    division_attack: z.number(),
+    division_defense: z.number(),
+  })
+  .partial()
+  .strict()
+  .default({});
+/** Scripts are validated by engine/src/script.ts (validateTrigger / validateEffects). */
+const trigger = z.record(z.string(), z.unknown());
+const effects = z.union([
+  z.record(z.string(), z.unknown()),
+  z.array(z.record(z.string(), z.unknown())),
+]);
+
+export const ideologySchema = z
+  .object({ id: slug, name: z.string().min(1), color: rgb, modifiers })
+  .strict();
+
+export const spiritSchema = z
+  .object({ id: slug, name: z.string().min(1), description: z.string().default(''), modifiers })
+  .strict();
+
+export const technologySchema = z
+  .object({
+    id: slug,
+    name: z.string().min(1),
+    category: slug,
+    year: z.number().int().min(1800).max(2200),
+    /** Research time in days at normal speed. */
+    days: z.number().positive(),
+    prerequisites: z.array(slug).default([]),
+    modifiers,
+  })
+  .strict();
+
+export const focusSchema = z
+  .object({
+    id: slug,
+    name: z.string().min(1),
+    description: z.string().default(''),
+    /** Country tag, or "generic". */
+    country: z.union([tag, z.literal('generic')]),
+    days: z.number().positive().default(70),
+    /** All groups must be met; each group is satisfied by any one of its focuses. */
+    prerequisites: z.array(z.array(slug).min(1)).default([]),
+    mutually_exclusive: z.array(slug).default([]),
+    available: trigger.optional(),
+    effects: effects.optional(),
+    ai_weight: z.number().nonnegative().default(1),
+    /** Position in the tree view (grid units). */
+    x: z.number().default(0),
+    y: z.number().default(0),
+  })
+  .strict();
+
+export const eventSchema = z
+  .object({
+    id: slug,
+    title: z.string().min(1),
+    description: z.string().default(''),
+    trigger: trigger.optional(),
+    mean_days: z.number().int().nonnegative().default(0),
+    fire_once: z.boolean().default(true),
+    options: z
+      .array(
+        z
+          .object({
+            name: z.string().min(1),
+            effects: effects.optional(),
+            ai_weight: z.number().nonnegative().default(1),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+
+export const decisionSchema = z
+  .object({
+    id: slug,
+    name: z.string().min(1),
+    description: z.string().default(''),
+    cost: z.number().nonnegative().default(0),
+    visible: trigger.optional(),
+    available: trigger.optional(),
+    effects: effects.optional(),
+    once: z.boolean().default(true),
+  })
+  .strict();
+
+export const politicsDefinesSchema = z
+  .object({
+    base_political_power: z.number().nonnegative(),
+    ahead_of_time_penalty: z.number().nonnegative(),
+  })
+  .strict();
 
 export const combatDefinesSchema = z
   .object({
@@ -251,6 +363,7 @@ export const definesSchema = z
     map: mapDefinesSchema.optional(),
     combat: combatDefinesSchema.optional(),
     economy: economyDefinesSchema.optional(),
+    politics: politicsDefinesSchema.optional(),
     supply: supplyDefinesSchema.optional(),
   })
   .passthrough();
@@ -295,6 +408,12 @@ export const CORE_SCHEMAS: ContentSchemas = {
     resources: zodValidator(resourceSchema),
     buildings: zodValidator(buildingSchema),
     equipment: zodValidator(equipmentSchema),
+    ideologies: zodValidator(ideologySchema),
+    spirits: zodValidator(spiritSchema),
+    technologies: zodValidator(technologySchema),
+    focuses: zodValidator(focusSchema),
+    events: zodValidator(eventSchema),
+    decisions: zodValidator(decisionSchema),
   },
   defines: zodValidator(definesSchema),
 };

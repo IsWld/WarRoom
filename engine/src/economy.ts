@@ -5,6 +5,7 @@
  */
 import { addDivision } from './divisions.ts';
 import { FIXED_ONE, fixedDiv, fixedMul, type Fixed } from './fixed.ts';
+import { modifier } from './politics.ts';
 import type { System } from './sim.ts';
 import { NO_COUNTRY, type GameState } from './state.ts';
 import type { World } from './world.ts';
@@ -76,7 +77,11 @@ export function industry(state: GameState, world: World, country: number): Indus
     }
   }
   const e = world.economy;
-  const consumerGoods = Math.min(civilian, Math.ceil((civilian * e.consumerGoods) / FIXED_ONE));
+  const cgShare = Math.max(
+    0,
+    Math.min(FIXED_ONE, e.consumerGoods + modifier(state, world, country, 'consumer_goods')),
+  );
+  const consumerGoods = Math.min(civilian, Math.ceil((civilian * cgShare) / FIXED_ONE));
   const needed = new Array<number>(R).fill(0);
   // Resources are needed only for factories that actually work (lines beyond the country's
   // military factories are idle).
@@ -146,6 +151,12 @@ function dailyEconomy(state: GameState, world: World): void {
     const eco = state.economy[c]!;
     const ind = industry(state, world, c);
 
+    const constructionSpeed = Math.max(
+      0,
+      FIXED_ONE + modifier(state, world, c, 'construction_speed'),
+    );
+    const outputBonus = Math.max(0, FIXED_ONE + modifier(state, world, c, 'production_output'));
+
     // Construction.
     let civs = ind.construction;
     const finished: number[] = [];
@@ -153,7 +164,7 @@ function dailyEconomy(state: GameState, world: World): void {
       const project = eco.construction[k]!;
       const factories = Math.min(civs, e.maxFactoriesPerProject);
       civs -= factories;
-      project.progress += factories * e.constructionPerFactory;
+      project.progress += fixedMul(factories * e.constructionPerFactory, constructionSpeed);
       if (project.progress >= world.buildingCost[project.building]!) {
         if (isCoreHeld(state, world, project.state, c)) {
           state.buildings[project.state * state.buildingCount + project.building]! += 1;
@@ -174,7 +185,10 @@ function dailyEconomy(state: GameState, world: World): void {
           share = Math.min(share, ind.resourceShare[r]!);
         }
       }
-      const output = fixedMul(fixedMul(factories * e.outputPerFactory, line.efficiency), share);
+      const output = fixedMul(
+        fixedMul(fixedMul(factories * e.outputPerFactory, line.efficiency), share),
+        outputBonus,
+      );
       line.progress += output;
       const cost = world.equipmentCost[line.equipment]!;
       if (cost > 0 && line.progress >= cost) {
@@ -191,7 +205,11 @@ function dailyEconomy(state: GameState, world: World): void {
     for (let s = 0; s < world.stateCount; s++) {
       if (stateController(state, world, s) === c) base += world.stateManpower[s]!;
     }
-    eco.manpower += Math.floor((base * e.recruitableShare) / FIXED_ONE / 365);
+    const recruitable = Math.max(
+      0,
+      e.recruitableShare + modifier(state, world, c, 'recruitable_population'),
+    );
+    eco.manpower += Math.floor((base * recruitable) / FIXED_ONE / 365);
 
     // Training.
     for (let k = 0; k < eco.training.length; k++) {

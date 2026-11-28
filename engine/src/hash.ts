@@ -38,6 +38,21 @@ export function hashState(state: GameState): string {
     h.int(e.training.length);
     for (const t of e.training) h.array([t.template, t.province, t.daysLeft]);
   }
+  for (const p of state.politics) {
+    h.array([p.ideology, p.stability, p.warSupport, p.politicalPower, p.researchSlots]);
+    h.int(p.flags.length);
+    for (const f of p.flags) h.str(f);
+    h.array(p.spirits);
+    h.array(p.techs);
+    for (const r of p.research) h.array(r ? [r.tech, r.progress] : [-1]);
+    h.array(p.focus ? [p.focus.focus, p.focus.progress] : [-1]);
+    h.array(p.completedFocuses);
+    h.array(p.pendingEvents);
+    h.array(p.firedEvents);
+    h.array(p.decisionsTaken);
+  }
+  h.int(state.globalFlags.length);
+  for (const f of state.globalFlags) h.str(f);
   return h.hex();
 }
 

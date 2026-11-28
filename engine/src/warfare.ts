@@ -6,6 +6,7 @@
 import { canEnter } from './commands.ts';
 import { removeDivisions } from './divisions.ts';
 import { FIXED_ONE, fixedDiv, fixedMul, type Fixed } from './fixed.ts';
+import { modifier } from './politics.ts';
 import { nextRange } from './rng.ts';
 import type { System } from './sim.ts';
 import { atWar, type GameState } from './state.ts';
@@ -224,13 +225,23 @@ function sideDamage(
     // Damaged divisions fight with fewer men: scale attacks by remaining strength.
     const strengthShare = fixedDiv(d.strength[i]!, s.hp);
     const raw = fixedMul(s.softAttack, FIXED_ONE - hardness) + fixedMul(s.hardAttack, hardness);
-    attacks += fixedMul(raw, strengthShare);
+    const bonus = Math.max(0, FIXED_ONE + modifier(state, world, d.owner[i]!, 'division_attack'));
+    attacks += fixedMul(fixedMul(raw, strengthShare), bonus);
   }
   attacks = fixedMul(attacks, attackModifier);
   // Blocking: defenders block with defense, attackers with breakthrough.
   let blocks = 0;
-  for (const j of targets)
-    blocks += mode === 'breakthrough-vs-defense' ? stats(j).defense : stats(j).breakthrough;
+  for (const j of targets) {
+    if (mode === 'breakthrough-vs-defense') {
+      const bonus = Math.max(
+        0,
+        FIXED_ONE + modifier(state, world, d.owner[j]!, 'division_defense'),
+      );
+      blocks += fixedMul(stats(j).defense, bonus);
+    } else {
+      blocks += stats(j).breakthrough;
+    }
+  }
   const blocked = Math.min(attacks, blocks);
   const unblocked = attacks - blocked;
   const c = world.combat;
