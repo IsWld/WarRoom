@@ -11,6 +11,7 @@ import type { MapModel } from '../../../engine/src/map/model.ts';
 import type { RejectedCommand } from '../../../engine/src/sim.ts';
 import { createGameFromContent } from '../../../engine/src/scenario.ts';
 import { toSnapshot } from '../../../engine/src/snapshot.ts';
+import type { CountryView } from '../../../engine/src/view.ts';
 import { buildWorld } from '../../../engine/src/world.ts';
 import type { AppHandle } from '../app.ts';
 import { SimClient } from '../sim/sim-client.ts';
@@ -43,6 +44,12 @@ export interface GameController {
   /** Runs a debug console line; returns the message to show. */
   console(line: string): Promise<string>;
   onChange(listener: () => void): void;
+  /** Called with the player's country view (daily and after commands), or null. */
+  onView(listener: (view: CountryView | null) => void): void;
+  /** Province where the player's new divisions deploy: their highest-value province, or -1. */
+  deployProvince(): number;
+  /** Tags of countries that own land. */
+  liveCountries(): string[];
   /** Debug/test helper: province ids (from provinces.csv) owned by a country. */
   provinceIdsOf(tag: string): number[];
   /** Debug/test helper: centers the map on a province id. */
@@ -63,6 +70,8 @@ export async function startGame(options: GameOptions): Promise<GameController> {
   const tags = state.countryTags;
   const startDay = state.startDay;
   const listeners: (() => void)[] = [];
+  const viewListeners: ((view: CountryView | null) => void)[] = [];
+  let lastView: CountryView | null = null;
   const changed = () => listeners.forEach((l) => l());
 
   const showDate = (tick: number) => {
@@ -79,10 +88,25 @@ export async function startGame(options: GameOptions): Promise<GameController> {
         app.applyOwners(update.owner, tags);
       }
       app.setUnits(update.units);
+      if (update.view && update.view.tag === playerTag) {
+        lastView = update.view;
+        for (const l of viewListeners) l(update.view);
+      }
     },
     onError: options.onError,
   });
   let owner = state.provinces.owner;
+  // Victory points by province index (for choosing where new divisions deploy).
+  const vpByProvince = new Map<number, number>();
+  for (const s of (content.collections.states ?? []) as {
+    victory_points?: Record<string, number>;
+  }[]) {
+    for (const [id, vp] of Object.entries(s.victory_points ?? {})) {
+      const i = world.indexById.get(Number(id));
+      if (i !== undefined) vpByProvince.set(i, vp);
+    }
+  }
+  const provinceVp = (i: number) => vpByProvince.get(i) ?? 0;
   const ready = await sim.start(toSnapshot(state), options.seed, options.speeds, world);
   showDate(ready.tick);
   app.applyOwners(ready.owner, tags);
@@ -129,6 +153,9 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       if (tag) commands.push({ type: 'SetHuman', country: tag, human: true });
       playerTag = tag;
       app.setPlayer(tag ? tags.indexOf(tag) : 0, tags);
+      lastView = null;
+      if (!tag) for (const l of viewListeners) l(null);
+      sim.watch(tag);
       await sim.execute(commands);
       changed();
     },
@@ -160,6 +187,28 @@ export async function startGame(options: GameOptions): Promise<GameController> {
     },
     onChange(listener) {
       listeners.push(listener);
+    },
+    onView(listener) {
+      viewListeners.push(listener);
+      if (lastView) listener(lastView);
+    },
+    deployProvince() {
+      const c = playerTag ? tags.indexOf(playerTag) : -1;
+      let best = -1;
+      let bestVp = -1;
+      for (let i = 0; i < owner.length; i++) {
+        if (owner[i] !== c || !world.isLand[i]) continue;
+        const vp = provinceVp(i);
+        if (vp > bestVp) {
+          best = i;
+          bestVp = vp;
+        }
+      }
+      return best;
+    },
+    liveCountries() {
+      const seen = new Set<number>(owner);
+      return tags.filter((_, i) => i > 0 && seen.has(i));
     },
     focusProvince(id, zoom) {
       const i = world.indexById.get(id);

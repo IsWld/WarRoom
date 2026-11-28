@@ -7,6 +7,7 @@ import type { CommandLog } from '../../../engine/src/replay.ts';
 import type { SaveMeta } from '../../../engine/src/save.ts';
 import type { RejectedCommand } from '../../../engine/src/sim.ts';
 import type { Snapshot } from '../../../engine/src/snapshot.ts';
+import type { CountryView } from '../../../engine/src/view.ts';
 import type { World } from '../../../engine/src/world.ts';
 import type { FromWorker, ToWorker, UnitView } from './protocol.ts';
 
@@ -17,6 +18,7 @@ export interface SimUpdate {
   simMs: number;
   ticksRun: number;
   units: UnitView;
+  view?: CountryView;
 }
 
 export interface SimReady {
@@ -68,6 +70,11 @@ export class SimClient {
       this.pending.set(id, resolve as (value: unknown) => void);
       this.send({ type: 'execute', id, commands });
     });
+  }
+
+  /** Chooses whose country view comes with updates. */
+  watch(country: string | null): void {
+    this.send({ type: 'view', country });
   }
 
   setSpeed(speed: number): void {

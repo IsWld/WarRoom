@@ -325,6 +325,20 @@ async function shots(outDir: string): Promise<void> {
     await page.keyboard.press('Space');
     await shot('12-after-move');
 
+    // Country panel tabs (playing Germany).
+    for (const [tab, name] of [
+      ['Overview', '13-panel-overview'],
+      ['Focus', '14-panel-focus'],
+      ['Production', '15-panel-production'],
+      ['Diplomacy', '16-panel-diplomacy'],
+    ] as const) {
+      await page.evaluate(
+        `[...document.querySelectorAll('.cp-tab')].find((b) => b.textContent === '${tab}')?.click()`,
+      );
+      await page.waitForTimeout(200);
+      await shot(name);
+    }
+
     // Ownership repaint timing.
     const timing = await page.evaluate<string>(`(() => {
       const w = window.__warroom; const times = [];

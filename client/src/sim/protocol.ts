@@ -7,6 +7,7 @@ import type { CommandLog } from '../../../engine/src/replay.ts';
 import type { SaveMeta } from '../../../engine/src/save.ts';
 import type { RejectedCommand } from '../../../engine/src/sim.ts';
 import type { Snapshot } from '../../../engine/src/snapshot.ts';
+import type { CountryView } from '../../../engine/src/view.ts';
 import type { World } from '../../../engine/src/world.ts';
 
 /** Division positions and condition for the map, as parallel arrays (one entry per division). */
@@ -33,6 +34,8 @@ export type ToWorker =
     }
   | { type: 'execute'; id: number; commands: Command[] }
   | { type: 'speed'; speed: number }
+  /** Which country's view to send with updates (null: none). */
+  | { type: 'view'; country: string | null }
   | { type: 'save'; id: number; meta: SaveMeta };
 
 export type FromWorker =
@@ -53,6 +56,8 @@ export type FromWorker =
       simMs: number;
       ticksRun: number;
       units: UnitView;
+      /** The watched country's view: sent once per game day and after commands. */
+      view?: CountryView;
     }
   | { type: 'executed'; id: number; rejected: RejectedCommand[] }
   | { type: 'saved'; id: number; text: string }

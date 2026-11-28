@@ -4,6 +4,7 @@
  */
 import { GameSession } from '../../../engine/src/session.ts';
 import { fromSnapshot } from '../../../engine/src/snapshot.ts';
+import { countryView, type CountryView } from '../../../engine/src/view.ts';
 import type { FromWorker, ToWorker, UnitView } from './protocol.ts';
 
 const FRAME_MS = 50;
@@ -16,6 +17,19 @@ let speed = 0;
 let carry = 0;
 let lastTime = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
+let watched: string | null = null;
+let lastViewDay = -1;
+
+/** The watched country's view if a new day started (or `force`), else undefined. */
+function maybeView(s: GameSession, force: boolean): CountryView | undefined {
+  if (!watched) return undefined;
+  const day = Math.floor(s.state.tick / 24);
+  if (!force && day === lastViewDay) return undefined;
+  const c = s.state.countryTags.indexOf(watched);
+  if (c <= 0) return undefined;
+  lastViewDay = day;
+  return countryView(s.state, s.world, c);
+}
 
 function post(message: FromWorker, transfer: Transferable[] = []): void {
   (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(
@@ -84,9 +98,10 @@ function frame(): void {
     const result = session.advance(ticks);
     const simMs = performance.now() - start;
     const units = unitView(session);
+    const view = maybeView(session, false);
     if (result.provincesChanged) {
       const arrays = provinceArrays(session);
-      post({ type: 'update', tick: result.tick, ...arrays, simMs, ticksRun: ticks, units }, [
+      post({ type: 'update', tick: result.tick, ...arrays, simMs, ticksRun: ticks, units, view }, [
         arrays.owner.buffer,
         arrays.controller.buffer,
         ...unitBuffers(units),
@@ -135,8 +150,17 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
         // Always refresh: commands can move or create divisions without changing provinces.
         const units = unitView(session);
         const arrays = result.provincesChanged ? provinceArrays(session) : null;
+        const view = maybeView(session, true);
         post(
-          { type: 'update', tick: session.state.tick, ...arrays, simMs: 0, ticksRun: 0, units },
+          {
+            type: 'update',
+            tick: session.state.tick,
+            ...arrays,
+            simMs: 0,
+            ticksRun: 0,
+            units,
+            view,
+          },
           [
             ...unitBuffers(units),
             ...(arrays ? [arrays.owner.buffer, arrays.controller.buffer] : []),
@@ -147,6 +171,23 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       case 'speed':
         setSpeed(message.speed);
         break;
+      case 'view': {
+        watched = message.country;
+        if (!session) break;
+        const units = unitView(session);
+        post(
+          {
+            type: 'update',
+            tick: session.state.tick,
+            simMs: 0,
+            ticksRun: 0,
+            units,
+            view: maybeView(session, true),
+          },
+          unitBuffers(units),
+        );
+        break;
+      }
       case 'save': {
         if (!session) throw new Error('Game not started');
         post({ type: 'saved', id: message.id, text: JSON.stringify(session.save(message.meta)) });

@@ -9,6 +9,7 @@ import type { GameRuleDef } from '../../engine/src/scenario.ts';
 import { startGame } from './game/controller.ts';
 import { checkWebGl } from './map/renderer.ts';
 import { createGameControls } from './ui/game-controls.ts';
+import { createCountryPanel } from './ui/country-panel.ts';
 import { showPregame } from './ui/pregame.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
@@ -104,6 +105,18 @@ async function boot(): Promise<void> {
       onError: (message) => console.error('Simulation error:', message),
     });
     createGameControls(controller, handle.slots, countries, root);
+    const stateNames = new Map(world.states.map((s) => [s.id, s.name]));
+    const panel = createCountryPanel(root, handle.slots.player, {
+      content: step.content,
+      stateIndex: (id) => model.stateIds.indexOf(id),
+      stateName: (id) => stateNames.get(id) ?? id,
+      countryName: (tag) => countries.find((c) => c.id === tag)?.name ?? tag,
+      countries: () => controller.liveCountries(),
+      deployProvince: () => controller.deployProvince(),
+      execute: (commands) => controller.execute(commands),
+      pause: () => controller.setPaused(true),
+    });
+    controller.onView((view) => panel.update(view));
     window.__warroomGame = controller;
     window.__warroomStatus = 'ready';
   } catch (error) {
