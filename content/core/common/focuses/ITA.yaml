@@ -35,6 +35,7 @@ focuses:
     country: ITA
     days: 125
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [ita_stresa_front, ita_kings_coup, ita_new_roman_empire]
@@ -184,6 +185,7 @@ focuses:
     country: ITA
     days: 125
     ai_weight: 3
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_stresa }, factor: 1000 }]
     x: 6
     y: 0
     mutually_exclusive: [ita_ethiopian_victory, ita_kings_coup, ita_new_roman_empire]
@@ -249,6 +251,7 @@ focuses:
     country: ITA
     days: 125
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_monarchist }, factor: 1000 }]
     x: 8
     y: 0
     mutually_exclusive: [ita_ethiopian_victory, ita_stresa_front, ita_new_roman_empire]
@@ -311,6 +314,7 @@ focuses:
     country: ITA
     days: 125
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_imperial }, factor: 1000 }]
     x: 10
     y: 0
     mutually_exclusive: [ita_ethiopian_victory, ita_stresa_front, ita_kings_coup]

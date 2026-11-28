@@ -46,6 +46,7 @@ focuses:
     country: GER
     days: 66
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ger_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [ger_beck_oster, ger_hohenzollern, ger_opposition]
@@ -265,6 +266,7 @@ focuses:
     country: GER
     days: 70
     ai_weight: 3
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ger_military }, factor: 1000 }]
     x: 6
     y: 0
     mutually_exclusive: [ger_rhineland, ger_hohenzollern, ger_opposition]
@@ -330,6 +332,7 @@ focuses:
     country: GER
     days: 70
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ger_kaiserreich }, factor: 1000 }]
     x: 8
     y: 0
     mutually_exclusive: [ger_rhineland, ger_beck_oster, ger_opposition]
@@ -383,6 +386,7 @@ focuses:
     country: GER
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ger_democratic }, factor: 1000 }]
     x: 10
     y: 0
     mutually_exclusive: [ger_rhineland, ger_beck_oster, ger_hohenzollern]

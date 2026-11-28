@@ -24,6 +24,7 @@ focuses:
     country: TUR
     days: 70
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [tur_allied_turkey, tur_pan_turkism]
@@ -87,6 +88,7 @@ focuses:
     country: TUR
     days: 70
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_allied }, factor: 1000 }]
     x: 5
     y: 0
     mutually_exclusive: [tur_kemalism, tur_pan_turkism]
@@ -123,6 +125,7 @@ focuses:
     country: TUR
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_axis }, factor: 1000 }]
     x: 7
     y: 0
     mutually_exclusive: [tur_kemalism, tur_allied_turkey]

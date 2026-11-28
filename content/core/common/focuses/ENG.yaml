@@ -43,6 +43,7 @@ focuses:
     country: ENG
     days: 70
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_eng_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [eng_churchill, eng_mosley, eng_labour_front]
@@ -176,6 +177,7 @@ focuses:
     country: ENG
     days: 70
     ai_weight: 3
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_eng_rearmament }, factor: 1000 }]
     x: 6
     y: 0
     mutually_exclusive: [eng_national_government, eng_mosley, eng_labour_front]
@@ -241,6 +243,7 @@ focuses:
     country: ENG
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_eng_fascist }, factor: 1000 }]
     x: 8
     y: 0
     mutually_exclusive: [eng_national_government, eng_churchill, eng_labour_front]
@@ -303,6 +306,7 @@ focuses:
     country: ENG
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_eng_labour }, factor: 1000 }]
     x: 10
     y: 0
     mutually_exclusive: [eng_national_government, eng_churchill, eng_mosley]

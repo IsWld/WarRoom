@@ -31,6 +31,7 @@ focuses:
     country: SPR
     days: 140
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_spr_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [spr_popular_front, spr_pronunciamiento]
@@ -109,6 +110,7 @@ focuses:
     country: SPR
     days: 140
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_spr_republican }, factor: 1000 }]
     x: 5
     y: 0
     mutually_exclusive: [spr_generals_conspiracy, spr_pronunciamiento]
@@ -161,6 +163,7 @@ focuses:
     country: SPR
     days: 140
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_spr_quick_coup }, factor: 1000 }]
     x: 7
     y: 0
     mutually_exclusive: [spr_generals_conspiracy, spr_popular_front]

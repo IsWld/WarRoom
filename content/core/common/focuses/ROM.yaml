@@ -29,6 +29,7 @@ focuses:
     country: ROM
     days: 70
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_rom_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [rom_iron_guard, rom_titulescu]
@@ -93,6 +94,7 @@ focuses:
     country: ROM
     days: 70
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_rom_iron_guard }, factor: 1000 }]
     x: 5
     y: 0
     mutually_exclusive: [rom_carol_ii, rom_titulescu]
@@ -129,6 +131,7 @@ focuses:
     country: ROM
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_rom_allied }, factor: 1000 }]
     x: 7
     y: 0
     mutually_exclusive: [rom_carol_ii, rom_iron_guard]

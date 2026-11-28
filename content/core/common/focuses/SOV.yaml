@@ -40,6 +40,7 @@ focuses:
     country: SOV
     days: 70
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_sov_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [sov_right_opposition, sov_recall_trotsky, sov_tukhachevsky]
@@ -172,6 +173,7 @@ focuses:
     country: SOV
     days: 70
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_sov_bukharin }, factor: 1000 }]
     x: 6
     y: 0
     mutually_exclusive: [sov_stalin_constitution, sov_recall_trotsky, sov_tukhachevsky]
@@ -233,6 +235,7 @@ focuses:
     country: SOV
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_sov_trotskyist }, factor: 1000 }]
     x: 8
     y: 0
     mutually_exclusive: [sov_stalin_constitution, sov_right_opposition, sov_tukhachevsky]
@@ -295,6 +298,7 @@ focuses:
     country: SOV
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_sov_military }, factor: 1000 }]
     x: 10
     y: 0
     mutually_exclusive: [sov_stalin_constitution, sov_right_opposition, sov_recall_trotsky]

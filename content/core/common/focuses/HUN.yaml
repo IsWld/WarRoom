@@ -29,6 +29,7 @@ focuses:
     country: HUN
     days: 70
     ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_historical }, factor: 1000 }]
     x: 2
     y: 0
     mutually_exclusive: [hun_arrow_cross, hun_bethlen_teleki]
@@ -104,6 +105,7 @@ focuses:
     country: HUN
     days: 70
     ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_arrow_cross }, factor: 1000 }]
     x: 5
     y: 0
     mutually_exclusive: [hun_horthy_regency, hun_bethlen_teleki]
@@ -141,6 +143,7 @@ focuses:
     country: HUN
     days: 70
     ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_western }, factor: 1000 }]
     x: 7
     y: 0
     mutually_exclusive: [hun_horthy_regency, hun_arrow_cross]
