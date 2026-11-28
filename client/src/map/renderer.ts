@@ -35,6 +35,8 @@ export interface MapRenderer {
   readonly gl: WebGL2RenderingContext;
   readonly stats: RenderStats;
   setColors(rgba: Uint8Array): void;
+  /** RGBA8 occupier table (same layout as the color table); alpha 255 marks occupied. */
+  setOccupation(rgba: Uint8Array): void;
   setInfo(info: Uint16Array): void;
   setHighlight(h: Highlight): void;
   setBorders(style: BorderStyle, provinceFade: number, stateFade: number): void;
@@ -152,11 +154,25 @@ export function createMapRenderer(
   const coastTex = texture(gl, 3, gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, width, height, 0, gl.RG, gl.UNSIGNED_BYTE, coast);
 
+  const occupyTex = texture(gl, 4, gl.NEAREST);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    LUT_WIDTH,
+    rows,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(LUT_WIDTH * rows * 4),
+  );
+
   const u = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform1i(u('uProvince'), 0);
   gl.uniform1i(u('uColor'), 1);
   gl.uniform1i(u('uInfo'), 2);
   gl.uniform1i(u('uCoast'), 3);
+  gl.uniform1i(u('uOccupy'), 4);
   gl.uniform2f(u('uMapSize'), width, height);
   const loc = {
     viewport: u('uViewport'),
@@ -188,6 +204,10 @@ export function createMapRenderer(
       gl.activeTexture(gl.TEXTURE1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LUT_WIDTH, rows, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
       stats.uploadMs = performance.now() - t0;
+    },
+    setOccupation(rgba) {
+      gl.activeTexture(gl.TEXTURE4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LUT_WIDTH, rows, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
     },
     setInfo(info) {
       gl.activeTexture(gl.TEXTURE2);
@@ -258,7 +278,7 @@ export function createMapRenderer(
       stats.renderMs = performance.now() - t0;
     },
     dispose() {
-      for (const t of [provinceTex, colorTex, infoTex, coastTex]) gl.deleteTexture(t);
+      for (const t of [provinceTex, colorTex, infoTex, coastTex, occupyTex]) gl.deleteTexture(t);
       gl.deleteProgram(program);
       gl.deleteVertexArray(vao);
     },

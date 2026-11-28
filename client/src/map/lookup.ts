@@ -44,3 +44,27 @@ export function buildInfoLut(
 export function updateInfoOwners(info: Uint16Array, provinceOwner: Int32Array): void {
   for (let i = 0; i < provinceOwner.length; i++) info[i * 4] = provinceOwner[i]! + 1;
 }
+
+/**
+ * Occupation table for the renderer: for each province controlled by someone other than its
+ * owner, the controller's color with alpha 255; zero elsewhere. Indices are engine country
+ * indices (0 = nobody).
+ */
+export function buildOccupationLut(
+  owner: ArrayLike<number>,
+  controller: ArrayLike<number>,
+  colorOf: (country: number) => readonly [number, number, number] | undefined,
+  out: Uint8Array,
+): boolean {
+  out.fill(0);
+  let any = false;
+  for (let i = 0; i < owner.length; i++) {
+    const c = controller[i]!;
+    if (c === 0 || c === owner[i]) continue;
+    const color = colorOf(c);
+    if (!color) continue;
+    out.set([color[0], color[1], color[2], 255], i * 4);
+    any = true;
+  }
+  return any;
+}

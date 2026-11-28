@@ -121,6 +121,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       if (update.owner) {
         owner = update.owner;
         app.applyOwners(update.owner, tags);
+        if (update.controller) app.applyControl(update.owner, update.controller, tags);
       }
       app.setUnits(update.units);
       if (update.view && update.view.tag === playerTag) {
@@ -145,6 +146,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
   const ready = await sim.start(toSnapshot(state), options.seed, options.speeds, world);
   showDate(ready.tick);
   app.applyOwners(ready.owner, tags);
+  app.applyControl(ready.owner, ready.controller, tags);
   app.setPlayer(0, tags);
   app.setUnits(ready.units);
   app.onMoveOrder((ids, province) => {
@@ -247,6 +249,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       owner = ready.owner;
       showDate(ready.tick);
       app.applyOwners(ready.owner, tags);
+      app.applyControl(ready.owner, ready.controller, tags);
       app.setUnits(ready.units);
       // The save's human flags come with the snapshot; follow its player.
       const player = loaded.save.meta.playerTag;

@@ -325,6 +325,18 @@ async function shots(outDir: string): Promise<void> {
     await page.keyboard.press('Space');
     await shot('12-after-move');
 
+    // Occupation: Germany takes control of a few French provinces.
+    await page.keyboard.press('`');
+    for (const id of fra.slice(0, 6)) {
+      await page.keyboard.type(`control ${id} GER`);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(80);
+    }
+    await page.keyboard.press('Escape');
+    await page.evaluate(`window.__warroomGame.focusProvince(${fra[2]}, 2.5)`);
+    await page.waitForTimeout(400);
+    await shot('12b-occupation');
+
     // Country panel tabs (playing Germany).
     for (const [tab, name] of [
       ['Overview', '13-panel-overview'],

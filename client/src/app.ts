@@ -15,7 +15,7 @@ import { createUnitLayer } from './map/unit-layer.ts';
 import { groupUnits, hitCounter, type PlacedCounter, type UnitStack } from './map/units.ts';
 import type { UnitView } from './sim/protocol.ts';
 import { countryLabels, makeLabelGrid, stateLabels } from './map/labels.ts';
-import { buildInfoLut, makeColorLut, updateInfoOwners } from './map/lookup.ts';
+import { buildInfoLut, buildOccupationLut, makeColorLut, updateInfoOwners } from './map/lookup.ts';
 import { MAP_MODES, type MapMode } from './map/map-modes.ts';
 import { createMapRenderer, type Highlight } from './map/renderer.ts';
 import { el } from './ui/dom.ts';
@@ -43,6 +43,8 @@ export interface AppHandle {
    * something changed. Returns the repaint time in ms (0 if nothing changed).
    */
   applyOwners(owner: Uint16Array, engineTags: readonly string[]): number;
+  /** Engine owner and controller arrays: occupied provinces get the occupier's stripes. */
+  applyControl(owner: Uint16Array, controller: Uint16Array, engineTags: readonly string[]): void;
   /** Changes a state's owner and repaints; returns the repaint time in ms. */
   transferState(state: number, tag: string): number;
   stats(): { renderMs: number; uploadMs: number; repaintMs: number; labelMs: number };
@@ -312,10 +314,32 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
   });
   controls.edgeScroll = localStorage.getItem('warroom.edgeScroll') !== 'off';
 
+  // Occupation stripes (political mode only).
+  const occupation = makeColorLut(model.provinceCount);
+  let control: { owner: Uint16Array; controller: Uint16Array; tags: readonly string[] } | null =
+    null;
+  const paintOccupation = () => {
+    if (!control || mode.id !== 'political') occupation.fill(0);
+    else {
+      const { tags } = control;
+      buildOccupationLut(
+        control.owner,
+        control.controller,
+        (c) => {
+          const i = world.countryIndex.get(tags[c] ?? '');
+          return i === undefined ? undefined : world.countries[i]!.color;
+        },
+        occupation,
+      );
+    }
+    renderer.setOccupation(occupation);
+  };
+
   const setMode = (id: string) => {
     const next = MAP_MODES.find((m) => m.id === id);
     if (!next) return;
     mode = next;
+    paintOccupation();
     topbar.setMode(id);
     repaint();
     if (lastPointer) updateHover(lastPointer);
@@ -378,6 +402,11 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
       const t0 = performance.now();
       if (!applyEngineOwners(world, owner, engineTags)) return 0;
       return ownershipChanged(t0);
+    },
+    applyControl(owner, controller, tags) {
+      control = { owner, controller, tags };
+      paintOccupation();
+      requestFrame();
     },
     transferState(state, tag) {
       const country = world.countryIndex.get(tag);

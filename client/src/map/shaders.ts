@@ -21,6 +21,7 @@ uniform usampler2D uProvince;  // R16UI: province index per map pixel
 uniform sampler2D uColor;      // RGBA8: color per province (256 wide)
 uniform usampler2D uInfo;      // RGBA16UI: owner+1, state+1, kind, terrain per province
 uniform sampler2D uCoast;      // RG8 linear: distance to coast (r: water, g: land)
+uniform sampler2D uOccupy;     // RGBA8: occupier color per province; a = 1 when occupied
 
 uniform vec2 uMapSize;         // map size in pixels
 uniform vec2 uViewport;        // drawing buffer size in device pixels
@@ -217,6 +218,13 @@ void main() {
       base = colorOf(c);
       water = ci.b != 0u;
     }
+  }
+
+  // Occupied land: diagonal stripes of the occupier's color, fixed in screen space.
+  vec4 occ = texelFetch(uOccupy, lut(c), 0);
+  if (occ.a > 0.5 && !water) {
+    float stripe = step(0.5, fract((gl_FragCoord.x - gl_FragCoord.y) / (9.0 * uDpr)));
+    base = mix(base, occ.rgb, stripe * 0.9);
   }
 
   vec3 col;
