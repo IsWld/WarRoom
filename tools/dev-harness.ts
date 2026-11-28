@@ -339,6 +339,26 @@ async function shots(outDir: string): Promise<void> {
       await shot(name);
     }
 
+    // Save, run on, load: the date must come back.
+    await page.keyboard.press('F10');
+    await page.waitForTimeout(200);
+    await page.click('.menu-box .cp-btn');
+    await page.waitForTimeout(800);
+    await shot('17-menu-saved');
+    const savedDate = await page.textContent('.date');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(2000);
+    await page.keyboard.press('Space');
+    const laterDate = await page.textContent('.date');
+    await page.keyboard.press('F10');
+    await page.waitForTimeout(500);
+    await page.click('.menu-save .cp-btn');
+    await page.waitForTimeout(1500);
+    console.log(
+      `save/load: saved at ${savedDate}, ran to ${laterDate}, loaded ${await page.textContent('.date')}`,
+    );
+
     // Ownership repaint timing.
     const timing = await page.evaluate<string>(`(() => {
       const w = window.__warroom; const times = [];

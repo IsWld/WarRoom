@@ -9,11 +9,13 @@ import { parseConsoleLine, type ConsoleResult } from '../../../engine/src/consol
 import type { LoadedContent } from '../../../engine/src/content/types.ts';
 import type { MapModel } from '../../../engine/src/map/model.ts';
 import type { RejectedCommand } from '../../../engine/src/sim.ts';
+import { hashJson, parseSave, type SaveMeta } from '../../../engine/src/save.ts';
 import { createGameFromContent } from '../../../engine/src/scenario.ts';
 import { toSnapshot } from '../../../engine/src/snapshot.ts';
 import type { CountryView } from '../../../engine/src/view.ts';
 import { buildWorld } from '../../../engine/src/world.ts';
 import type { AppHandle } from '../app.ts';
+import { writeSave } from '../sim/saves.ts';
 import { SimClient } from '../sim/sim-client.ts';
 import { formatLongDate } from './describe.ts';
 
@@ -44,6 +46,12 @@ export interface GameController {
   /** Runs a debug console line; returns the message to show. */
   console(line: string): Promise<string>;
   onChange(listener: () => void): void;
+  /** Saves the game in the browser (IndexedDB); returns the save's display name. */
+  save(name?: string): Promise<string>;
+  /** Current game as save-file text (for export). */
+  saveText(): Promise<string>;
+  /** Replaces the running game with a saved one. Returns warnings (e.g. changed mods). */
+  load(text: string): Promise<string[]>;
   /** Called with the player's country view (daily and after commands), or null. */
   onView(listener: (view: CountryView | null) => void): void;
   /** Province where the player's new divisions deploy: their highest-value province, or -1. */
@@ -58,6 +66,21 @@ export interface GameController {
   screenPointOf(id: number): [number, number];
 }
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 export async function startGame(options: GameOptions): Promise<GameController> {
   const { content, model, app } = options;
   const world = buildWorld(content, model);
@@ -69,6 +92,17 @@ export async function startGame(options: GameOptions): Promise<GameController> {
   });
   const tags = state.countryTags;
   const startDay = state.startDay;
+  const contentHash = hashJson(content.collections);
+  const countryNames = new Map(
+    ((content.collections.countries ?? []) as { id: string; name: string }[]).map((c) => [
+      c.id,
+      c.name,
+    ]),
+  );
+  const mods = content.mods.map((m) => `${m.id}@${m.version}`);
+  let currentSeed = options.seed;
+  let setupId = options.setupId;
+  let tick = 0;
   const listeners: (() => void)[] = [];
   const viewListeners: ((view: CountryView | null) => void)[] = [];
   let lastView: CountryView | null = null;
@@ -82,6 +116,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
 
   const sim = new SimClient({
     onUpdate(update) {
+      tick = update.tick;
       showDate(update.tick);
       if (update.owner) {
         owner = update.owner;
@@ -188,6 +223,41 @@ export async function startGame(options: GameOptions): Promise<GameController> {
     onChange(listener) {
       listeners.push(listener);
     },
+    async save(name) {
+      const meta = makeMeta(name);
+      const text = await sim.save(meta);
+      await writeSave(`save-${Date.now()}`, meta, text);
+      return meta.name;
+    },
+    saveText: () => sim.save(makeMeta()),
+    async load(text) {
+      const loaded = parseSave(text, contentHash);
+      paused = true;
+      sim.setSpeed(0);
+      currentSeed = loaded.save.seed;
+      setupId = loaded.save.meta.setupId;
+      const ready = await sim.start(
+        loaded.save.snapshot,
+        currentSeed,
+        options.speeds,
+        world,
+        loaded.save.log,
+      );
+      tick = ready.tick;
+      owner = ready.owner;
+      showDate(ready.tick);
+      app.applyOwners(ready.owner, tags);
+      app.setUnits(ready.units);
+      // The save's human flags come with the snapshot; follow its player.
+      const player = loaded.save.meta.playerTag;
+      playerTag = player;
+      lastView = null;
+      app.setPlayer(player ? tags.indexOf(player) : 0, tags);
+      if (!player) for (const l of viewListeners) l(null);
+      sim.watch(player);
+      changed();
+      return loaded.warnings;
+    },
     onView(listener) {
       viewListeners.push(listener);
       if (lastView) listener(lastView);
@@ -225,6 +295,20 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       return out.sort((a, b) => a - b);
     },
   };
+  function makeMeta(name?: string): SaveMeta {
+    const d = tickToDate(tick, startDay);
+    const date = `${d.day} ${MONTHS[d.month - 1]} ${d.year}`;
+    const who = playerTag ? (countryNames.get(playerTag) ?? playerTag) : 'Observer';
+    return {
+      name: name?.trim() || `${who}, ${date}`,
+      setupId,
+      playerTag,
+      mods,
+      contentHash,
+      savedAt: new Date().toISOString(),
+    };
+  }
+
   if (options.playerTag) await controller.setPlayer(options.playerTag);
   return controller;
 }

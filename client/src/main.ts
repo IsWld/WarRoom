@@ -10,6 +10,7 @@ import { startGame } from './game/controller.ts';
 import { checkWebGl } from './map/renderer.ts';
 import { createGameControls } from './ui/game-controls.ts';
 import { createCountryPanel } from './ui/country-panel.ts';
+import { createGameMenu } from './ui/game-menu.ts';
 import { showPregame } from './ui/pregame.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
@@ -117,6 +118,7 @@ async function boot(): Promise<void> {
       pause: () => controller.setPaused(true),
     });
     controller.onView((view) => panel.update(view));
+    createGameMenu(controller, handle.slots.player, root);
     window.__warroomGame = controller;
     window.__warroomStatus = 'ready';
   } catch (error) {
