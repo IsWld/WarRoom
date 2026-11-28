@@ -4,7 +4,10 @@
  */
 import { startApp, type AppHandle } from './app.ts';
 import { buildModel, decodeImage, findMapImage, loadContent, makeWorld } from './boot/load.ts';
+import type { CountryDef, Defines } from '../../engine/src/content/schemas.ts';
+import { startGame } from './game/controller.ts';
 import { checkWebGl } from './map/renderer.ts';
+import { createGameControls } from './ui/game-controls.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
 
@@ -12,6 +15,8 @@ declare global {
   interface Window {
     /** Debug/test hooks; see AppHandle. */
     __warroom?: AppHandle;
+    /** The running game; see GameController. */
+    __warroomGame?: import('./game/controller.ts').GameController;
     /** Set when startup finished: 'ready' or 'error'. */
     __warroomStatus?: 'ready' | 'error';
   }
@@ -68,6 +73,25 @@ async function boot(): Promise<void> {
       map,
       ...(step.usingSample ? { notice: 'Sample map' } : {}),
     });
+    loading.set(0.9, 'Starting the simulation…');
+    await nextFrame();
+    const game = (step.content.defines as Defines).game;
+    const controller = await startGame({
+      content: step.content,
+      model,
+      setupId: world.setup?.id ?? '1936',
+      seed: game?.default_seed ?? 1936,
+      speeds: game?.speeds ?? [2, 6, 24, 72, 240],
+      app: handle,
+      onError: (message) => console.error('Simulation error:', message),
+    });
+    createGameControls(
+      controller,
+      handle.slots,
+      (step.content.collections.countries ?? []) as CountryDef[],
+      root,
+    );
+    window.__warroomGame = controller;
     loading.set(1, 'Ready');
     await handle.frame();
     loading.remove();

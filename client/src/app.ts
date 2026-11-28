@@ -8,7 +8,7 @@ import { KIND_LAND } from '../../engine/src/map/model.ts';
 import { describeProvince, describeState, formatLongDate } from './game/describe.ts';
 import { applyEngineOwners, setStateOwner, type MapWorld } from './game/world.ts';
 import { screenToMap, type Camera, type Viewport } from './map/camera.ts';
-import { createCameraControls } from './map/camera-controls.ts';
+import { createCameraControls, isTyping } from './map/camera-controls.ts';
 import { coastField } from './map/coast.ts';
 import { createLabelLayer, type VpMarker } from './map/label-layer.ts';
 import { countryLabels, makeLabelGrid, stateLabels } from './map/labels.ts';
@@ -45,6 +45,9 @@ export interface AppHandle {
   stats(): { renderMs: number; uploadMs: number; repaintMs: number; labelMs: number };
   /** Resolves after the next rendered frame. */
   frame(): Promise<void>;
+  setDate(text: string): void;
+  /** Top-bar slots for the game controls. */
+  readonly slots: { time: HTMLElement; player: HTMLElement };
 }
 
 function smoothstep(a: number, b: number, x: number): number {
@@ -266,7 +269,7 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
   };
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') selectState(-1);
     const m = MAP_MODES.find((mm) => mm.hotkey === e.key);
     if (m) setMode(m.id);
@@ -325,6 +328,8 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
       return ownershipChanged(t0);
     },
     stats: () => ({ ...renderer.stats, repaintMs, labelMs }),
+    setDate: (text) => topbar.setDate(text),
+    slots: { time: topbar.timeSlot, player: topbar.playerSlot },
     frame: () =>
       new Promise((resolve) => {
         frameWaiters.push(resolve);

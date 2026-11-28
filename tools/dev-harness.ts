@@ -44,8 +44,11 @@ interface PwPage {
   screenshot(opts: { path: string }): Promise<unknown>;
   on(event: string, cb: (msg: { type(): string; text(): string }) => void): void;
   mouse: { move(x: number, y: number): Promise<void>; click(x: number, y: number): Promise<void> };
-  keyboard: { press(key: string): Promise<void> };
+  keyboard: { press(key: string): Promise<void>; type(text: string): Promise<void> };
   waitForTimeout(ms: number): Promise<void>;
+  selectOption(selector: string, value: string): Promise<unknown>;
+  click(selector: string): Promise<void>;
+  textContent(selector: string): Promise<string | null>;
 }
 interface PwBrowser {
   newPage(opts: Record<string, unknown>): Promise<PwPage>;
@@ -110,10 +113,10 @@ function expandGlobs(source: string, importerDir: string): string {
   });
 }
 
-export async function bundle(): Promise<string> {
+export async function bundle(entry = join(CLIENT_SRC, 'main.ts')): Promise<string> {
   const esbuild = require(ESBUILD_PATH) as Esbuild;
   const result = await esbuild.build({
-    entryPoints: [join(CLIENT_SRC, 'main.ts')],
+    entryPoints: [entry],
     bundle: true,
     format: 'esm',
     target: 'es2022',
@@ -145,6 +148,8 @@ const TYPES: Record<string, string> = {
 
 export async function serve(port: number): Promise<Server> {
   const js = await bundle();
+  // `new URL('./engine.worker.ts', import.meta.url)` in sim-client resolves next to bundle.js.
+  const workerJs = await bundle(join(CLIENT_SRC, 'sim', 'engine.worker.ts'));
   const html = readFileSync(join(ROOT, 'client', 'index.html'), 'utf8')
     .replace('./src/style.css', '/client/src/style.css')
     .replace(
@@ -159,6 +164,7 @@ export async function serve(port: number): Promise<Server> {
     };
     if (url === '/' || url === '/index.html') return send(200, TYPES['.html']!, html);
     if (url === '/bundle.js') return send(200, TYPES['.js']!, js);
+    if (url === '/engine.worker.ts') return send(200, TYPES['.js']!, workerJs);
     const file = resolve(ROOT, `.${url}`);
     const allowed = [join(ROOT, 'content'), join(ROOT, 'client')];
     if (!allowed.some((dir) => file.startsWith(dir + sep)))
@@ -252,6 +258,20 @@ async function shots(outDir: string): Promise<void> {
     await shot('08-supply');
     await page.keyboard.press('1');
     await map(`w.setCamera({ x: ${mw / 2}, y: ${mh / 2}, zoom: 0.01 })`);
+
+    // The simulation: pick a country, run time, use the console.
+    await page.selectOption('.player-select', 'GER');
+    await page.click('.speed-pip:nth-child(5)');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('Space');
+    console.log(`date after 3 s at speed 5: ${await page.textContent('.date')}`);
+    await page.keyboard.press('`');
+    await page.keyboard.type('annex POL');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    await shot('09-game-console');
+    await page.keyboard.press('Escape');
 
     // Ownership repaint timing.
     const timing = await page.evaluate<string>(`(() => {

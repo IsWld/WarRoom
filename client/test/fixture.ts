@@ -19,10 +19,38 @@ export interface Cell {
 }
 
 export const TERRAIN: TerrainDef[] = [
-  { id: 'plains', name: 'Plains', color: [170, 180, 120], movement_cost: 1, water: false },
-  { id: 'forest', name: 'Forest', color: [70, 120, 70], movement_cost: 1.5, water: false },
-  { id: 'ocean', name: 'Ocean', color: [40, 60, 90], movement_cost: 1, water: true },
-  { id: 'lake', name: 'Lake', color: [50, 80, 110], movement_cost: 1, water: true },
+  {
+    id: 'plains',
+    name: 'Plains',
+    color: [170, 180, 120],
+    movement_cost: 1,
+    attack_modifier: 0,
+    water: false,
+  },
+  {
+    id: 'forest',
+    name: 'Forest',
+    color: [70, 120, 70],
+    movement_cost: 1.5,
+    attack_modifier: 0,
+    water: false,
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    color: [40, 60, 90],
+    movement_cost: 1,
+    attack_modifier: 0,
+    water: true,
+  },
+  {
+    id: 'lake',
+    name: 'Lake',
+    color: [50, 80, 110],
+    movement_cost: 1,
+    attack_modifier: 0,
+    water: true,
+  },
 ];
 
 export const COUNTRIES: CountryDef[] = [
@@ -65,6 +93,8 @@ export function makeWorld(
     id,
     name: id[0]!.toUpperCase() + id.slice(1),
     provinces: letters.flatMap((ch, i) => (legend[ch]!.state === id ? [i + 1] : [])),
+    building_slots: 0,
+    resources: {},
   }));
   const { model, problems } = buildMapModel({
     width: w,
@@ -79,8 +109,10 @@ export function makeWorld(
     id: '1936',
     name: 'Test',
     start_date: '1936-01-01',
+    divisions: [],
+    countries: {},
     states: Object.fromEntries(
-      stateIds.map((id) => [id, { owner: owners[id]!, cores: [owners[id]!] }]),
+      stateIds.map((id) => [id, { owner: owners[id]!, cores: [owners[id]!], buildings: {} }]),
     ),
   };
   const world = buildMapWorld({ model, countries: COUNTRIES, states, terrain: TERRAIN, setup });

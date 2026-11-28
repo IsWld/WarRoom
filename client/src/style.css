@@ -501,3 +501,126 @@ button {
     z-index: 100;
   }
 }
+
+/* --- Game controls (top bar) --- */
+.time-slot,
+.player-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pause-button {
+  height: 28px;
+  min-width: 88px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pause-button.paused {
+  color: #1a1408;
+  background: linear-gradient(#d8b45e, #b48f3c);
+  border-color: #e3c477;
+}
+
+.speed-pips {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 20px;
+}
+
+.speed-pip {
+  width: 8px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  background: #0d0f11;
+  cursor: pointer;
+}
+
+.speed-pip:nth-child(1) {
+  height: 8px;
+}
+.speed-pip:nth-child(2) {
+  height: 11px;
+}
+.speed-pip:nth-child(3) {
+  height: 14px;
+}
+.speed-pip:nth-child(4) {
+  height: 17px;
+}
+.speed-pip:nth-child(5) {
+  height: 20px;
+}
+
+.speed-pip.on {
+  background: var(--accent);
+  border-color: #e3c477;
+}
+
+.player-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.player-select {
+  height: 28px;
+  max-width: 220px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #0d0f11;
+  color: var(--text);
+  font: inherit;
+}
+
+/* --- Debug console (` key) --- */
+.console {
+  position: absolute;
+  left: 12px;
+  bottom: 36px;
+  z-index: 30;
+  width: min(640px, calc(100% - 24px));
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.console.hidden {
+  display: none;
+}
+
+.console-output {
+  max-height: 220px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow-y: auto;
+  color: var(--text);
+  font: 12px/1.45 var(--mono);
+  white-space: pre-wrap;
+}
+
+.console-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: #0d0f11;
+  color: var(--text);
+  font: 12px var(--mono);
+  outline: none;
+}

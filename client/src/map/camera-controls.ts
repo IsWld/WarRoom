@@ -114,10 +114,6 @@ export function createCameraControls(
     zoomAnchor = [p.x, p.y];
     callbacks.requestFrame();
   };
-  const isTyping = () => {
-    const a = document.activeElement;
-    return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement;
-  };
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -230,4 +226,14 @@ export function createCameraControls(
       window.removeEventListener('blur', onBlur);
     },
   };
+}
+
+/** True while the keyboard focus is in a text field, so map hotkeys stay out of the way. */
+export function isTyping(): boolean {
+  const a = document.activeElement;
+  return (
+    a instanceof HTMLInputElement ||
+    a instanceof HTMLTextAreaElement ||
+    a instanceof HTMLSelectElement
+  );
 }

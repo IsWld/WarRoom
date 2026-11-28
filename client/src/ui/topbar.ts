@@ -6,6 +6,11 @@ export interface TopBar {
   readonly element: HTMLElement;
   setMode(id: string): void;
   setEdgeScroll(on: boolean): void;
+  setDate(text: string): void;
+  /** Slot after the date for the time controls. */
+  readonly timeSlot: HTMLElement;
+  /** Slot before the toggles for the country picker. */
+  readonly playerSlot: HTMLElement;
 }
 
 export interface TopBarOptions {
@@ -51,20 +56,30 @@ export function createTopBar(parent: HTMLElement, options: TopBarOptions): TopBa
   });
   paintEdge();
 
+  const date = el('div', { className: 'date', textContent: options.date });
+  const timeSlot = el('div', { className: 'time-slot' });
+  const playerSlot = el('div', { className: 'player-slot' });
   const element = el('header', { className: 'topbar' }, [
     el('div', { className: 'brand', textContent: 'WarRoom' }),
     el('div', { className: 'date-block' }, [
-      el('div', { className: 'date', textContent: options.date }),
+      date,
       el('div', { className: 'scenario', textContent: options.scenario }),
     ]),
+    timeSlot,
     modeGroup,
     el('div', { className: 'spacer' }),
+    playerSlot,
     options.notice ? el('div', { className: 'notice', textContent: options.notice }) : null,
     edge,
   ]);
   parent.append(element);
   return {
     element,
+    timeSlot,
+    playerSlot,
+    setDate(text) {
+      date.textContent = text;
+    },
     setMode(id) {
       for (const [mode, b] of buttons) b.classList.toggle('active', mode === id);
     },
