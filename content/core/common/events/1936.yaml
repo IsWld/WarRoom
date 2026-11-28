@@ -12,10 +12,10 @@ events:
       back us. Elections are eight weeks away.
     options:
       - name: Protest to the League, but do nothing alone.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_stability: -0.03 }, { add_war_support: -0.02 }]
       - name: Mobilise and demand a German withdrawal.
-        ai_weight: 10
+        ai_weight: 2
         effects:
           - add_war_support: 0.05
           - add_tension: 0.02
@@ -27,10 +27,10 @@ events:
       generals beg the Führer to pull back before the French army crosses the border.
     options:
       - name: They are bluffing. Hold the line.
-        ai_weight: 85
+        ai_weight: 97
         effects: [{ add_war_support: 0.05 }, { add_political_power: 50 }]
       - name: Pull the battalions back across the Rhine.
-        ai_weight: 15
+        ai_weight: 3
         effects:
           - add_stability: -0.1
           - add_war_support: -0.1
@@ -50,14 +50,14 @@ events:
       not: { has_flag: path_SPR_quick_coup }
     options:
       - name: The Army of Africa crosses the strait.
-        ai_weight: 95
+        ai_weight: 99
         effects:
           - add_spirit: spr_civil_war
           - add_war_support: 0.1
           - set_global_flag: spanish_civil_war
           - add_tension: 0.05
       - name: Seek a negotiated partition.
-        ai_weight: 5
+        ai_weight: 1
         effects:
           - add_spirit: spr_civil_war
           - set_global_flag: spanish_civil_war
@@ -69,40 +69,40 @@ events:
     description: German bombers, fighters and tanks arrive in Seville under the name of the Condor Legion.
     options:
       - name: Put them where the fighting is hardest.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_spirit: spr_foreign_volunteers }]
       - name: Keep the Germans on a short leash.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ add_stability: 0.03 }]
   - id: italian_volunteers_spain
     title: Italian Volunteers
     description: Tens of thousands of Italian soldiers land at Cádiz as the Corpo Truppe Volontarie.
     options:
       - name: Send them against Madrid.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_spirit: spr_foreign_volunteers }, { add_war_support: 0.02 }]
       - name: Use them only as a reserve.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ add_stability: 0.02 }]
   - id: soviet_aid_spain
     title: Soviet Aid to the Republic
     description: Soviet tanks, aircraft and advisers reach the Republic through Cartagena. The war will be longer.
     options:
       - name: The front hardens around Madrid.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_stability: -0.03 }, { add_war_support: 0.02 }]
       - name: Intercept the shipments at sea.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ add_equipment: { infantry_equipment: 500 } }, { add_tension: 0.01 }]
   - id: foreign_aid_republic
     title: Foreign Arms for the Republic
     description: The democracies have broken with non-intervention and arms flow across the Pyrenees.
     options:
       - name: The war drags on.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_stability: -0.05 }]
       - name: Appeal for a ceasefire.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ add_political_power: 25 }, { add_tension: -0.01 }]
 
   # ---------------------------------------------------------------- other 1936
@@ -112,10 +112,10 @@ events:
     trigger: { tag: GER, date_after: '1936-08-01', has_flag: path_GER_historical }
     options:
       - name: A showcase for the new Germany.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_political_power: 50 }, { add_stability: 0.03 }]
       - name: Keep the propaganda modest.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ add_tension: -0.01 }]
   - id: trial_of_the_sixteen
     title: The Trial of the Sixteen
@@ -123,10 +123,10 @@ events:
     trigger: { tag: SOV, date_after: '1936-08-19', has_flag: path_SOV_historical }
     options:
       - name: The verdict is death.
-        ai_weight: 95
+        ai_weight: 99
         effects: [{ add_political_power: 50 }, { add_stability: -0.02 }]
       - name: Commute the sentences.
-        ai_weight: 5
+        ai_weight: 1
         effects: [{ add_stability: 0.03 }]
   - id: abdication_crisis
     title: The Abdication Crisis
@@ -139,10 +139,10 @@ events:
       not: { has_flag: eng_king_edward_stays }
     options:
       - name: The King abdicates. Long live King George VI.
-        ai_weight: 95
+        ai_weight: 99
         effects: [{ add_stability: 0.05 }]
       - name: The King marries and stays on the throne.
-        ai_weight: 5
+        ai_weight: 1
         effects:
           - set_flag: eng_king_edward_stays
           - add_stability: -0.1

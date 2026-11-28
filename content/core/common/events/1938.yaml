@@ -12,10 +12,10 @@ events:
       Neither Rome nor Paris will help.
     options:
       - name: Schuschnigg resigns. "We yield to force."
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ fire_event_for: { event: anschluss_completed, country: GER } }]
       - name: Hold the plebiscite and order the army to resist.
-        ai_weight: 10
+        ai_weight: 2
         effects:
           - add_war_support: 0.2
           - fire_event_for: { event: anschluss_resisted, country: GER }
@@ -56,14 +56,14 @@ events:
       Czechoslovakia is not invited.
     options:
       - name: Peace for our time.
-        ai_weight: 90
+        ai_weight: 98
         effects:
           - set_global_flag: munich_agreement
           - add_stability: 0.05
           - fire_event_for: { event: munich_france, country: FRA }
           - fire_event_for: { event: munich_dictate, country: CZE }
       - name: Stand by Czechoslovakia.
-        ai_weight: 10
+        ai_weight: 2
         effects:
           - give_guarantee: CZE
           - add_war_support: 0.1
@@ -74,10 +74,10 @@ events:
     description: Britain will not fight for Czechoslovakia. France has a treaty with Prague, but no army ready to attack.
     options:
       - name: Sign alongside Chamberlain.
-        ai_weight: 90
+        ai_weight: 98
         effects: [{ add_stability: 0.03 }, { add_war_support: -0.05 }]
       - name: Honour the alliance, alone if need be.
-        ai_weight: 10
+        ai_weight: 2
         effects: [{ give_guarantee: CZE }, { add_war_support: 0.1 }]
   - id: munich_dictate
     title: The Munich Dictate
@@ -86,13 +86,13 @@ events:
       within ten days. Our fortifications are in the territory we are asked to give up.
     options:
       - name: Accept. We have been abandoned.
-        ai_weight: 85
+        ai_weight: 97
         effects:
           - transfer_state: { state: moravia_silesia, to: GER }
           - add_stability: -0.1
           - add_war_support: -0.1
       - name: Mobilise and fight.
-        ai_weight: 15
+        ai_weight: 3
         effects:
           - add_war_support: 0.2
           - fire_event_for: { event: czech_defiance, country: GER }
