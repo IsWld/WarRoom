@@ -11,6 +11,7 @@ import { checkWebGl } from './map/renderer.ts';
 import { createGameControls } from './ui/game-controls.ts';
 import { createCountryPanel } from './ui/country-panel.ts';
 import { createGameMenu } from './ui/game-menu.ts';
+import { createNotifier, showGameOver } from './ui/notifications.ts';
 import { showPregame } from './ui/pregame.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
@@ -117,8 +118,37 @@ async function boot(): Promise<void> {
       execute: (commands) => controller.execute(commands),
       pause: () => controller.setPaused(true),
     });
-    controller.onView((view) => panel.update(view));
+    const contentName = (collection: string) => {
+      const m = new Map(
+        ((step.content.collections[collection] ?? []) as { id: string; name?: string }[]).map(
+          (r) => [r.id, r.name ?? r.id],
+        ),
+      );
+      return (id: string) => m.get(id) ?? id;
+    };
+    const countryName = contentName('countries');
+    const notifier = createNotifier(root, handle.slots.player, {
+      country: countryName,
+      focus: contentName('focuses'),
+      tech: contentName('technologies'),
+    });
+    let wasAlive = true;
+    let watchedTag = '';
+    controller.onView((view) => {
+      panel.update(view);
+      notifier.update(view);
+      if (!view) return;
+      if (view.tag !== watchedTag) {
+        watchedTag = view.tag;
+        wasAlive = true;
+      }
+      const alive = controller.liveCountries().includes(view.tag);
+      if (wasAlive && !alive)
+        showGameOver(root, `${countryName(view.tag)} has been annexed. Its war is over.`);
+      wasAlive = alive;
+    });
     createGameMenu(controller, handle.slots.player, root);
+    notifier.toast('Press H for controls. Unpause with Space.');
     window.__warroomGame = controller;
     window.__warroomStatus = 'ready';
   } catch (error) {

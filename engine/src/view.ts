@@ -65,6 +65,8 @@ export interface CountryView {
     justifying: { target: string; kind: string; daysLeft: number }[];
     guarantees: string[];
     invites: string[];
+    /** Every country that has capitulated so far, in order (world-wide). */
+    capitulations: string[];
   };
 }
 
@@ -188,6 +190,7 @@ export function countryView(state: GameState, world: World, c: number): CountryV
         .map((g) => ({ target: tags[g.target]!, kind: g.kind, daysLeft: g.daysLeft })),
       guarantees: dip.guarantees.filter(([g]) => g === c).map(([, t]) => tags[t]!),
       invites: dip.invites.filter((i) => i.target === c).map((i) => tags[i.leader]!),
+      capitulations: dip.capitulations.map((x) => tags[x]!),
     },
   };
 }
