@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test \"engine/test/**/*.test.ts\" \"tools/test/**/*.test.ts\"",
+    "test": "node --test \"engine/test/**/*.test.ts\" \"tools/test/**/*.test.ts\" \"client/test/**/*.test.ts\"",
     "validate:content": "node tools/validate-content.ts content/core",
     "check": "npm run typecheck && npm run lint && npm test && npm run validate:content"
   },

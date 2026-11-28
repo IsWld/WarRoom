@@ -1,0 +1,285 @@
+/**
+ * Development harness for the client when Vite is not available (for example in sandboxes
+ * without registry access). It bundles client/src with esbuild, emulating Vite's
+ * `import.meta.glob` for content files, serves the result with a tiny HTTP server and can take
+ * Playwright screenshots of the map.
+ *
+ *   node tools/dev-harness.ts serve [port]          # build and serve at http://localhost:port
+ *   node tools/dev-harness.ts shots [out-folder]    # build, serve on a free port, screenshot
+ *
+ * Paths to esbuild, Playwright and Chrome can be overridden with the ESBUILD_PATH,
+ * PLAYWRIGHT_PATH and CHROME_PATH environment variables. Neither tool is a project
+ * dependency; production builds use Vite (`npm run build`).
+ */
+import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { createRequire } from 'node:module';
+import type { AddressInfo } from 'node:net';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CLIENT_SRC = join(ROOT, 'client', 'src');
+const require = createRequire(import.meta.url);
+
+const ESBUILD_PATH = process.env.ESBUILD_PATH ?? '/opt/npm-tools/node_modules/esbuild';
+const PLAYWRIGHT_PATH =
+  process.env.PLAYWRIGHT_PATH ?? '/home/claude/.npm-global/lib/node_modules/playwright';
+const CHROME_PATH = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
+
+// Minimal shapes of the external APIs used here (they are not project dependencies).
+interface EsbuildPluginBuild {
+  onLoad(
+    options: { filter: RegExp },
+    callback: (args: { path: string }) => { contents: string; loader: string } | undefined,
+  ): void;
+}
+interface Esbuild {
+  build(options: Record<string, unknown>): Promise<{ outputFiles: { text: string }[] }>;
+}
+interface PwPage {
+  goto(url: string): Promise<unknown>;
+  waitForFunction(fn: string, arg?: unknown, opts?: { timeout: number }): Promise<unknown>;
+  evaluate<T>(fn: string): Promise<T>;
+  screenshot(opts: { path: string }): Promise<unknown>;
+  on(event: string, cb: (msg: { type(): string; text(): string }) => void): void;
+  mouse: { move(x: number, y: number): Promise<void>; click(x: number, y: number): Promise<void> };
+  keyboard: { press(key: string): Promise<void> };
+  waitForTimeout(ms: number): Promise<void>;
+}
+interface PwBrowser {
+  newPage(opts: Record<string, unknown>): Promise<PwPage>;
+  close(): Promise<void>;
+}
+interface Playwright {
+  chromium: { launch(opts: Record<string, unknown>): Promise<PwBrowser> };
+}
+
+/** Converts a Vite glob like '../../content/core/**\/*.{json,yaml}' to a RegExp on paths. */
+function globToRegExp(glob: string): RegExp {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const ch = glob[i]!;
+    if (ch === '*' && glob[i + 1] === '*') {
+      re += '(?:.*/)?';
+      i += glob[i + 2] === '/' ? 2 : 1;
+    } else if (ch === '*') re += '[^/]*';
+    else if (ch === '{') {
+      const end = glob.indexOf('}', i);
+      re += `(?:${glob
+        .slice(i + 1, end)
+        .split(',')
+        .map(escape)
+        .join('|')})`;
+      i = end;
+    } else re += escape(ch);
+  }
+  return new RegExp(`^${re}$`);
+}
+
+function escape(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((entry) => join(dir, entry))
+    .filter((path) => statSync(path).isFile());
+}
+
+/** Replaces each import.meta.glob(...) call in a client module with a literal object. */
+function expandGlobs(source: string, importerDir: string): string {
+  const call = /import\.meta\.glob\(\s*'([^']+)'\s*,\s*\{([^}]*)\}\s*\)/g;
+  return source.replace(call, (_, pattern: string, opts: string) => {
+    const asUrl = /query:\s*'\?url'/.test(opts);
+    const regex = globToRegExp(pattern);
+    // Search from the glob's static prefix.
+    const prefix = pattern.slice(0, pattern.search(/[*{]/));
+    const base = resolve(importerDir, prefix.slice(0, prefix.lastIndexOf('/') + 1));
+    const entries: string[] = [];
+    for (const file of walk(base).sort()) {
+      let key = relative(importerDir, file).split(sep).join('/');
+      if (!key.startsWith('.')) key = `./${key}`;
+      if (!regex.test(key)) continue;
+      const value = asUrl
+        ? `/${relative(ROOT, file).split(sep).join('/')}`
+        : readFileSync(file, 'utf8');
+      entries.push(`${JSON.stringify(key)}: ${JSON.stringify(value)}`);
+    }
+    return `({${entries.join(',\n')}})`;
+  });
+}
+
+export async function bundle(): Promise<string> {
+  const esbuild = require(ESBUILD_PATH) as Esbuild;
+  const result = await esbuild.build({
+    entryPoints: [join(CLIENT_SRC, 'main.ts')],
+    bundle: true,
+    format: 'esm',
+    target: 'es2022',
+    write: false,
+    sourcemap: 'inline',
+    logLevel: 'warning',
+    plugins: [
+      {
+        name: 'vite-glob',
+        setup(build: EsbuildPluginBuild) {
+          build.onLoad({ filter: /client[\\/]src[\\/].*\.ts$/ }, (args) => {
+            const text = readFileSync(args.path, 'utf8');
+            if (!text.includes('import.meta.glob')) return undefined;
+            return { contents: expandGlobs(text, dirname(args.path)), loader: 'ts' };
+          });
+        },
+      },
+    ],
+  });
+  return result.outputFiles[0]!.text;
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+};
+
+export async function serve(port: number): Promise<Server> {
+  const js = await bundle();
+  const html = readFileSync(join(ROOT, 'client', 'index.html'), 'utf8')
+    .replace('./src/style.css', '/client/src/style.css')
+    .replace(
+      /<script type="module" src="[^"]+"><\/script>/,
+      '<script type="module" src="/bundle.js"></script>',
+    );
+  const server = createServer((req, res) => {
+    const url = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+    const send = (status: number, type: string, body: string | Buffer) => {
+      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+      res.end(body);
+    };
+    if (url === '/' || url === '/index.html') return send(200, TYPES['.html']!, html);
+    if (url === '/bundle.js') return send(200, TYPES['.js']!, js);
+    const file = resolve(ROOT, `.${url}`);
+    const allowed = [join(ROOT, 'content'), join(ROOT, 'client')];
+    if (!allowed.some((dir) => file.startsWith(dir + sep)))
+      return send(404, 'text/plain', 'Not found');
+    try {
+      send(200, TYPES[extname(file)] ?? 'application/octet-stream', readFileSync(file));
+    } catch {
+      send(404, 'text/plain', 'Not found');
+    }
+  });
+  await new Promise<void>((done) => server.listen(port, '127.0.0.1', done));
+  return server;
+}
+
+async function shots(outDir: string): Promise<void> {
+  mkdirSync(outDir, { recursive: true });
+  const server = await serve(0);
+  const port = (server.address() as AddressInfo).port;
+  const playwright = require(PLAYWRIGHT_PATH) as Playwright;
+  const browser = await playwright.chromium.launch({
+    executablePath: CHROME_PATH,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' || msg.type() === 'warning')
+        console.log(`[browser ${msg.type()}] ${msg.text()}`);
+    });
+    await page.goto(`http://127.0.0.1:${port}/`);
+    await page.waitForFunction('window.__warroomStatus !== undefined', undefined, {
+      timeout: 120000,
+    });
+    const status = await page.evaluate<string>('window.__warroomStatus');
+    const shot = async (name: string) => {
+      await page.evaluate('window.__warroom && window.__warroom.frame()');
+      await page.waitForTimeout(150);
+      const path = join(outDir, `${name}.png`);
+      await page.screenshot({ path });
+      console.log(`wrote ${path}`);
+    };
+    if (status !== 'ready') {
+      await shot('error');
+      return;
+    }
+    const map = (js: string) =>
+      page.evaluate(`(async () => { const w = window.__warroom; ${js} })()`);
+    // Map point -> page coordinates (the map area starts below the 48 px top bar).
+    const toPage = async (x: number, y: number) =>
+      page.evaluate<[number, number]>(
+        `(() => { const c = window.__warroom.getCamera(); const a = document.querySelector('.map-area').getBoundingClientRect();
+          return [(${x} - c.x) * c.zoom + a.width / 2 + a.left, (${y} - c.y) * c.zoom + a.height / 2 + a.top]; })()`,
+      );
+    const size = await page.evaluate<[number, number]>(
+      `(() => { const c = window.__warroom.getCamera(); return [c.x * 2, c.y * 2]; })()`,
+    );
+    const [mw, mh] = size;
+
+    await shot('01-political-far');
+
+    await map(
+      `w.setCamera({ x: ${mw * 0.62}, y: ${mh * 0.42}, zoom: 2.6 * ${Math.max(1, mw / 768)} })`,
+    );
+    await shot('02-political-mid');
+
+    await map(
+      `w.setCamera({ x: ${mw * 0.66}, y: ${mh * 0.5}, zoom: 7 * ${Math.max(1, mw / 768)} })`,
+    );
+    await shot('03-political-near');
+
+    await map(
+      `w.setCamera({ x: ${mw * 0.62}, y: ${mh * 0.45}, zoom: 3.4 * ${Math.max(1, mw / 768)} })`,
+    );
+    const [hx, hy] = await toPage(mw * 0.6, mh * 0.42);
+    await page.mouse.move(hx, hy);
+    await shot('04-hover');
+
+    await page.mouse.click(hx, hy);
+    await page.mouse.move(hx + 140, hy + 90);
+    await shot('05-selected');
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('2');
+    await map(
+      `w.setCamera({ x: ${mw * 0.62}, y: ${mh * 0.45}, zoom: 3 * ${Math.max(1, mw / 768)} })`,
+    );
+    await shot('06-terrain');
+    await page.keyboard.press('3');
+    await shot('07-states');
+    await page.keyboard.press('4');
+    await shot('08-supply');
+    await page.keyboard.press('1');
+    await map(`w.setCamera({ x: ${mw / 2}, y: ${mh / 2}, zoom: 0.01 })`);
+
+    // Ownership repaint timing.
+    const timing = await page.evaluate<string>(`(() => {
+      const w = window.__warroom; const times = [];
+      for (let i = 0; i < 20; i++) times.push(w.transferState(i % 5, i % 2 ? 'GER' : 'FRA'));
+      times.sort((a, b) => a - b);
+      return JSON.stringify({ medianRepaintMs: times[10], maxRepaintMs: times[19], ...w.stats() });
+    })()`);
+    console.log(`timing: ${timing}`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+async function main(args: string[]): Promise<void> {
+  const [command, arg] = args;
+  if (command === 'serve') {
+    const server = await serve(Number(arg ?? 5174));
+    console.log(`Serving on http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+  } else if (command === 'shots') {
+    await shots(resolve(arg ?? join(ROOT, 'tmp-shots')));
+  } else {
+    console.error('Usage: node tools/dev-harness.ts serve [port] | shots [out-folder]');
+    process.exitCode = 2;
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main(process.argv.slice(2));
+}

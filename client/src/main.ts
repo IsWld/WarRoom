@@ -1,111 +1,84 @@
 /**
- * Phase 0 placeholder: proves the pipeline works in the browser by loading the core mod,
- * creating a game state from it, simulating one game day and showing the result.
- * The WebGL map replaces this page in Phase 1.
+ * Entry point: shows the loading screen, loads content and the map step by step, then starts
+ * the map screen. Content or map errors are shown in a panel instead of crashing.
  */
-import { formatDate, parseDay, tickToDate } from '../../engine/src/calendar.ts';
-import { loadMods } from '../../engine/src/content/loader.ts';
-import { CORE_SCHEMAS, type CountryDef, type Defines } from '../../engine/src/content/schemas.ts';
-import { parseYaml } from '../../engine/src/content/yaml.ts';
-import { hashState } from '../../engine/src/hash.ts';
-import { advanceDays } from '../../engine/src/sim.ts';
-import { createState } from '../../engine/src/state.ts';
-import { coreModSource } from './content-files.ts';
+import { startApp, type AppHandle } from './app.ts';
+import { buildModel, decodeImage, findMapImage, loadContent, makeWorld } from './boot/load.ts';
+import { checkWebGl } from './map/renderer.ts';
+import { showErrorPanel } from './ui/errors.ts';
+import { createLoadingScreen, nextFrame } from './ui/loading.ts';
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  children: (Node | string)[] = [],
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function row(label: string, value: Node | string): Node[] {
-  return [el('dt', { textContent: label }), el('dd', {}, [value])];
-}
-
-function render(): void {
-  const app = document.getElementById('app');
-  if (!app) return;
-
-  const loadStart = performance.now();
-  const content = loadMods([coreModSource()], parseYaml, CORE_SCHEMAS);
-  const loadMs = performance.now() - loadStart;
-
-  const countries = (content.collections.countries ?? []) as CountryDef[];
-  const defines = content.defines as Defines;
-
-  const children: Node[] = [
-    el('h1', { textContent: 'WarRoom' }),
-    el('p', { className: 'subtitle', textContent: 'Phase 0 — foundations. No gameplay yet.' }),
-    el('p', {
-      className: 'mobile-notice',
-      textContent: 'WarRoom is designed for desktop browsers.',
-    }),
-  ];
-
-  if (content.errors.length > 0) {
-    children.push(
-      el('section', { className: 'panel' }, [
-        el('h2', { textContent: `${content.errors.length} content error(s)` }),
-        el(
-          'ul',
-          { className: 'errors' },
-          content.errors.map((e) =>
-            el('li', {
-              textContent: `${[e.mod, e.file, e.record].filter(Boolean).join(' › ')}: ${e.message}`,
-            }),
-          ),
-        ),
-      ]),
-    );
-  } else {
-    const startDay = parseDay(defines.game.start_date);
-    const state = createState({
-      seed: defines.game.default_seed,
-      startDay,
-      countryTags: countries.map((c) => c.id),
-      provinceCount: 0,
-    });
-    const simStart = performance.now();
-    advanceDays(state, 1);
-    const simMs = performance.now() - simStart;
-
-    children.push(
-      el('section', { className: 'panel' }, [
-        el('h2', { textContent: 'Engine' }),
-        el('dl', {}, [
-          ...row('Game date', formatDate(tickToDate(state.tick, startDay))),
-          ...row('Ticks simulated', String(state.tick)),
-          ...row('State hash', el('code', { textContent: hashState(state) })),
-          ...row('Content load', `${loadMs.toFixed(1)} ms`),
-          ...row('One game day', `${simMs.toFixed(2)} ms`),
-        ]),
-      ]),
-      el('section', { className: 'panel' }, [
-        el('h2', {
-          textContent: `Mods: ${content.mods.map((m) => `${m.name} ${m.version}`).join(', ')}`,
-        }),
-        el(
-          'ul',
-          { className: 'countries' },
-          countries.map((c) => {
-            const swatch = el('span', { className: 'swatch' });
-            swatch.style.background = `rgb(${c.color.join(',')})`;
-            return el('li', {}, [
-              swatch,
-              c.name,
-              el('span', { className: 'tag', textContent: c.id }),
-            ]);
-          }),
-        ),
-      ]),
-    );
+declare global {
+  interface Window {
+    /** Debug/test hooks; see AppHandle. */
+    __warroom?: AppHandle;
+    /** Set when startup finished: 'ready' or 'error'. */
+    __warroomStatus?: 'ready' | 'error';
   }
-
-  app.replaceChildren(...children);
 }
 
-render();
+async function boot(): Promise<void> {
+  const root = document.getElementById('app');
+  if (!root) return;
+  root.replaceChildren();
+  const loading = createLoadingScreen(root);
+  const fail = (title: string, errors: Parameters<typeof showErrorPanel>[2], hint?: string) => {
+    loading.remove();
+    showErrorPanel(root, title, errors, hint);
+    window.__warroomStatus = 'error';
+  };
+
+  try {
+    loading.set(0.05, 'Reading content…');
+    await nextFrame();
+    const step = loadContent();
+    if (step.errors.length > 0) {
+      return fail(
+        `${step.errors.length} content error${step.errors.length === 1 ? '' : 's'}`,
+        step.errors,
+        'Fix these in the mod files and reload.',
+      );
+    }
+    const map = step.map!;
+
+    const probe = document.createElement('canvas');
+    const glProblem = checkWebGl(probe, map.width, map.height);
+    if (glProblem) return fail('Cannot draw the map', [{ mod: 'renderer', message: glProblem }]);
+
+    const url = findMapImage(step);
+    if (!url) {
+      return fail('Map image missing', [
+        { mod: 'map', file: map.image, message: 'No loaded mod contains this image.' },
+      ]);
+    }
+    loading.set(0.2, 'Loading map image…');
+    await nextFrame();
+    const image = await decodeImage(url);
+
+    loading.set(0.45, `Building ${map.width}×${map.height} province map…`);
+    await nextFrame();
+    const { model, errors } = buildModel(step, image);
+    if (!model) return fail('The map does not match its province list', errors);
+
+    loading.set(0.75, 'Preparing renderer…');
+    await nextFrame();
+    const world = makeWorld(step, model);
+    const handle = startApp(root, {
+      world,
+      map,
+      ...(step.usingSample ? { notice: 'Sample map' } : {}),
+    });
+    loading.set(1, 'Ready');
+    await handle.frame();
+    loading.remove();
+    window.__warroom = handle;
+    window.__warroomStatus = 'ready';
+  } catch (error) {
+    console.error(error);
+    fail('Startup failed', [
+      { mod: 'client', message: error instanceof Error ? error.message : String(error) },
+    ]);
+  }
+}
+
+void boot();
