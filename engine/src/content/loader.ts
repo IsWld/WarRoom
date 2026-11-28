@@ -192,16 +192,20 @@ function applyEntry(
   const k = key(collection, id);
   const where = { ...at, record: `${collection}/${id}` };
 
-  if (seenInMod.has(k)) {
-    errors.push({ ...where, message: 'Defined more than once in the same mod' });
-    return;
-  }
-  seenInMod.add(k);
-
   const isRemove = entry[REMOVE_KEY] === true;
   const merge = entry[MERGE_KEY];
   const append = entry[APPEND_KEY];
   const isPatch = merge !== undefined || append !== undefined;
+
+  // A mod may patch its own records (files load in sorted path order), but may not define
+  // or remove the same record twice.
+  if (!isPatch) {
+    if (seenInMod.has(k)) {
+      errors.push({ ...where, message: 'Defined more than once in the same mod' });
+      return;
+    }
+    seenInMod.add(k);
+  }
   const otherKeys = Object.keys(entry).filter((f) => f !== 'id' && !f.startsWith('@'));
   const unknownDirectives = Object.keys(entry).filter(
     (f) => f.startsWith('@') && f !== MERGE_KEY && f !== APPEND_KEY && f !== REMOVE_KEY,

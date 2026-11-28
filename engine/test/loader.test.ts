@@ -153,6 +153,18 @@ test('the same id twice in one mod is an error', () => {
   assert.match(r.errors[0]!.message, /more than once/);
 });
 
+test('a mod can patch its own records in file order', () => {
+  const m = mod('self', {
+    'history/1936.json': { countries: [{ id: 'GER', name: 'A', cores: ['GER'] }] },
+    'history/1936_more.json': {
+      countries: [{ id: 'GER', '@merge': { name: 'B' }, '@append': { cores: ['AUS'] } }],
+    },
+  });
+  const r = loadMods([m], parseWithLine, SCHEMAS);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.collections.countries, [{ id: 'GER', name: 'B', cores: ['GER', 'AUS'] }]);
+});
+
 test('missing mod.json and bad manifests are reported', () => {
   const r = loadMods(
     [
