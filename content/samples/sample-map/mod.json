@@ -1,0 +1,9 @@
+{
+  "id": "sample-map",
+  "name": "Sample Map (synthetic)",
+  "version": "0.0.1",
+  "dependencies": [
+    "core"
+  ],
+  "loadAfter": []
+}
