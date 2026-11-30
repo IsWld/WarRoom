@@ -53,6 +53,7 @@ export function landWarfare(state: GameState, world: World): void {
   const engaged = new Uint8Array(d.count);
 
   // 1. Movement.
+  const speedBonus = new Int32Array(state.countryTags.length).fill(-1);
   for (let i = 0; i < d.count; i++) {
     const path = d.paths[i]!;
     if (path.length === 0) continue;
@@ -73,7 +74,12 @@ export function landWarfare(state: GameState, world: World): void {
       continue;
     }
     const stats = world.templates[d.template[i]!]!;
-    d.progress[i]! += fixedDiv(stats.speed, world.moveCost[next]!);
+    if (speedBonus[owner] === -1)
+      speedBonus[owner] = Math.max(
+        FIXED_ONE / 10,
+        FIXED_ONE + modifier(state, world, owner, 'division_speed'),
+      );
+    d.progress[i]! += fixedDiv(fixedMul(stats.speed, speedBonus[owner]!), world.moveCost[next]!);
     if (d.progress[i]! >= distance) {
       // Enter the next province.
       const here = occ.get(from)!;

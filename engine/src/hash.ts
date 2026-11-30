@@ -70,6 +70,7 @@ export function hashState(state: GameState): string {
     h.array([g.holder, g.target, g.kind === 'puppet' ? 1 : 0, g.daysLeft]);
   h.array(dip.invites.flatMap((x) => [x.leader, x.target]));
   h.array(dip.capitulations);
+  h.array(dip.civilWars.flat());
   return h.hex();
 }
 

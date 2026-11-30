@@ -74,7 +74,10 @@ focuses:
     effects:
       - set_flag: sov_aided_spain
       - add_war_support: 0.03
-      - fire_event_for: { event: soviet_aid_spain, country: SPR }
+      - if:
+          limit: { has_global_flag: spain_nationalist_government }
+          then: { fire_event_for: { event: soviet_aid_spain, country: SPA } }
+          else: { fire_event_for: { event: soviet_aid_spain, country: SPR } }
   - id: sov_army_purge
     name: The Tukhachevsky Affair
     description: The marshal and seven generals are convicted of treason in a single day.

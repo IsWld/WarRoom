@@ -336,7 +336,10 @@ focuses:
     available: { has_global_flag: spanish_civil_war }
     effects:
       - add_war_support: 0.05
-      - fire_event_for: { event: foreign_aid_republic, country: SPR }
+      - if:
+          limit: { has_global_flag: spain_nationalist_government }
+          then: { fire_event_for: { event: foreign_aid_republic, country: SPA } }
+          else: { fire_event_for: { event: foreign_aid_republic, country: SPR } }
 
   # ------------------------------------------------------- industry (x 12-15)
   - id: eng_shadow_factories

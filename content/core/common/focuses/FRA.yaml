@@ -254,7 +254,10 @@ focuses:
     prerequisites: [[fra_workers_government]]
     available: { has_global_flag: spanish_civil_war }
     effects:
-      - fire_event_for: { event: foreign_aid_republic, country: SPR }
+      - if:
+          limit: { has_global_flag: spain_nationalist_government }
+          then: { fire_event_for: { event: foreign_aid_republic, country: SPA } }
+          else: { fire_event_for: { event: foreign_aid_republic, country: SPR } }
   - id: fra_join_comintern
     name: Join the Comintern
     description: A military alliance with the Soviet Union.

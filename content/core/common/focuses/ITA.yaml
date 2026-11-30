@@ -69,7 +69,10 @@ focuses:
     effects:
       - add_war_support: 0.03
       - add_tech: infantry_weapons_1
-      - fire_event_for: { event: italian_volunteers_spain, country: SPR }
+      - if:
+          limit: { has_global_flag: spain_nationalist_government }
+          then: { fire_event_for: { event: italian_volunteers_spain, country: SPR } }
+          else: { fire_event_for: { event: italian_volunteers_spain, country: SPN } }
   - id: ita_leave_the_league
     name: Leave the League of Nations
     description: Italy walks out of Geneva for good.

@@ -7,6 +7,17 @@ historical paths and alternate histories without touching code.
 Every script runs for a **country** (the _root_). Country arguments are tags (`GER`), or
 `ROOT` for the root country.
 
+**Scopes.** A country tag used as a key runs the nested trigger or effects for that country,
+so one country's focus can test or change another:
+
+```yaml
+available: { ITA: { has_completed_focus: ita_pact_of_steel } } # Italy has done it
+effects:
+  - SPN: { add_spirit: spr_civil_war } # give Nationalist Spain the spirit
+```
+
+Inside a scope the scoped country is the root, so `ROOT` there means that country.
+
 ## Triggers
 
 A trigger is a mapping; all entries must be true (AND).
@@ -78,6 +89,19 @@ effects:
 | `country_event`                                                  | event id: fires the event for the root                |
 | `fire_event_for`                                                 | `{ event, country: TAG }`                             |
 | `if`                                                             | `{ limit: trigger, then: effects, else: effects }`    |
+| `add_divisions`                                                  | `{ template, count, state }` (see below)              |
+| `start_civil_war`                                                | `{ tag, ideology, states: [ids] }` (see below)        |
+
+**`add_divisions`** places `count` (1–50) full-strength divisions of a template in the first
+province of `state` that the root controls; nothing happens if it controls none.
+
+**`start_civil_war`** splits the root: the listed states it owns, and the divisions standing in
+them, go to `tag`, a country that owns no land yet (define it in `countries.yaml` and in the
+setup's `countries` with no states). The rebels copy the root's technology, take a share of
+its manpower and stockpile in proportion to the land they take, and get `ideology`. The two
+sides are at war, foreign allies stay out (content brings them in with events), and the side
+that capitulates is annexed by the other. The 1936 Spanish Civil War
+(`content/core/common/events/1936.yaml`) is the worked example.
 
 Unknown triggers or effects, or wrong argument types, are reported as content errors when
 mods load.
@@ -96,6 +120,7 @@ National spirits, technologies and ideologies carry `modifiers`, summed per coun
 | `political_power_gain`                | +x political power per day                                |
 | `stability`, `war_support`            | +x to the daily drift target                              |
 | `division_attack`, `division_defense` | +x × attacks / blocking in combat                         |
+| `division_speed`                      | +x × movement speed (never below a tenth of normal)       |
 
 Diplomacy triggers and effects are listed in [diplomacy.md](diplomacy.md).
 

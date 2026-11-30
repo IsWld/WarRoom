@@ -907,6 +907,12 @@ setups:
           production:
             - { equipment: infantry_equipment, factories: 3 }
             - { equipment: artillery_equipment, factories: 1 }
+        # The sides of the Spanish Civil War own nothing until the war starts; then they take
+        # Spain's technology and a share of its manpower and stockpile (start_civil_war).
+        SPN: # Nationalist Spain
+          ideology: fascism
+        SPA: # Spanish Republic
+          ideology: democratic
         POR: # Portugal
           ideology: neutrality
           stability: 0.6
