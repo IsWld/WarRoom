@@ -26,6 +26,7 @@ export function emptyUnitView(): UnitView {
     target: new Int32Array(0),
     strength: new Int32Array(0),
     organization: new Int32Array(0),
+    battles: new Int32Array(0),
   };
 }
 

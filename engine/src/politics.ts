@@ -245,6 +245,20 @@ export function canTakeDecision(
   return null;
 }
 
+/** Fills every empty research slot with the earliest available technology (AI and auto-assign). */
+export function aiFillResearch(state: GameState, world: World, c: number): void {
+  const pol = state.politics[c]!;
+  for (let slot = 0; slot < pol.research.length; slot++) {
+    if (pol.research[slot]) continue;
+    let best = -1;
+    for (let t = 0; t < world.techs.length; t++) {
+      if (canResearch(state, world, c, t) !== null) continue;
+      if (best < 0 || world.techs[t]!.year < world.techs[best]!.year) best = t;
+    }
+    if (best >= 0) pol.research[slot] = { tech: best, progress: 0 };
+  }
+}
+
 export function takeDecision(state: GameState, world: World, country: number, d: number): void {
   const decision = world.decisions[d]!;
   const pol = state.politics[country]!;
@@ -405,14 +419,6 @@ function dailyPolitics(state: GameState, world: World): void {
       if (best >= 0) takeDecision(state, world, c, best);
     }
     // AI: fill empty research slots with the earliest available tech.
-    for (let slot = 0; slot < pol.research.length; slot++) {
-      if (pol.research[slot]) continue;
-      let best = -1;
-      for (let t = 0; t < world.techs.length; t++) {
-        if (canResearch(state, world, c, t) !== null) continue;
-        if (best < 0 || world.techs[t]!.year < world.techs[best]!.year) best = t;
-      }
-      if (best >= 0) pol.research[slot] = { tech: best, progress: 0 };
-    }
+    aiFillResearch(state, world, c);
   }
 }

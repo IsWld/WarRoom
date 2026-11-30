@@ -7,6 +7,8 @@
 import type { Command } from '../../../engine/src/commands.ts';
 import type { LoadedContent } from '../../../engine/src/content/types.ts';
 import type { CountryView } from '../../../engine/src/view.ts';
+import type { AutoPart } from '../../../engine/src/commands.ts';
+import { nextActions, tabBadges, type NextAction } from '../game/next-actions.ts';
 import { el } from './dom.ts';
 
 type Rec = { id: string; name?: string; title?: string } & Record<string, unknown>;
@@ -98,7 +100,10 @@ export function createCountryPanel(
     }
   });
   const tabButtons = TABS.map((t) => {
-    const b = el('button', { className: 'cp-tab', textContent: t });
+    const b = el('button', { className: 'cp-tab' }, [
+      el('span', { textContent: t }),
+      el('span', { className: 'cp-badge hidden' }),
+    ]);
     b.addEventListener('click', () => {
       tab = t;
       render();
@@ -137,17 +142,92 @@ export function createCountryPanel(
         el('span', { className: 'cs-k', textContent: k }),
         el('span', { className: 'cs-v', textContent: val }),
       ]);
+    // One number each, with the breakdown on hover (R8) and a familiar comparison (R13).
+    const used = v.lines.reduce((n, l) => n + l.factories, 0);
+    const short = v.resources
+      .filter((r) => r.needed > r.available)
+      .map((r) => nameOf(resources, r.id));
     summary.replaceChildren(
-      item('PP', num(v.politicalPower), 'Political power'),
-      item('Stab', pct(v.stability), 'Stability'),
-      item('War', pct(v.warSupport), 'War support'),
-      item('MP', num(v.manpower), 'Manpower available'),
-      item('Fac', `${v.industry.civilian}/${v.industry.military}`, 'Civilian / military factories'),
+      item(
+        'PP',
+        num(v.politicalPower),
+        'Political power: a currency you spend on focuses, decisions, war goals and guarantees.',
+      ),
+      item(
+        'Stab',
+        pct(v.stability),
+        'Stability: how content the country is, after ideology and national spirits. Low stability slows production.',
+      ),
+      item(
+        'War',
+        pct(v.warSupport),
+        'War support: how willing people are to fight. Democracies need world tension before they can justify war goals.',
+      ),
+      item(
+        'MP',
+        num(v.manpower),
+        'Manpower: men available to train new divisions and reinforce losses.',
+      ),
+      item(
+        'Fac',
+        `${v.industry.civilian}/${v.industry.military}`,
+        `Civilian factories ${v.industry.civilian}: ${v.industry.consumerGoods} on consumer goods, ` +
+          `${v.industry.trade} on trade, ${v.industry.construction} free for construction.\n` +
+          `Military factories ${v.industry.military}: ${used} on production lines.` +
+          (short.length ? `\nShort of: ${short.join(', ')}.` : ''),
+      ),
     );
   }
 
+  let actions: NextAction[] = [];
+  let showWholeTree = false;
+  let showLockedDecisions = false;
+
+  /** The tab's open decisions, first thing in the tab (R7). */
+  const lead = (t: Tab): Node[] => {
+    const mine = actions.filter((a) => a.tab === t);
+    if (mine.length === 0) return [];
+    return [
+      el(
+        'div',
+        { className: 'cp-next' },
+        mine.map((a) => el('div', { textContent: `Next: ${a.text}` })),
+      ),
+    ];
+  };
+  /** One-click default handing this part to the AI's logic (R10). */
+  const autoButton = (v: CountryView, part: AutoPart, text: string, title: string) => {
+    const b = el('button', { className: 'cp-btn cp-auto', textContent: text, title });
+    b.addEventListener('click', () => void run([{ type: 'AutoAssign', country: v.tag, part }]));
+    return b;
+  };
+  const toggleRow = (label: string, on: boolean, flip: () => void) => {
+    const b = el('button', {
+      className: 'cp-btn cp-toggle-row',
+      textContent: `${on ? '▾' : '▸'} ${label}`,
+    });
+    b.addEventListener('click', () => {
+      flip();
+      render();
+    });
+    return b;
+  };
+
   function overview(v: CountryView): Node[] {
+    const todo =
+      actions.length === 0
+        ? [el('p', { className: 'cp-muted', textContent: 'Nothing needs your attention.' })]
+        : actions.map((a) => {
+            const b = el('button', { className: 'cp-todo', textContent: `${a.text} →` });
+            b.addEventListener('click', () => {
+              tab = a.tab;
+              render();
+            });
+            return b;
+          });
     const out: Node[] = [
+      heading('To do'),
+      ...todo,
       el('div', { className: 'cp-title' }, [
         el('h2', { textContent: options.countryName(v.tag) }),
         el('span', { className: 'cp-sub', textContent: nameOf(ideologies, v.ideology) }),
@@ -169,9 +249,19 @@ export function createCountryPanel(
       );
     }
     out.push(heading('Decisions'));
-    if (v.decisions.length === 0)
-      out.push(el('p', { className: 'cp-muted', textContent: 'None available' }));
-    for (const d of v.decisions) {
+    const ready = v.decisions.filter((d) => d.available);
+    const locked = v.decisions.filter((d) => !d.available);
+    if (ready.length === 0)
+      out.push(el('p', { className: 'cp-muted', textContent: 'None you can take now' }));
+    if (locked.length > 0)
+      out.push(
+        toggleRow(
+          `Not yet available (${locked.length})`,
+          showLockedDecisions,
+          () => (showLockedDecisions = !showLockedDecisions),
+        ),
+      );
+    for (const d of showLockedDecisions ? [...ready, ...locked] : ready) {
       out.push(
         row(
           el('span', {
@@ -190,7 +280,7 @@ export function createCountryPanel(
   }
 
   function focusTree(v: CountryView): Node[] {
-    const out: Node[] = [];
+    const out: Node[] = [...lead('Focus')];
     if (v.focus) {
       out.push(
         el('div', { className: 'cp-card' }, [
@@ -202,9 +292,9 @@ export function createCountryPanel(
           ),
         ]),
       );
-    } else
+    } else if (v.availableFocuses.length === 0)
       out.push(
-        el('p', { className: 'cp-muted', textContent: 'No focus selected. Pick one below.' }),
+        el('p', { className: 'cp-muted', textContent: 'No focus can be started right now.' }),
       );
     const nodes = v.tree.map((id) => focuses.get(id)!).filter(Boolean);
     const xs = nodes.map((n) => Number(n.x ?? 0));
@@ -262,12 +352,38 @@ export function createCountryPanel(
       );
       grid.append(b);
     }
-    out.push(el('div', { className: 'focus-scroll' }, [grid]));
+    // Choices available now first (R7); the whole tree behind a toggle.
+    if (!v.focus && v.availableFocuses.length > 0) {
+      out.push(heading('Available now'));
+      for (const id of v.availableFocuses) {
+        const f = focuses.get(id);
+        out.push(
+          row(
+            el('span', {
+              textContent: nameOf(focuses, id),
+              title: `${String(f?.description ?? '')}\n${Number(f?.days ?? 70)} days`,
+            }),
+            button('Start', () => void run([{ type: 'StartFocus', country: v.tag, focus: id }])),
+          ),
+        );
+      }
+    }
+    out.push(toggleRow('Whole focus tree', showWholeTree, () => (showWholeTree = !showWholeTree)));
+    if (showWholeTree) out.push(el('div', { className: 'focus-scroll' }, [grid]));
     return out;
   }
 
   function research(v: CountryView): Node[] {
-    const out: Node[] = [heading('Research slots')];
+    const out: Node[] = [
+      ...lead('Research'),
+      autoButton(
+        v,
+        'research',
+        'Fill empty slots',
+        'Pick the earliest available technology for every empty slot',
+      ),
+      heading('Research slots'),
+    ];
     v.research.forEach((r, slot) => {
       out.push(
         r
@@ -313,7 +429,22 @@ export function createCountryPanel(
   function production(v: CountryView): Node[] {
     const used = v.lines.reduce((s, l) => s + l.factories, 0);
     const out: Node[] = [
+      ...lead('Production'),
       row('Military factories', `${used} of ${v.industry.military} assigned`),
+      el('div', { className: 'cp-actions' }, [
+        autoButton(
+          v,
+          'production',
+          'Auto-assign factories',
+          'Put every idle military factory on a line, as the AI would',
+        ),
+        autoButton(
+          v,
+          'training',
+          'Auto-train',
+          'Train divisions as the AI would, while manpower lasts',
+        ),
+      ]),
       heading('Production lines'),
     ];
     v.lines.forEach((l, i) => {
@@ -415,6 +546,13 @@ export function createCountryPanel(
 
   function construction(v: CountryView): Node[] {
     const out: Node[] = [
+      ...lead('Construction'),
+      autoButton(
+        v,
+        'construction',
+        'Auto-queue',
+        'Queue factories in the best states, as the AI would',
+      ),
       row('Civilian factories', String(v.industry.civilian)),
       row('Consumer goods', String(v.industry.consumerGoods)),
       row('Trade', String(v.industry.trade)),
@@ -483,6 +621,7 @@ export function createCountryPanel(
     const d = v.diplomacy;
     const name = options.countryName;
     const out: Node[] = [
+      ...lead('Diplomacy'),
       row('World tension', bar(d.tension, 'bad'), pct(d.tension)),
       row('At war with', d.wars.map(name).join(', ') || 'Nobody'),
       row(
@@ -626,6 +765,14 @@ export function createCountryPanel(
       modal.classList.add('hidden');
       return;
     }
+    actions = nextActions(v);
+    const badges = tabBadges(actions);
+    tabButtons.forEach((b, i) => {
+      const n = badges.get(TABS[i]!) ?? 0;
+      const badge = b.querySelector('.cp-badge')!;
+      badge.textContent = String(n);
+      badge.classList.toggle('hidden', n === 0);
+    });
     renderSummary(v);
     renderEvent(v);
     if (!open) return;

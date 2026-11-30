@@ -12,6 +12,7 @@ import { createGameControls } from './ui/game-controls.ts';
 import { createCountryPanel } from './ui/country-panel.ts';
 import { createGameMenu } from './ui/game-menu.ts';
 import { createNotifier, showGameOver } from './ui/notifications.ts';
+import { createTips } from './ui/tips.ts';
 import { showPregame } from './ui/pregame.ts';
 import { showErrorPanel } from './ui/errors.ts';
 import { createLoadingScreen, nextFrame } from './ui/loading.ts';
@@ -94,6 +95,7 @@ async function boot(): Promise<void> {
       playable,
       rules: (step.content.collections.game_rules ?? []) as unknown as GameRuleDef[],
       defaultSeed: game?.default_seed ?? 1936,
+      defaultCountry: playable.includes('GER') ? 'GER' : playable[0],
     });
     const controller = await startGame({
       content: step.content,
@@ -131,12 +133,15 @@ async function boot(): Promise<void> {
       country: countryName,
       focus: contentName('focuses'),
       tech: contentName('technologies'),
+      date: () => controller.dateText(),
     });
     let wasAlive = true;
     let watchedTag = '';
+    const tips = createTips((text) => notifier.toast(text));
     controller.onView((view) => {
       panel.update(view);
       notifier.update(view);
+      tips(view);
       if (!view) return;
       if (view.tag !== watchedTag) {
         watchedTag = view.tag;
@@ -148,7 +153,7 @@ async function boot(): Promise<void> {
       wasAlive = alive;
     });
     createGameMenu(controller, handle.slots.player, root);
-    notifier.toast('Press H for controls. Unpause with Space.');
+    notifier.toast('Press H for controls. Space starts and pauses time.');
     window.__warroomGame = controller;
     window.__warroomStatus = 'ready';
   } catch (error) {

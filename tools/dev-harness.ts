@@ -116,6 +116,13 @@ function expandGlobs(source: string, importerDir: string): string {
   });
 }
 
+/** Visible clickable elements smaller than 24 x 24 px (UI rule R6). */
+const SMALL_TARGETS = `[...document.querySelectorAll('button, select, input, summary')]
+      .filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden')
+      .map((e) => [e, e.getBoundingClientRect()])
+      .filter(([, r]) => r.width > 0 && (r.width < 24 || r.height < 24))
+      .map(([e, r]) => (e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height))`;
+
 export async function bundle(entry = join(CLIENT_SRC, 'main.ts')): Promise<string> {
   const esbuild = require(ESBUILD_PATH) as Esbuild;
   const result = await esbuild.build({
@@ -204,7 +211,14 @@ async function shots(outDir: string): Promise<void> {
       undefined,
       { timeout: 120000 },
     );
+    const ruleResults: string[] = [];
+    const rule = (id: string, ok: boolean, detail: string) =>
+      ruleResults.push(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${detail}`);
     if (await page.evaluate<boolean>("!!document.querySelector('.pg-start')")) {
+      const startText = await page.evaluate<string>(
+        "(() => { const b = document.querySelector('.pg-start'); return b && !b.disabled ? b.textContent : ''; })()",
+      );
+      rule('R12', startText.startsWith('Start as'), `one-click start button reads "${startText}"`);
       await page.waitForTimeout(300);
       const pre = join(outDir, '00-pregame.png');
       await page.screenshot({ path: pre });
@@ -337,6 +351,40 @@ async function shots(outDir: string): Promise<void> {
     await page.waitForTimeout(400);
     await shot('12b-occupation');
 
+    // Automated UI rule checks (docs/design/ui-rules.md).
+    const csItems = await page.evaluate<number>("document.querySelectorAll('.cs-item').length");
+    rule('R4', csItems > 0 && csItems <= 7, `${csItems} numbers in the top bar`);
+    const pauseMs = await page.evaluate<number>(`new Promise((resolve) => {
+      const b = document.querySelector('.pause-button');
+      const before = b.textContent;
+      const t0 = performance.now();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+      const check = () => (b.textContent !== before ? resolve(performance.now() - t0) : requestAnimationFrame(check));
+      check();
+    })`);
+    await page.keyboard.press('Space');
+    rule('R5', pauseMs < 400, `pause responds in ${pauseMs.toFixed(1)} ms`);
+    const small = await page.evaluate<string[]>(SMALL_TARGETS);
+    rule(
+      'R6',
+      small.length === 0,
+      small.length
+        ? `targets under 24 px: ${small.slice(0, 8).join(', ')}`
+        : 'every target at least 24 px',
+    );
+    const toasts = await page.evaluate<number>("document.querySelectorAll('.toast').length");
+    rule('R11', toasts <= 6, `${toasts} toasts on screen`);
+
+    // Answer any waiting event so the panel can be used (events pause the game, R5).
+    for (let i = 0; i < 5; i++) {
+      const open = await page.evaluate<boolean>(
+        "!!document.querySelector('.event-modal:not(.hidden) .event-option')",
+      );
+      if (!open) break;
+      await page.click('.event-modal:not(.hidden) .event-option');
+      await page.waitForTimeout(200);
+    }
+
     // Country panel tabs (playing Germany).
     for (const [tab, name] of [
       ['Overview', '13-panel-overview'],
@@ -345,10 +393,16 @@ async function shots(outDir: string): Promise<void> {
       ['Diplomacy', '16-panel-diplomacy'],
     ] as const) {
       await page.evaluate(
-        `[...document.querySelectorAll('.cp-tab')].find((b) => b.textContent === '${tab}')?.click()`,
+        `[...document.querySelectorAll('.cp-tab')].find((b) => b.firstChild.textContent === '${tab}')?.click()`,
       );
       await page.waitForTimeout(200);
       await shot(name);
+      const tooSmall = await page.evaluate<string[]>(SMALL_TARGETS);
+      rule(
+        'R6',
+        tooSmall.length === 0,
+        `${tab} tab: ${tooSmall.length ? 'under 24 px: ' + tooSmall.slice(0, 6).join(', ') : 'all targets at least 24 px'}`,
+      );
     }
 
     // Save, run on, load: the date must come back.
@@ -370,6 +424,35 @@ async function shots(outDir: string): Promise<void> {
     console.log(
       `save/load: saved at ${savedDate}, ran to ${laterDate}, loaded ${await page.textContent('.date')}`,
     );
+
+    // War summary (R14): Germany takes all of Egypt, which capitulates the next day.
+    const egy = await page.evaluate<number[]>('window.__warroomGame.provinceIdsOf("EGY")');
+    await page.keyboard.press('`');
+    for (const id of egy) {
+      await page.keyboard.type(`control ${id} GER`);
+      await page.keyboard.press('Enter');
+    }
+    await page.keyboard.press('Escape');
+    await page.click('.speed-pip:nth-child(3)');
+    await page.keyboard.press('Space');
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(250);
+      if (await page.evaluate<boolean>("!!document.querySelector('.war-summary:not(.hidden)')"))
+        break;
+    }
+    await page.keyboard.press('Space');
+    const summaryShown = await page.evaluate<boolean>(
+      "!!document.querySelector('.war-summary:not(.hidden)')",
+    );
+    rule(
+      'R14',
+      summaryShown,
+      summaryShown ? 'war summary shown after a capitulation' : 'no war summary appeared',
+    );
+    await shot('18-war-summary');
+
+    console.log('UI rule checks:');
+    for (const line of ruleResults) console.log(`  ${line}`);
 
     // Ownership repaint timing.
     const timing = await page.evaluate<string>(`(() => {

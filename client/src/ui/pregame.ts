@@ -18,6 +18,8 @@ export interface PregameOptions {
   countries: readonly CountryDef[];
   /** Tags that own land in the default setup (only these can be played). */
   playable: readonly string[];
+  /** Pre-selected country so one click starts a game (UI rule R12). */
+  defaultCountry?: string;
   rules: readonly GameRuleDef[];
   defaultSeed: number;
 }
@@ -128,7 +130,7 @@ export function showPregame(parent: HTMLElement, options: PregameOptions): Promi
     const panel = el('div', { className: 'pregame' }, [
       el('div', { className: 'pg-head' }, [
         el('h1', { textContent: 'WarRoom' }),
-        el('p', { textContent: 'Choose a scenario and a country, then set the rules.' }),
+        el('p', { textContent: 'Pick a country and press Start. Everything else is optional.' }),
       ]),
       el('div', { className: 'pg-body' }, [
         el('section', { className: 'pg-left' }, [
@@ -138,20 +140,33 @@ export function showPregame(parent: HTMLElement, options: PregameOptions): Promi
           filter,
           grid,
         ]),
+        // Optional settings, folded away (R12): historical rules are the default.
         el('section', { className: 'pg-right' }, [
-          el('h2', { textContent: 'Game rules' }),
-          el('div', { className: 'pg-rule-actions' }, [resetRules, randomAll]),
-          rulesBox,
-          el('h2', { textContent: 'Seed' }),
-          el('p', {
-            className: 'pg-note',
-            textContent: 'The same seed and choices replay the same game.',
-          }),
-          seed,
+          el('details', { className: 'pg-optional' }, [
+            el('summary', {
+              textContent: 'Game rules and AI paths (optional, historical by default)',
+            }),
+            el('div', { className: 'pg-rule-actions' }, [resetRules, randomAll]),
+            rulesBox,
+          ]),
+          el('details', { className: 'pg-optional' }, [
+            el('summary', { textContent: 'Seed (optional)' }),
+            el('p', {
+              className: 'pg-note',
+              textContent: 'The same seed and choices replay the same game.',
+            }),
+            seed,
+          ]),
         ]),
       ]),
       el('div', { className: 'pg-foot' }, [start]),
     ]);
+    // Pre-select the default country (R12) so Start works at once.
+    const preset = buttons.find((b) => b.dataset.tag === options.defaultCountry);
+    if (preset) {
+      pick(options.defaultCountry!, preset);
+      queueMicrotask(() => preset.scrollIntoView({ block: 'nearest' }));
+    }
     const backdrop = el('div', { className: 'pregame-backdrop' }, [panel]);
     parent.append(backdrop);
 

@@ -55,6 +55,8 @@ export interface CountryView {
   availableTechs: string[];
   decisions: { id: string; cost: number; available: boolean }[];
   pendingEvents: string[];
+  /** Totals for war summaries (UI rule R14). */
+  stats: { provinces: number; controlled: number; divisions: number };
   diplomacy: {
     tension: number;
     faction: { name: string; leader: string; members: string[] } | null;
@@ -96,8 +98,18 @@ export function countryView(state: GameState, world: World, c: number): CountryV
   const tree = focusesFor(state, world, c);
   const lord = overlordOf(state, c);
 
+  let provinces = 0;
+  let controlled = 0;
+  for (let i = 0; i < state.provinces.owner.length; i++) {
+    if (state.provinces.owner[i] === c) provinces++;
+    if (state.provinces.controller[i] === c) controlled++;
+  }
+  let divisions = 0;
+  for (let i = 0; i < state.divisions.count; i++) if (state.divisions.owner[i] === c) divisions++;
+
   return {
     tag: tags[c]!,
+    stats: { provinces, controlled, divisions },
     ideology: world.ideologyIds[pol.ideology] ?? '',
     stability: f(effectiveStability(state, world, c)),
     warSupport: f(effectiveWarSupport(state, world, c)),

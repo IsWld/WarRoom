@@ -60,25 +60,44 @@ function run(state: GameState, world: World, command: Command): boolean {
 
 function aiEconomy(state: GameState, world: World): void {
   if (world.stateCount === 0 || world.civilianFactory < 0) return;
-  const defs = world.aiDefines;
   const n = state.countryTags.length;
   const owns = new Uint8Array(n);
   for (const o of state.provinces.owner) owns[o] = 1;
+  for (let c = 1; c < n; c++) {
+    if (!owns[c] || state.humans[c]) continue;
+    aiEconomyFor(state, world, c, ALL_PARTS);
+  }
+}
+
+export interface AutoParts {
+  construction: boolean;
+  production: boolean;
+  training: boolean;
+}
+
+export const ALL_PARTS: AutoParts = { construction: true, production: true, training: true };
+
+/**
+ * One country's economic AI: the daily AI for AI countries, and the AutoAssign command that
+ * lets a human hand parts of the economy to the same logic (UI rule R10).
+ */
+export function aiEconomyFor(state: GameState, world: World, c: number, parts: AutoParts): void {
+  if (world.stateCount === 0 || world.civilianFactory < 0) return;
+  const defs = world.aiDefines;
+  const n = state.countryTags.length;
   const divisions = new Int32Array(n);
   for (let i = 0; i < state.divisions.count; i++) divisions[state.divisions.owner[i]!]!++;
   const year = currentYear(state);
   let template = world.templateIds.indexOf(defs.template);
   if (template < 0) template = 0;
+  const tag = state.countryTags[c]!;
+  const eco = state.economy[c]!;
+  const ind = industry(state, world, c);
+  let atWarNow = false;
+  for (let e = 1; e < n && !atWarNow; e++) atWarNow = atWar(state, c, e);
 
-  for (let c = 1; c < n; c++) {
-    if (!owns[c] || state.humans[c]) continue;
-    const tag = state.countryTags[c]!;
-    const eco = state.economy[c]!;
-    const ind = industry(state, world, c);
-    let atWarNow = false;
-    for (let e = 1; e < n && !atWarNow; e++) atWarNow = atWar(state, c, e);
-
-    // 1. Construction: enough projects to use every free civilian factory.
+  // 1. Construction: enough projects to use every free civilian factory.
+  if (parts.construction) {
     const wantMilitary =
       atWarNow ||
       year >= defs.civilianFactoriesUntil ||
@@ -101,9 +120,11 @@ function aiEconomy(state: GameState, world: World): void {
       )
         break;
     }
+  }
 
-    // 2. Production: put every unassigned military factory on a line, weighted by what the
-    // AI's template needs (need × cost).
+  // 2. Production: put every unassigned military factory on a line, weighted by what the
+  // AI's template needs (need × cost).
+  if (parts.production) {
     let free = ind.military - eco.lines.reduce((sum, l) => sum + l.factories, 0);
     if (free > 0 && world.templateIds.length > 0) {
       const E = world.equipmentIds.length;
@@ -141,8 +162,10 @@ function aiEconomy(state: GameState, world: World): void {
         free--;
       }
     }
+  }
 
-    // 3. Training: grow the army toward its target size while there is manpower.
+  // 3. Training: grow the army toward its target size while there is manpower.
+  if (parts.training) {
     const target = Math.floor((ind.military * defs.divisionsPerMilitaryFactory) / 1000);
     const manpowerPerDivision = world.templates[template]?.manpower ?? 0;
     for (

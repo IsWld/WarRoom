@@ -9,7 +9,17 @@ import { placeCounters, type PlacedCounter, type UnitStack } from './units.ts';
 export interface UnitLayer {
   resize(view: Viewport, dpr: number): void;
   /** Draws and returns the placed counters (for hit-testing). */
-  draw(cam: Camera, stacks: readonly UnitStack[], selected: ReadonlySet<number>): PlacedCounter[];
+  /**
+   * Draws and returns the placed counters (for hit-testing). `battles` are province indices
+   * drawn with a pulsing ring (UI rule R3); `time` (ms) drives the pulse.
+   */
+  draw(
+    cam: Camera,
+    stacks: readonly UnitStack[],
+    selected: ReadonlySet<number>,
+    battles?: ArrayLike<number>,
+    time?: number,
+  ): PlacedCounter[];
 }
 
 export interface UnitLayerOptions {
@@ -59,7 +69,7 @@ export function createUnitLayer(canvas: HTMLCanvasElement, options: UnitLayerOpt
       canvas.width = Math.max(1, Math.round(v.width * ratio));
       canvas.height = Math.max(1, Math.round(v.height * ratio));
     },
-    draw(cam, stacks, selected) {
+    draw(cam, stacks, selected, battles = [], time = 0) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -67,6 +77,19 @@ export function createUnitLayer(canvas: HTMLCanvasElement, options: UnitLayerOpt
       if (alpha <= 0.01) return [];
       ctx.globalAlpha = alpha;
       const placed = placeCounters(stacks, model.centroidX, model.centroidY, cam, view);
+
+      // Battles: the one pulsing marker on the map (R3), under the counters.
+      const pulse = 0.55 + 0.45 * Math.sin(time / 220);
+      for (let b = 0; b < battles.length; b++) {
+        const p = battles[b]!;
+        const [x, y] = mapToScreen(cam, view, model.centroidX[p]!, model.centroidY[p]!);
+        if (x < -60 || y < -60 || x > view.width + 60 || y > view.height + 60) continue;
+        ctx.strokeStyle = `rgba(232, 92, 70, ${0.35 + 0.55 * pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 26 + 6 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Move arrows for the player's moving stacks (selected ones brighter).
       for (const c of placed) {

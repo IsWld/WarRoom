@@ -10,6 +10,7 @@ const view: UnitView = {
   target: Int32Array.from([-1, -1, -1, 9]),
   strength: Int32Array.from([1000, 500, 1000, 800]),
   organization: Int32Array.from([600, 400, 1000, 0]),
+  battles: Int32Array.from([5]),
 };
 
 test('divisions group into one stack per province and owner', () => {

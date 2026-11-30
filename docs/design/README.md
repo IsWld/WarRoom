@@ -15,3 +15,4 @@ it will be tested.
 | [scripting.md](scripting.md)                 | 5     | Built    |
 | [diplomacy.md](diplomacy.md)                 | 6     | Built    |
 | [ai-paths.md](ai-paths.md)                   | 7     | Built    |
+| [ui-rules.md](ui-rules.md)                   | all   | Binding  |
