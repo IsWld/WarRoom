@@ -34,3 +34,33 @@ test('AI countries build, keep factories producing and train divisions in peacet
   assert.ok(assigned >= after.military, 'every military factory is on a line');
   assert.ok(count(ger) > divisionsBefore, `army grew: ${divisionsBefore} → ${count(ger)}`);
 });
+
+test('AutoAssign hands a human country to the AI logic once (UI rule R10)', () => {
+  const { content, map } = loadContentFromFolders([coreDir]);
+  const world = buildWorld(content, map!);
+  const state = createGameFromContent(content, map!, { setupId: '1936', seed: 7, world });
+  const s = new GameSession(state, 7, { world });
+  const ger = s.state.countryTags.indexOf('GER');
+  s.execute([{ type: 'SetHuman', country: 'GER', human: true }]);
+  const eco = s.state.economy[ger]!;
+  const pol = s.state.politics[ger]!;
+  eco.lines.length = 0;
+  eco.construction.length = 0;
+  pol.research = pol.research.map(() => null);
+  assert.deepEqual(s.execute([{ type: 'AutoAssign', country: 'GER', part: 'all' }]).rejected, []);
+  const ind = industry(s.state, world, ger);
+  assert.equal(
+    eco.lines.reduce((n, l) => n + l.factories, 0),
+    ind.military,
+    'no idle military factory',
+  );
+  assert.ok(eco.construction.length > 0, 'construction queued');
+  assert.ok(
+    pol.research.every((r) => r !== null),
+    'every research slot filled',
+  );
+  assert.equal(
+    s.execute([{ type: 'AutoAssign', country: 'GER', part: 'bogus' as 'all' }]).rejected[0]?.reason,
+    'Unknown part "bogus"',
+  );
+});

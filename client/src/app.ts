@@ -140,6 +140,8 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
   let engineTags: readonly string[] = [];
   let playerIndex = 0;
   let stacks: UnitStack[] = [];
+  let battles: Int32Array = new Int32Array(0);
+  let pulseTimer: ReturnType<typeof setTimeout> | 0 = 0;
   let placed: PlacedCounter[] = [];
   const selected = new Set<number>();
   let moveHandler: ((ids: number[], province: number) => void) | null = null;
@@ -216,7 +218,13 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     renderer.setHighlight(highlight);
     renderer.render(cam);
     labels.draw(cam);
-    placed = units.draw(cam, stacks, selected);
+    placed = units.draw(cam, stacks, selected, battles, performance.now());
+    // Keep the battle markers pulsing while any are on the map.
+    if (battles.length > 0 && !pulseTimer)
+      pulseTimer = setTimeout(() => {
+        pulseTimer = 0;
+        requestFrame();
+      }, 80);
     if (controls.pointer) updateHover(controls.pointer);
     statusbar.setZoom(`×${cam.zoom.toFixed(2)}`);
     statusbar.setPerf(
@@ -419,6 +427,7 @@ export function startApp(root: HTMLElement, options: AppOptions): AppHandle {
     setDate: (text) => topbar.setDate(text),
     setUnits(view) {
       stacks = groupUnits(view);
+      battles = view.battles;
       // Drop selected divisions that no longer exist.
       const alive = new Set(view.id);
       for (const id of [...selected]) if (!alive.has(id)) selected.delete(id);

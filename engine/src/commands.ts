@@ -1,3 +1,4 @@
+import { aiEconomyFor } from './ai-economy.ts';
 import { addDivision, divisionIndex } from './divisions.ts';
 import {
   addWarGoal,
@@ -23,6 +24,7 @@ import {
   canStartFocus,
   canTakeDecision,
   chooseEventOption,
+  aiFillResearch,
   takeDecision,
 } from './politics.ts';
 import { findPath } from './pathfinding.ts';
@@ -34,6 +36,9 @@ import type { World } from './world.ts';
  * logged, saved, replayed and (later) sent over the network. Provinces are dense province
  * indices; divisions are stable division ids.
  */
+export const AUTO_PARTS = ['production', 'construction', 'research', 'training', 'all'] as const;
+export type AutoPart = (typeof AUTO_PARTS)[number];
+
 export type Command =
   | { type: 'SetController'; province: number; country: string }
   | { type: 'SetOwner'; province: number; country: string }
@@ -49,6 +54,8 @@ export type Command =
   /** A human answers a faction invitation from `leader`. */
   | { type: 'AnswerInvite'; country: string; leader: string; accept: boolean }
   | { type: 'LeaveFaction'; country: string }
+  /** Hands part of the economy to the AI's logic once (UI rule R10). */
+  | { type: 'AutoAssign'; country: string; part: AutoPart }
   | { type: 'Guarantee'; country: string; target: string }
   | { type: 'RevokeGuarantee'; country: string; target: string }
   /** Ends a war; each side gets back the provinces it owns that the other controls. */
@@ -148,6 +155,11 @@ export function validateCommand(state: GameState, command: Command, world: World
             : 'No such invitation';
       }
       return null;
+    }
+    case 'AutoAssign': {
+      const a = country(command.country);
+      if (a <= NO_COUNTRY) return `Unknown country "${command.country}"`;
+      return AUTO_PARTS.includes(command.part) ? null : `Unknown part "${command.part}"`;
     }
     case 'CreateFaction':
     case 'LeaveFaction': {
@@ -324,6 +336,18 @@ export function applyCommand(state: GameState, command: Command, world: World): 
     case 'LeaveFaction':
       leaveFaction(state, country(command.country));
       return;
+    case 'AutoAssign': {
+      const c = country(command.country);
+      const p = command.part;
+      if (p === 'research' || p === 'all') aiFillResearch(state, world, c);
+      if (p !== 'research')
+        aiEconomyFor(state, world, c, {
+          construction: p === 'construction' || p === 'all',
+          production: p === 'production' || p === 'all',
+          training: p === 'training' || p === 'all',
+        });
+      return;
+    }
     case 'Guarantee':
       guarantee(state, world, country(command.country), country(command.target));
       return;

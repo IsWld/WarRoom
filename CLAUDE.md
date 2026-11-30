@@ -32,6 +32,13 @@ change a balance number or add a country, that is a bug.
   `engine/test/determinism.test.ts` must update the expected hash _on purpose_, with a note
   in the commit message.
 
+## UI rules (`client/`)
+
+- Every UI change follows `docs/design/ui-rules.md` (the Laws of UX applied to this game). Say
+  in the commit or PR which rules (R1–R16) the change touches and how it was checked.
+- Run the dev harness (`node tools/dev-harness.ts shots <dir>`) after UI changes and look at the
+  screenshots; it also prints the automated rule checks, which must all pass.
+
 ## TypeScript style
 
 - Strict mode, ES modules, relative imports **with** the `.ts` extension (Node runs the tests

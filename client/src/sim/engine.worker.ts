@@ -4,6 +4,7 @@
  */
 import { GameSession } from '../../../engine/src/session.ts';
 import { fromSnapshot } from '../../../engine/src/snapshot.ts';
+import { atWar } from '../../../engine/src/state.ts';
 import { countryView, type CountryView } from '../../../engine/src/view.ts';
 import type { FromWorker, ToWorker, UnitView } from './protocol.ts';
 
@@ -68,9 +69,30 @@ function unitView(s: GameSession): UnitView {
     owner: Uint16Array.from(d.owner.subarray(0, n)),
     location: Int32Array.from(d.location.subarray(0, n)),
     target,
+    battles: battleProvinces(s),
     strength: ratios(d.strength, (t) => templates[t]?.hp ?? 0),
     organization: ratios(d.organization, (t) => templates[t]?.organization ?? 0),
   };
+}
+
+function battleProvinces(s: GameSession): Int32Array {
+  const d = s.state.divisions;
+  const owners = new Map<number, number[]>();
+  for (let i = 0; i < d.count; i++) {
+    const list = owners.get(d.location[i]!);
+    if (list) {
+      if (!list.includes(d.owner[i]!)) list.push(d.owner[i]!);
+    } else owners.set(d.location[i]!, [d.owner[i]!]);
+  }
+  const out: number[] = [];
+  for (const [p, list] of owners) {
+    if (list.length < 2) continue;
+    let war = false;
+    for (let a = 0; a < list.length && !war; a++)
+      for (let b = a + 1; b < list.length && !war; b++) war = atWar(s.state, list[a]!, list[b]!);
+    if (war) out.push(p);
+  }
+  return Int32Array.from(out.sort((a, b) => a - b));
 }
 
 function unitBuffers(u: UnitView): Transferable[] {
@@ -81,6 +103,7 @@ function unitBuffers(u: UnitView): Transferable[] {
     u.target.buffer,
     u.strength.buffer,
     u.organization.buffer,
+    u.battles.buffer,
   ];
 }
 

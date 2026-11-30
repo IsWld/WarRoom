@@ -20,6 +20,8 @@ export interface UnitView {
   /** Share of the template's full strength / organization, 0–1000. */
   strength: Int32Array;
   organization: Int32Array;
+  /** Provinces where divisions of countries at war with each other stand together. */
+  battles: Int32Array;
 }
 
 export type ToWorker =

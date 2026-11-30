@@ -56,6 +56,8 @@ export interface GameController {
   onView(listener: (view: CountryView | null) => void): void;
   /** Province where the player's new divisions deploy: their highest-value province, or -1. */
   deployProvince(): number;
+  /** The in-game date as shown in the top bar. */
+  dateText(): string;
   /** Tags of countries that own land. */
   liveCountries(): string[];
   /** Debug/test helper: province ids (from provinces.csv) owned by a country. */
@@ -108,10 +110,12 @@ export async function startGame(options: GameOptions): Promise<GameController> {
   let lastView: CountryView | null = null;
   const changed = () => listeners.forEach((l) => l());
 
+  let dateText = '';
   const showDate = (tick: number) => {
     const d = tickToDate(tick, startDay);
     const iso = `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
-    app.setDate(`${String(d.hour).padStart(2, '0')}:00, ${formatLongDate(iso)}`);
+    dateText = formatLongDate(iso);
+    app.setDate(`${String(d.hour).padStart(2, '0')}:00, ${dateText}`);
   };
 
   const sim = new SimClient({
@@ -279,6 +283,7 @@ export async function startGame(options: GameOptions): Promise<GameController> {
       }
       return best;
     },
+    dateText: () => dateText,
     liveCountries() {
       const seen = new Set<number>(owner);
       return tags.filter((_, i) => i > 0 && seen.has(i));
