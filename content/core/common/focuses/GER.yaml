@@ -898,7 +898,8 @@ focuses:
     x: 8
     y: 3
     prerequisites: [[ger_reichspakt]]
-    available: { tension_above: 0.3 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.3 }, { date_after: '1939-01-01' }] }
     effects:
       - create_war_goal: { target: POL, type: conquest }
       - add_war_support: 0.1
@@ -1106,7 +1107,8 @@ focuses:
     x: 10
     y: 4
     prerequisites: [[ger_guarantee_central_europe]]
-    available: { tension_above: 0.4 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.4 }, { date_after: '1939-09-01' }] }
     effects:
       - join_faction_of: ENG
       - if:

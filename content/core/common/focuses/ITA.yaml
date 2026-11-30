@@ -577,7 +577,8 @@ focuses:
     x: 6
     y: 4
     prerequisites: [[ita_danubian_guarantees]]
-    available: { tension_above: 0.4 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.4 }, { date_after: '1939-09-01' }] }
     effects:
       - join_faction_of: ENG
       - if:
@@ -904,7 +905,8 @@ focuses:
     x: 10
     y: 1
     prerequisites: [[ita_new_roman_empire]]
-    available: { tension_above: 0.3 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.3 }, { date_after: '1939-06-01' }] }
     effects:
       - create_war_goal: { target: FRA, type: conquest }
   - id: ita_strike_at_suez
