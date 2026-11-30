@@ -3,6 +3,8 @@
 #   path_CZE_resistance     - the army and the Hodža cabinet resolve to fight whatever the allies do
 #   path_CZE_accommodation  - the Agrarian right seeks neutrality and an understanding with Berlin
 # The Munich crisis itself is an event chain (events/1938.yaml).
+# Every path runs to 1945: the historical one through the London exile government, the Slovak
+# National Uprising and the Prague Uprising of May 1945.
 
 spirits:
   - id: cze_border_fortifications
@@ -17,6 +19,10 @@ spirits:
     name: A Neutral Republic
     description: Prague leaves the French system and seeks safety in neutrality.
     modifiers: { stability: 0.05, war_support: -0.1 }
+  - id: cze_exile_government
+    name: The London Government
+    description: President Beneš and the exile government speak for a country under occupation.
+    modifiers: { war_support: 0.1, political_power_gain: 0.05 }
 
 focuses:
   - id: cze_benes
@@ -79,6 +85,120 @@ focuses:
     available: { has_global_flag: sudeten_crisis }
     effects:
       - add_stability: 0.05
+  - id: cze_second_republic
+    name: The Second Republic
+    description: Beneš resigns. Hácha presides over a smaller, frightened state.
+    country: CZE
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 4
+    prerequisites: [[cze_trust_in_france]]
+    available: { has_global_flag: munich_agreement }
+    effects:
+      - add_stability: -0.05
+      - add_political_power: 50
+  - id: cze_exile_government
+    name: The Exile Government
+    description: Beneš forms a national committee in Paris, then a government in London.
+    country: CZE
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 5
+    prerequisites: [[cze_second_republic, cze_trust_in_france]]
+    available:
+      date_after: '1939-03-15'
+      any:
+        - { has_global_flag: prague_occupied }
+        - { has_capitulated: CZE }
+        - { has_war_with: GER }
+    effects:
+      - add_spirit: cze_exile_government
+  - id: cze_army_abroad
+    name: The Czechoslovak Army Abroad
+    description: A division in France, then a brigade and RAF squadrons in Britain.
+    country: CZE
+    days: 49
+    ai_weight: 85
+    x: 1
+    y: 6
+    prerequisites: [[cze_exile_government]]
+    available: { date_after: '1940-01-01' }
+    effects:
+      - ENG: { add_manpower: 10000 }
+      - add_war_support: 0.05
+  - id: cze_operation_anthropoid
+    name: Operation Anthropoid
+    description: Two paratroopers from London kill Reinhard Heydrich in Prague.
+    country: CZE
+    days: 35
+    ai_weight: 90
+    x: 3
+    y: 6
+    prerequisites: [[cze_exile_government]]
+    available: { date_after: '1942-05-27' }
+    effects:
+      - add_war_support: 0.1
+      - GER: { add_stability: -0.02 }
+  - id: cze_moscow_treaty
+    name: The Moscow Treaty
+    description: Beneš signs a treaty of friendship with Stalin for after the war.
+    country: CZE
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[cze_army_abroad, cze_operation_anthropoid]]
+    available: { date_after: '1943-12-12' }
+    effects:
+      - add_political_power: 50
+  - id: cze_slovak_uprising
+    name: The Slovak National Uprising
+    description: Slovak army units and partisans rise at Banská Bystrica.
+    country: CZE
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 8
+    prerequisites: [[cze_moscow_treaty]]
+    available: { date_after: '1944-08-29', SOV: { has_war_with: GER } }
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: slovakia }
+      - add_war_support: 0.1
+  - id: cze_kosice_programme
+    name: The Košice Programme
+    description: The first government on liberated soil, a National Front with the Communists strong.
+    country: CZE
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 9
+    prerequisites: [[cze_slovak_uprising]]
+    available: { date_after: '1945-04-05' }
+    effects:
+      - remove_spirit: cze_exile_government
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: cze_prague_uprising
+    name: The Prague Uprising
+    description: On 5 May Prague rises against the German garrison.
+    country: CZE
+    days: 7
+    ai_weight: 100
+    x: 2
+    y: 10
+    prerequisites: [[cze_kosice_programme, cze_moscow_treaty]]
+    available: { date_after: '1945-05-05' }
+    effects:
+      - if:
+          limit:
+            country_exists: GER
+            is_subject: false
+            not: { any: [{ has_war_with: GER }, { is_in_faction_with: GER }] }
+          then: [{ declare_war_on: GER }]
+      - add_divisions: { template: infantry_division, count: 2, state: bohemia }
+      - add_war_support: 0.1
 
   - id: cze_hodza
     name: Defend the Republic
@@ -116,6 +236,55 @@ focuses:
     prerequisites: [[cze_national_redoubt]]
     effects:
       - join_faction_of: SOV
+  - id: cze_moravian_gate
+    name: Hold the Moravian Gate
+    description: Close the low ground between Bohemia and Slovakia.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[cze_appeal_to_moscow]]
+    effects:
+      - add_building: { state: moravia_silesia, building: fort, levels: 2 }
+      - add_building: { state: slovakia, building: fort, levels: 1 }
+  - id: cze_slovak_redoubt
+    name: Fight On from Slovakia
+    description: If Bohemia falls, the army falls back into the Slovak mountains.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[cze_moravian_gate]]
+    effects:
+      - add_building: { state: east_slovakia, building: fort, levels: 2 }
+      - add_divisions: { template: mountain_division, count: 2, state: slovakia }
+  - id: cze_soviet_aid
+    name: Soviet Aircraft and Advisers
+    description: Soviet arms reach Czechoslovakia through Romania.
+    country: CZE
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[cze_slovak_redoubt]]
+    available: { any: [{ is_in_faction_with: SOV }, { has_war_with: GER }] }
+    effects:
+      - add_equipment: { infantry_equipment: 2000, artillery_equipment: 100 }
+  - id: cze_national_front
+    name: The National Front
+    description: The parties that fought together govern together, the Communists first among them.
+    country: CZE
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[cze_soviet_aid]]
+    available: { date_after: '1945-04-05' }
+    effects:
+      - set_ideology: communism
+      - add_stability: 0.05
 
   - id: cze_agrarian_right
     name: The Agrarian Right
@@ -153,6 +322,58 @@ focuses:
     prerequisites: [[cze_neutrality]]
     effects:
       - join_faction_of: GER
+  - id: cze_skoda_for_the_reich
+    name: Škoda for the Reich
+    description: The arms works fill German orders and stay in Czech hands.
+    country: CZE
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[cze_german_alignment]]
+    effects:
+      - add_building: { state: bohemia, building: civilian_factory, levels: 1 }
+      - add_political_power: 25
+  - id: cze_slovak_settlement
+    name: The Slovak Settlement
+    description: Slovakia gets its own parliament and stays inside the state.
+    country: CZE
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[cze_skoda_for_the_reich]]
+    effects:
+      - add_stability: 0.1
+  - id: cze_junior_partner
+    name: Garrison Duty in the East
+    description: Czechoslovak divisions guard the German rear in Russia.
+    country: CZE
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[cze_slovak_settlement]]
+    available: { date_after: '1941-06-22', GER: { has_war_with: SOV } }
+    effects:
+      - add_political_power: 50
+      - GER: { add_manpower: 20000 }
+  - id: cze_leave_the_axis
+    name: Leave the Sinking Ship
+    description: With the Red Army in the Carpathians, Prague breaks with Berlin.
+    country: CZE
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[cze_junior_partner]]
+    available: { date_after: '1944-08-23', SOV: { has_war_with: GER } }
+    effects:
+      - leave_faction: true
+      - white_peace: SOV
+      - white_peace: ENG
+      - white_peace: USA
+      - add_stability: -0.05
 
   - id: cze_lt35
     name: The LT vz. 35

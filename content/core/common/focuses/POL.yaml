@@ -3,6 +3,9 @@
 #   path_POL_nationalist - Dmowski's National Democrats take power: Intermarium and a Greater Poland
 #   path_POL_democratic  - the Centrolew opposition restores parliamentary rule and a French alliance
 # German demands over Danzig arrive as an event (events/1939.yaml).
+# Every path runs to 1945. Poland usually capitulates in 1939; it keeps taking focuses only
+# while it holds land, so the exile, Home Army and Warsaw Uprising focuses are gated on
+# has_capitulated or on the war still going on, not on owning Warsaw.
 
 spirits:
   - id: pol_central_industrial_region
@@ -21,6 +24,14 @@ spirits:
     name: Parliamentary Democracy
     description: The Sejm regains its powers; the minorities are courted, not coerced.
     modifiers: { stability: 0.1, political_power_gain: -0.1 }
+  - id: pol_government_in_exile
+    name: The Government in Exile
+    description: The legal government of Poland carries on the war from abroad.
+    modifiers: { war_support: 0.1, stability: 0.05 }
+  - id: pol_underground_state
+    name: The Underground State
+    description: Secret schools, courts and an army answer to the government in exile.
+    modifiers: { division_defense: 0.1, war_support: 0.05 }
 
 focuses:
   - id: pol_sanation
@@ -114,6 +125,125 @@ focuses:
     effects:
       - add_manpower: 300000
       - add_spirit: national_mobilization
+  - id: pol_government_in_exile
+    name: The Government in Exile
+    description: Sikorski forms a government in France and carries it on to London.
+    country: POL
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 5
+    prerequisites: [[pol_general_mobilisation, pol_defend_the_corridor]]
+    available:
+      date_after: '1939-09-17'
+      any: [{ has_capitulated: POL }, { has_war_with: GER }, { has_war_with: SOV }]
+    effects:
+      - add_spirit: pol_government_in_exile
+      - add_political_power: 25
+  - id: pol_armed_forces_in_the_west
+    name: The Polish Armed Forces in the West
+    description: Divisions re-formed in France and Scotland fight under British command.
+    country: POL
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 6
+    prerequisites: [[pol_government_in_exile]]
+    available: { date_after: '1940-01-01' }
+    effects:
+      - add_war_support: 0.05
+      - ENG: { add_manpower: 30000 }
+  - id: pol_home_army
+    name: The Home Army
+    description: The Union of Armed Struggle becomes the Armia Krajowa.
+    country: POL
+    days: 49
+    ai_weight: 95
+    x: 2
+    y: 6
+    prerequisites: [[pol_government_in_exile]]
+    available: { date_after: '1942-02-14' }
+    effects:
+      - add_spirit: pol_underground_state
+  - id: pol_anders_army
+    name: The Anders Army
+    description: Polish prisoners released from Soviet camps march out through Persia.
+    country: POL
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 6
+    prerequisites: [[pol_government_in_exile]]
+    available: { date_after: '1941-08-14', GER: { has_war_with: SOV } }
+    effects:
+      - add_manpower: 40000
+      - add_war_support: 0.05
+  - id: pol_operation_tempest
+    name: Operation Tempest
+    description: As the Red Army arrives, the Home Army rises to free each town first.
+    country: POL
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 7
+    prerequisites: [[pol_home_army]]
+    available: { date_after: '1944-01-04', SOV: { has_war_with: GER } }
+    effects:
+      - add_war_support: 0.1
+      - add_manpower: 30000
+  - id: pol_warsaw_uprising
+    name: The Warsaw Uprising
+    description: On 1 August the Home Army rises in Warsaw. The Red Army stops across the Vistula.
+    country: POL
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 8
+    prerequisites: [[pol_operation_tempest]]
+    available: { date_after: '1944-08-01', SOV: { has_war_with: GER } }
+    effects:
+      - if:
+          limit:
+            country_exists: GER
+            is_subject: false
+            not: { any: [{ has_war_with: GER }, { is_in_faction_with: GER }] }
+          then: [{ declare_war_on: GER }]
+      - add_divisions: { template: infantry_division, count: 3, state: warsaw }
+      - add_war_support: 0.1
+      - add_stability: -0.05
+  - id: pol_yalta
+    name: The Yalta Settlement
+    description: >-
+      The Big Three move Poland west and leave the London government out. A Provisional
+      Government of National Unity is formed in Moscow's shadow.
+    country: POL
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 9
+    prerequisites: [[pol_warsaw_uprising]]
+    mutually_exclusive: [pol_london_returns]
+    available: { date_after: '1945-06-28' }
+    effects:
+      - remove_spirit: pol_government_in_exile
+      - set_ideology: communism
+      - add_stability: -0.05
+
+  - id: pol_london_returns
+    name: The London Government Returns
+    description: With the Soviet Union beaten in the East, the exiles come home to a free Poland.
+    country: POL
+    days: 35
+    ai_weight: 90
+    x: 3
+    y: 9
+    prerequisites: [[pol_home_army]]
+    mutually_exclusive: [pol_yalta]
+    available: { date_after: '1945-05-08', has_capitulated: SOV }
+    effects:
+      - remove_spirit: pol_government_in_exile
+      - set_ideology: democratic
+      - add_stability: 0.1
 
   - id: pol_endecja
     name: The National Democrats
@@ -153,6 +283,58 @@ focuses:
     prerequisites: [[pol_intermarium]]
     effects:
       - create_war_goal: { target: LIT, type: puppet }
+  - id: pol_national_armed_forces
+    name: The National Armed Forces
+    description: The camp of Great Poland raises its own regiments of reservists.
+    country: POL
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[pol_greater_poland]]
+    effects:
+      - add_manpower: 100000
+      - add_spirit: national_mobilization
+  - id: pol_against_both
+    name: Against Germany and Russia Alike
+    description: Fortify both frontiers; Poland trusts neither neighbour.
+    country: POL
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[pol_national_armed_forces]]
+    effects:
+      - add_building: { state: pomorze, building: fort, levels: 2 }
+      - add_building: { state: bialystok, building: fort, levels: 2 }
+  - id: pol_danzig_is_polish
+    name: Danzig Is Polish
+    description: Answer the German demands by taking the Free City first.
+    country: POL
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[pol_against_both]]
+    available: { has_global_flag: danzig_crisis, country_exists: DNZ }
+    effects:
+      - create_war_goal: { target: DNZ, type: puppet }
+      - add_war_support: 0.1
+  - id: pol_nation_underground
+    name: The Nation Underground
+    description: The nationalists fight the occupiers and the Communists alike.
+    country: POL
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[pol_danzig_is_polish]]
+    available:
+      date_after: '1940-01-01'
+      any: [{ has_capitulated: POL }, { has_war_with: GER }, { has_war_with: SOV }]
+    effects:
+      - add_spirit: pol_underground_state
+      - add_manpower: 30000
 
   - id: pol_centrolew
     name: The Centrolew
@@ -193,6 +375,59 @@ focuses:
       - if:
           limit: { is_in_faction: false }
           then: [{ join_faction_of: ENG }]
+  - id: pol_soviet_transit
+    name: Soviet Transit Rights
+    description: Warsaw lets the Red Army cross Poland if Germany attacks. Moscow guarantees the border.
+    country: POL
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[pol_french_alliance]]
+    available: { date_after: '1939-04-01' }
+    effects:
+      - SOV: { give_guarantee: POL }
+      - add_stability: -0.05
+      - add_war_support: 0.05
+  - id: pol_peasant_battalions
+    name: The Peasant Battalions
+    description: The Peasant Party trains its youth as a territorial militia.
+    country: POL
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[pol_soviet_transit]]
+    effects:
+      - add_manpower: 50000
+      - add_tech: defensive_doctrine_1
+  - id: pol_democratic_underground
+    name: The Democratic Underground
+    description: The parties of the Centrolew run the resistance as a parliament in hiding.
+    country: POL
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[pol_peasant_battalions]]
+    available:
+      date_after: '1940-01-01'
+      any: [{ has_capitulated: POL }, { has_war_with: GER }]
+    effects:
+      - add_spirit: pol_underground_state
+  - id: pol_free_elections
+    name: Free Elections
+    description: Poland votes freely at last.
+    country: POL
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[pol_democratic_underground]]
+    available: { date_after: '1945-05-08' }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 50
 
   - id: pol_7tp
     name: The 7TP Tank

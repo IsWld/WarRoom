@@ -1,6 +1,7 @@
 # Germany, 1936 scenario. One historical path (National Socialist expansion) and three
 # alternate histories that branch at the root and exclude each other:
-#   path_GER_historical  - Remilitarise the Rhineland: the road to war, 1936-41
+#   path_GER_historical  - Remilitarise the Rhineland: the road to war, Barbarossa, total war
+#                          and the collapse of 1945 (with a late 20 July branch)
 #   path_GER_military    - the Beck-Oster circle removes Hitler and installs a military regency
 #   path_GER_kaiserreich - the army restores the Hohenzollern monarchy
 #   path_GER_democratic  - the anti-Nazi opposition restores parliamentary government
@@ -37,6 +38,56 @@ spirits:
     name: Schacht's New Plan
     description: Clearing trade with south-eastern Europe pays for slower, sounder rearmament.
     modifiers: { production_output: 0.05, consumer_goods: 0.02, stability: 0.03 }
+  - id: ger_speer_ministry
+    name: Speer's Armaments Ministry
+    description: Central planning committees, standard designs and longer shifts raise arms output.
+    modifiers: { production_output: 0.1, construction_speed: 0.05 }
+  - id: ger_total_war
+    name: Total War
+    description: Luxury trades closed, women conscripted for labour, everything for the front.
+    modifiers:
+      {
+        production_output: 0.1,
+        consumer_goods: -0.05,
+        stability: -0.05,
+        recruitable_population: 0.005,
+      }
+  - id: ger_defence_of_the_reich
+    name: Defence of the Reich
+    description: Flak belts, night fighters and fortress units guard the homeland.
+    modifiers: { division_defense: 0.1, war_support: 0.05 }
+  - id: ger_wonder_weapons
+    name: Wonder Weapons
+    description: Rockets and jets absorb scarce engineers but keep hope alive.
+    modifiers: { research_speed: 0.1, war_support: 0.05, production_output: -0.03 }
+  - id: ger_volkssturm
+    name: The Volkssturm
+    description: Old men and boys fill the gaps in the line.
+    modifiers: { recruitable_population: 0.01, division_attack: -0.05 }
+  - id: ger_valkyrie_government
+    name: The Goerdeler Government
+    description: The conspirators rule with the army behind them and a shaken country in front.
+    modifiers: { stability: -0.05, war_support: -0.15, political_power_gain: 0.15 }
+  - id: ger_motorised_army
+    name: A Motorised Army
+    description: The General Staff trades horses for lorries and half-tracks.
+    modifiers: { division_speed: 0.1 }
+  - id: ger_civilian_chancellery
+    name: The Civilian Chancellery
+    description: A constitutional government with the army as its guarantor, not its master.
+    modifiers: { stability: 0.05, political_power_gain: 0.1, consumer_goods: 0.02 }
+  - id: ger_imperial_federation
+    name: Imperial Federation
+    description: One market and one federal council from the Rhine to the Carpathians.
+    modifiers: { production_output: 0.05, stability: 0.05 }
+  - id: ger_citizen_army
+    name: Citizens in Uniform
+    description: A conscript army sworn to the constitution, trained for defence.
+    modifiers: { division_defense: 0.1, war_support: 0.05 }
+  - id: ger_coal_and_steel
+    name: The Coal and Steel Community
+    description: The heavy industry of the Rhine is pooled with France and the Low Countries.
+    modifiers: { production_output: 0.08, construction_speed: 0.05 }
 
 focuses:
   # ------------------------------------------------------------- historical path (x 0-4)
@@ -261,8 +312,330 @@ focuses:
       - clear_global_flag: molotov_ribbentrop_pact
       - create_war_goal: { target: SOV, type: conquest }
       - declare_war_on: SOV
+  - id: ger_tripartite_pact
+    name: The Tripartite Pact
+    description: Germany, Italy and Japan divide the world into spheres and warn off the United States.
+    country: GER
+    days: 35
+    ai_weight: 92
+    x: 3
+    y: 9
+    prerequisites: [[ger_fall_gelb]]
+    available: { date_after: '1940-09-20' }
+    effects:
+      - set_global_flag: tripartite_pact
+      - add_political_power: 75
+      - add_tension: 0.02
+  - id: ger_operation_marita
+    name: Operation Marita
+    description: Rescue the Italians in Albania and clear the British out of Greece before the war in the east.
+    country: GER
+    days: 35
+    ai_weight: 93
+    x: 3
+    y: 10
+    prerequisites: [[ger_tripartite_pact]]
+    available: { date_after: '1941-03-01' }
+    effects:
+      - set_global_flag: operation_marita
+      - add_war_support: 0.03
+      - if:
+          limit: { country_exists: GRE, not: { has_war_with: GRE } }
+          then:
+            - create_war_goal: { target: GRE, type: conquest }
+            - declare_war_on: GRE
+  - id: ger_afrika_korps
+    name: The Afrika Korps
+    description: Rommel lands at Tripoli with two divisions, under nominal Italian command, to stop the collapse in Libya.
+    country: GER
+    days: 35
+    ai_weight: 91
+    x: 4
+    y: 10
+    prerequisites: [[ger_tripartite_pact]]
+    available: { date_after: '1941-01-20', ITA: { has_war_with: ENG } }
+    effects:
+      - set_global_flag: afrika_korps
+      - add_war_support: 0.02
+      - ITA:
+          add_equipment: { motorized_equipment: 300, light_tank_equipment: 100 }
+          add_divisions: { template: motorized_division, count: 2, state: tripolitania }
+  - id: ger_operation_typhoon
+    name: Operation Typhoon
+    description: One last push on Moscow before the autumn mud and the winter close in.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 10
+    prerequisites: [[ger_barbarossa]]
+    available: { date_after: '1941-09-30' }
+    effects:
+      - add_war_support: 0.03
+      - if:
+          limit: { has_war_with: SOV }
+          then:
+            - add_equipment: { infantry_equipment: 2000, motorized_equipment: 300 }
+          else:
+            - add_political_power: 50
+  - id: ger_speer_ministry
+    name: Speer's Armaments Ministry
+    description: Todt is dead. His young successor rationalises the war industry and output climbs.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 0
+    y: 11
+    prerequisites: [[ger_operation_typhoon]]
+    available: { date_after: '1942-02-08' }
+    effects:
+      - add_spirit: ger_speer_ministry
+      - add_building: { state: westphalia_and_rhineland, building: military_factory, levels: 2 }
+      - add_building: { state: silesia, building: military_factory, levels: 1 }
+  - id: ger_case_blue
+    name: Fall Blau
+    description: Drive for the Volga and the oil of the Caucasus.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 11
+    prerequisites: [[ger_operation_typhoon]]
+    available: { date_after: '1942-05-28' }
+    effects:
+      - add_war_support: 0.03
+      - if:
+          limit: { has_war_with: SOV }
+          then:
+            - add_equipment: { infantry_equipment: 2500, artillery_equipment: 300 }
+  - id: ger_atlantic_wall
+    name: The Atlantic Wall
+    description: Directive 40 orders concrete batteries and bunkers along the whole western coast.
+    country: GER
+    days: 35
+    ai_weight: 86
+    x: 2
+    y: 11
+    prerequisites: [[ger_operation_typhoon]]
+    available: { date_after: '1942-03-23' }
+    effects:
+      - add_building: { state: schleswig_holstein, building: fort, levels: 2 }
+      - add_building: { state: hanover, building: fort, levels: 1 }
+      - if:
+          limit: { owns_state: normandy }
+          then: [{ add_building: { state: normandy, building: fort, levels: 2 } }]
+      - if:
+          limit: { owns_state: nord_and_picardy }
+          then: [{ add_building: { state: nord_and_picardy, building: fort, levels: 2 } }]
+      - if:
+          limit: { owns_state: brittany }
+          then: [{ add_building: { state: brittany, building: fort, levels: 1 } }]
+  - id: ger_stalingrad_aftermath
+    name: After Stalingrad
+    description: The Sixth Army is gone. Three days of national mourning, then the call for sacrifice.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 12
+    prerequisites: [[ger_case_blue]]
+    available: { date_after: '1943-01-31' }
+    effects:
+      - add_stability: -0.05
+      - add_manpower: 200000
+      - if:
+          limit: { has_war_with: SOV }
+          then: [{ add_war_support: -0.05 }]
+  - id: ger_total_war
+    name: Total War
+    description: Goebbels asks the Sportpalast whether it wants total war. Shops close and women go to the factories.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 0
+    y: 13
+    prerequisites: [[ger_speer_ministry], [ger_stalingrad_aftermath]]
+    available: { date_after: '1943-02-18' }
+    effects:
+      - add_spirit: ger_total_war
+      - add_war_support: 0.05
+      - add_manpower: 150000
+  - id: ger_operation_citadel
+    name: Operation Citadel
+    description: Pinch off the Kursk salient with the new Panthers and Tigers.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 13
+    prerequisites: [[ger_stalingrad_aftermath]]
+    available: { date_after: '1943-07-01' }
+    effects:
+      - add_tech: infantry_weapons_2
+      - add_equipment: { light_tank_equipment: 400, artillery_equipment: 300 }
+  - id: ger_fall_achse
+    name: Fall Achse
+    description: Italy has changed sides. Disarm its army and hold the peninsula with Mussolini's new republic.
+    country: GER
+    days: 21
+    ai_weight: 99
+    x: 3
+    y: 13
+    prerequisites: [[ger_stalingrad_aftermath]]
+    available:
+      date_after: '1943-07-25'
+      ITA: { has_completed_focus: ita_armistice }
+    effects:
+      - add_war_support: 0.03
+      - if:
+          limit: { country_exists: ITA, not: { has_war_with: ITA } }
+          then:
+            - create_war_goal: { target: ITA, type: conquest }
+            - declare_war_on: ITA
+      - if:
+          limit: { country_exists: RSI }
+          then:
+            - RSI:
+                add_divisions: { template: infantry_division, count: 4, state: lombardy }
+                add_stability: 0.1
+  - id: ger_defence_of_the_reich
+    name: Defence of the Reich
+    description: Fighters, flak and fortress engineers pulled home to shield German cities and the frontier.
+    country: GER
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 14
+    prerequisites: [[ger_operation_citadel]]
+    available: { date_after: '1943-10-15' }
+    effects:
+      - add_spirit: ger_defence_of_the_reich
+      - add_building: { state: berlin, building: fort, levels: 1 }
+      - add_building: { state: east_prussia, building: fort, levels: 2 }
+  - id: ger_wonder_weapons
+    name: Wonder Weapons
+    description: The V-1, the V-2 and the jet fighter. Propaganda promises they will turn the war.
+    country: GER
+    days: 35
+    ai_weight: 88
+    x: 2
+    y: 14
+    prerequisites: [[ger_total_war]]
+    available: { date_after: '1944-03-01' }
+    effects:
+      - add_spirit: ger_wonder_weapons
+      - add_war_support: 0.03
+  - id: ger_july_20
+    name: The Twentieth of July
+    description: Stauffenberg's briefcase is under the map table at the Wolf's Lair.
+    country: GER
+    days: 14
+    ai_weight: 95
+    x: 1
+    y: 15
+    prerequisites: [[ger_defence_of_the_reich]]
+    available: { date_after: '1944-07-06' }
+    effects:
+      - set_global_flag: july_20_plot
+      - add_stability: -0.05
+  - id: ger_valkyrie_fails
+    name: The Führer Survives
+    description: The table leg took the blast. Thousands are arrested and the party takes over the army.
+    country: GER
+    days: 35
+    ai_weight: 95
+    x: 0
+    y: 16
+    prerequisites: [[ger_july_20]]
+    mutually_exclusive: [ger_valkyrie_succeeds]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 100
+      - add_war_support: -0.03
+  - id: ger_valkyrie_succeeds
+    name: Operation Valkyrie
+    description: Hitler is dead. The Replacement Army arrests the SS and Goerdeler forms a government.
+    country: GER
+    days: 35
+    ai_weight: 2
+    x: 2
+    y: 16
+    prerequisites: [[ger_july_20]]
+    mutually_exclusive: [ger_valkyrie_fails]
+    effects:
+      - set_flag: ger_valkyrie_government
+      - set_ideology: neutrality
+      - remove_spirit: ger_lebensraum
+      - add_spirit: ger_valkyrie_government
+      - add_stability: -0.1
+  - id: ger_volkssturm
+    name: The Volkssturm
+    description: Every man from sixteen to sixty with a rifle or a Panzerfaust.
+    country: GER
+    days: 35
+    ai_weight: 95
+    x: 0
+    y: 17
+    prerequisites: [[ger_valkyrie_fails]]
+    available: { date_after: '1944-09-25' }
+    effects:
+      - add_spirit: ger_volkssturm
+      - add_divisions: { template: infantry_division, count: 4, state: berlin }
+      - add_divisions: { template: infantry_division, count: 2, state: east_prussia }
+  - id: ger_wacht_am_rhein
+    name: Wacht am Rhein
+    description: The last reserves strike through the Ardennes for Antwerp.
+    country: GER
+    days: 21
+    ai_weight: 95
+    x: 0
+    y: 18
+    prerequisites: [[ger_volkssturm]]
+    available: { date_after: '1944-11-25' }
+    effects:
+      - add_war_support: 0.05
+      - add_divisions: { template: panzer_division, count: 2, state: westphalia_and_rhineland }
+      - add_equipment: { light_tank_equipment: 300, motorized_equipment: 300 }
+  - id: ger_festung_berlin
+    name: Fortress Berlin
+    description: The capital will be defended street by street to the last round.
+    country: GER
+    days: 35
+    ai_weight: 95
+    x: 0
+    y: 19
+    prerequisites: [[ger_wacht_am_rhein]]
+    available: { date_after: '1945-02-01' }
+    effects:
+      - add_building: { state: berlin, building: fort, levels: 3 }
+      - add_building: { state: brandenburg, building: fort, levels: 2 }
+      - add_divisions: { template: infantry_division, count: 3, state: berlin }
+      - add_stability: -0.05
+  - id: ger_armistice_in_the_west
+    name: Armistice in the West
+    description: Beck and Goerdeler offer London and Washington a ceasefire to hold the line in the east.
+    country: GER
+    days: 35
+    ai_weight: 2
+    x: 2
+    y: 17
+    prerequisites: [[ger_valkyrie_succeeds]]
+    effects:
+      - add_tension: -0.05
+      - if:
+          limit: { has_war_with: ENG }
+          then: [{ white_peace: ENG }]
+      - if:
+          limit: { has_war_with: USA }
+          then: [{ white_peace: USA }]
+      - if:
+          limit: { has_war_with: FRA }
+          then: [{ white_peace: FRA }]
+      - if:
+          limit: { has_war_with: SOV }
+          then: [{ add_war_support: 0.1 }]
 
-  # ------------------------------------------------- military regency path (x 6)
+  # ------------------------------------------------- military regency path (x 5-7)
   - id: ger_beck_oster
     name: The Beck-Oster Circle
     description: Army conservatives decide that Hitler will lead Germany into a war it cannot win.
@@ -327,8 +700,156 @@ focuses:
       - create_faction: Mitteleuropa
       - add_to_faction: AUS
       - add_to_faction: HUN
+  - id: ger_regency_council
+    name: The Regency Council
+    description: Beck heads a council of generals and officials until a constitution can be agreed.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 5
+    prerequisites: [[ger_mitteleuropa]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: ger_danzig_compromise
+    name: The Danzig Compromise
+    description: Danzig returns to the Reich by treaty; Poland keeps its port rights and the Corridor.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 5
+    y: 6
+    prerequisites: [[ger_regency_council]]
+    mutually_exclusive: [ger_short_war_poland]
+    available: { date_after: '1939-01-01' }
+    effects:
+      - add_tension: -0.02
+      - if:
+          limit: { country_exists: DNZ }
+          then: [{ annex_country: DNZ }]
+          else: [{ add_political_power: 50 }]
+  - id: ger_short_war_poland
+    name: A Short War with Poland
+    description: The generals accept a limited war for the Corridor if Warsaw will not talk, and stop at the old frontier.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[ger_regency_council]]
+    mutually_exclusive: [ger_danzig_compromise]
+    available: { date_after: '1939-01-01', country_exists: POL, tension_above: 0.4 }
+    effects:
+      - add_war_support: 0.05
+      - create_war_goal: { target: POL, type: conquest }
+      - declare_war_on: POL
+  - id: ger_peace_with_the_west
+    name: Peace with the West
+    description: No war with Britain and France. Settle every quarrel in the west at the conference table.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 7
+    prerequisites: [[ger_danzig_compromise, ger_short_war_poland]]
+    available: { date_after: '1939-09-01' }
+    effects:
+      - add_tension: -0.03
+      - add_stability: 0.05
+      - if:
+          limit: { has_war_with: ENG }
+          then: [{ white_peace: ENG }]
+      - if:
+          limit: { has_war_with: FRA }
+          then: [{ white_peace: FRA }]
+  - id: ger_motorise_the_army
+    name: Motorise the Army
+    description: Lorries and half-tracks instead of horses, bought at the pace the economy can bear.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 8
+    prerequisites: [[ger_peace_with_the_west]]
+    available: { date_after: '1940-03-01' }
+    effects:
+      - add_spirit: ger_motorised_army
+      - add_tech: infantry_weapons_2
+      - add_equipment: { motorized_equipment: 800 }
+  - id: ger_watch_on_the_east
+    name: Watch on the East
+    description: Fortify East Prussia and Silesia against the Red Army.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 9
+    prerequisites: [[ger_motorise_the_army]]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_building: { state: east_prussia, building: fort, levels: 2 }
+      - add_building: { state: silesia, building: fort, levels: 2 }
+      - add_building: { state: pomerania, building: fort, levels: 1 }
+  - id: ger_anti_bolshevik_front
+    name: The Anti-Bolshevik Front
+    description: With the west at peace, the generals turn on the Soviet Union before it is ready.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 5
+    y: 10
+    prerequisites: [[ger_watch_on_the_east]]
+    mutually_exclusive: [ger_armed_mediator]
+    available: { date_after: '1942-01-01', country_exists: SOV, tension_above: 0.5 }
+    effects:
+      - add_war_support: 0.1
+      - create_war_goal: { target: SOV, type: conquest }
+      - declare_war_on: SOV
+  - id: ger_armed_mediator
+    name: The Armed Mediator
+    description: Germany stays out of other people's wars and offers its good offices to both camps.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 7
+    y: 10
+    prerequisites: [[ger_watch_on_the_east]]
+    mutually_exclusive: [ger_anti_bolshevik_front]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_spirit: armed_neutrality
+      - add_political_power: 75
+  - id: ger_constitutional_assembly
+    name: A Constitutional Assembly
+    description: Delegates from the Länder draft a constitution with a strong president and a weak Reichstag.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 11
+    prerequisites: [[ger_anti_bolshevik_front, ger_armed_mediator]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 75
+  - id: ger_civilian_rule
+    name: Return to Civilian Rule
+    description: The regency ends. A civilian chancellor takes office and the generals go back to barracks.
+    country: GER
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 12
+    prerequisites: [[ger_constitutional_assembly]]
+    available: { date_after: '1944-01-01' }
+    effects:
+      - remove_spirit: ger_military_regency
+      - add_spirit: ger_civilian_chancellery
+      - add_stability: 0.05
 
-  # ----------------------------------------------------- Kaiserreich path (x 8)
+  # ----------------------------------------------------- Kaiserreich path (x 8-9)
   - id: ger_hohenzollern
     name: Call on the Crown Prince
     description: Monarchist officers and the Stahlhelm turn to Crown Prince Wilhelm.
@@ -377,12 +898,156 @@ focuses:
     x: 8
     y: 3
     prerequisites: [[ger_reichspakt]]
-    available: { tension_above: 0.3 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.3 }, { date_after: '1939-01-01' }] }
     effects:
       - create_war_goal: { target: POL, type: conquest }
       - add_war_support: 0.1
+  - id: ger_war_for_the_marches
+    name: The War for the Marches
+    description: Warsaw will not return the Corridor. The imperial army marches to take it.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 4
+    prerequisites: [[ger_eastern_marches]]
+    available: { date_after: '1939-01-01', country_exists: POL }
+    effects:
+      - add_war_support: 0.05
+      - if:
+          limit: { not: { has_war_with: POL } }
+          then:
+            - create_war_goal: { target: POL, type: conquest }
+            - declare_war_on: POL
+  - id: ger_louis_ferdinand
+    name: Louis Ferdinand's Constitution
+    description: The young prince who worked at Ford in Detroit becomes a constitutional emperor.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 5
+    prerequisites: [[ger_reichspakt]]
+    available: { date_after: '1939-06-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 75
+  - id: ger_imperial_navy
+    name: The Imperial Navy
+    description: Rebuild the High Seas Fleet in the yards of Kiel and Wilhelmshaven.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 9
+    y: 5
+    prerequisites: [[ger_reichspakt]]
+    available: { date_after: '1939-06-01' }
+    effects:
+      - add_building: { state: schleswig_holstein, building: dockyard, levels: 2 }
+      - add_building: { state: hanover, building: dockyard, levels: 1 }
+  - id: ger_mitteleuropa_customs_union
+    name: The Mitteleuropa Customs Union
+    description: One tariff from the Rhine to the Danube, with the mark as the common currency.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 6
+    prerequisites: [[ger_louis_ferdinand]]
+    available: { date_after: '1940-01-01' }
+    effects:
+      - add_building: { state: saxony, building: civilian_factory, levels: 2 }
+      - add_building: { state: bavaria, building: civilian_factory, levels: 1 }
+  - id: ger_colonial_conference
+    name: A Colonial Conference
+    description: Ask the powers to return the African colonies lost at Versailles, at the table rather than by war.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 7
+    prerequisites: [[ger_mitteleuropa_customs_union]]
+    available: { date_after: '1940-06-01' }
+    effects:
+      - set_global_flag: german_colonial_conference
+      - add_tension: -0.02
+      - add_political_power: 100
+  - id: ger_reichspakt_army
+    name: The Army of the Reichspakt
+    description: Common staff talks and standard weapons for the armies of the imperial league.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 9
+    y: 7
+    prerequisites: [[ger_imperial_navy], [ger_mitteleuropa_customs_union]]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_tech: defensive_doctrine_2
+      - add_divisions: { template: infantry_division, count: 3, state: berlin }
+  - id: ger_imperial_federation
+    name: An Imperial Federation
+    description: The German princes, Vienna and Budapest sit in one federal council under the Kaiser.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 8
+    prerequisites: [[ger_colonial_conference]]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_spirit: ger_imperial_federation
+  - id: ger_armed_empire
+    name: The Armed Neutral Empire
+    description: The empire keeps its sword sharp and its borders shut, and lets the others bleed.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 9
+    prerequisites: [[ger_imperial_federation]]
+    mutually_exclusive: [ger_crusade_in_the_east]
+    available: { date_after: '1942-06-01' }
+    effects:
+      - add_spirit: armed_neutrality
+      - add_building: { state: east_prussia, building: fort, levels: 2 }
+  - id: ger_crusade_in_the_east
+    name: The Crusade in the East
+    description: Throne and altar against Bolshevism. The empire marches to free the Baltic Germans and Ukraine.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 9
+    y: 9
+    prerequisites: [[ger_imperial_federation]]
+    mutually_exclusive: [ger_armed_empire]
+    available: { date_after: '1942-06-01', country_exists: SOV, tension_above: 0.5 }
+    effects:
+      - add_war_support: 0.1
+      - create_war_goal: { target: SOV, type: conquest }
+      - declare_war_on: SOV
+  - id: ger_peace_with_honour
+    name: Peace with Honour
+    description: The Kaiser offers his enemies peace on the frontiers of 1914 in the east.
+    country: GER
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 10
+    prerequisites: [[ger_armed_empire, ger_crusade_in_the_east]]
+    available: { date_after: '1944-06-01' }
+    effects:
+      - add_stability: 0.1
+      - add_tension: -0.03
+      - if:
+          limit: { has_war_with: SOV }
+          then: [{ white_peace: SOV }]
+      - if:
+          limit: { has_war_with: POL }
+          then: [{ white_peace: POL }]
 
-  # ---------------------------------------------------- democratic path (x 10)
+  # ---------------------------------------------------- democratic path (x 10-11)
   - id: ger_opposition
     name: The Anti-Nazi Opposition
     description: Social Democrats, the Centre and conservative dissidents bring the regime down.
@@ -442,12 +1107,137 @@ focuses:
     x: 10
     y: 4
     prerequisites: [[ger_guarantee_central_europe]]
-    available: { tension_above: 0.4 }
+    # Tension, or the date it rose historically, so paths that keep the peace don't stall.
+    available: { any: [{ tension_above: 0.4 }, { date_after: '1939-09-01' }] }
     effects:
       - join_faction_of: ENG
       - if:
           limit: { is_in_faction: false }
           then: [{ join_faction_of: FRA }]
+  - id: ger_rule_of_law
+    name: The Rule of Law
+    description: Close the camps, free the political prisoners and put the Gestapo's files before the courts.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 5
+    prerequisites: [[ger_guarantee_central_europe]]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: ger_labour_compact
+    name: Leber's Labour Compact
+    description: The free unions return and agree wages with the employers in exchange for industrial peace.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 5
+    prerequisites: [[ger_guarantee_central_europe]]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - add_building: { state: saxony, building: civilian_factory, levels: 2 }
+      - add_building: { state: hesse, building: civilian_factory, levels: 1 }
+  - id: ger_defensive_army
+    name: An Army for Defence
+    description: A conscript army trained to hold the frontiers, under civilian control.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 6
+    prerequisites: [[ger_rule_of_law]]
+    available: { date_after: '1939-01-01' }
+    effects:
+      - add_tech: defensive_doctrine_1
+      - add_building: { state: east_prussia, building: fort, levels: 2 }
+      - add_building: { state: silesia, building: fort, levels: 1 }
+  - id: ger_stand_with_the_west
+    name: Stand with the West
+    description: A democratic Germany will fight beside Britain and France if anyone attacks the peace of Europe.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 7
+    prerequisites: [[ger_defensive_army]]
+    available: { date_after: '1939-09-01' }
+    effects:
+      - add_spirit: ger_citizen_army
+      - add_war_support: 0.05
+  - id: ger_european_council
+    name: A European Council
+    description: Stresemann's old dream of a European union, revived in Berlin and Paris.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 7
+    prerequisites: [[ger_labour_compact]]
+    available: { date_after: '1940-01-01' }
+    effects:
+      - add_tension: -0.03
+      - add_political_power: 75
+  - id: ger_arsenal_of_the_entente
+    name: Arsenal of the Entente
+    description: The Ruhr builds guns and aircraft for every army that stands against aggression.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 8
+    prerequisites: [[ger_stand_with_the_west], [ger_european_council]]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_building: { state: westphalia_and_rhineland, building: military_factory, levels: 2 }
+      - add_building: { state: saxony_anhalt, building: military_factory, levels: 1 }
+  - id: ger_hold_the_vistula
+    name: Hold the Vistula
+    description: If the Red Army moves west, it will meet German and Polish divisions on the Vistula.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 9
+    prerequisites: [[ger_arsenal_of_the_entente]]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_building: { state: east_prussia, building: fort, levels: 1 }
+      - if:
+          limit: { has_war_with: SOV }
+          then:
+            - add_divisions: { template: infantry_division, count: 4, state: east_prussia }
+            - add_war_support: 0.05
+          else:
+            - add_manpower: 100000
+  - id: ger_coal_and_steel
+    name: The Coal and Steel Community
+    description: Pool the Ruhr, Lorraine and the Saar under one authority so they can never arm a war again.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 10
+    prerequisites: [[ger_hold_the_vistula]]
+    available: { date_after: '1943-06-01' }
+    effects:
+      - add_spirit: ger_coal_and_steel
+  - id: ger_western_republic
+    name: A Republic in the West
+    description: The second republic has survived. Germany is a founding member of the western order.
+    country: GER
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 11
+    prerequisites: [[ger_coal_and_steel]]
+    available: { date_after: '1944-09-01' }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 100
+      - set_flag: ger_western_republic
 
   # ------------------------------------------------------- industry (x 12-15)
   - id: ger_reichsautobahn

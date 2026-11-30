@@ -3,6 +3,8 @@
 #   path_ROM_iron_guard - Codreanu's Legion of the Archangel Michael takes power
 #   path_ROM_allied     - Titulescu's line: the Little Entente, France and collective security
 # The 1940 cessions (Bessarabia, northern Transylvania) arrive as events.
+# Every path runs to 1945. The historical path goes through Barbarossa, Odessa and Stalingrad
+# to King Michael's coup of 23 August 1944 (or, never for the historical AI, an early coup).
 
 spirits:
   - id: rom_royal_dictatorship
@@ -21,6 +23,10 @@ spirits:
     name: The Conducător
     description: Marshal Antonescu rules with the army behind him.
     modifiers: { stability: 0.1, war_support: 0.05 }
+  - id: rom_holy_war
+    name: The Holy War
+    description: Romania fights to recover Bessarabia and Bukovina and beyond the Dniester.
+    modifiers: { war_support: 0.1, recruitable_population: 0.005 }
 
 focuses:
   - id: rom_carol_ii
@@ -87,6 +93,175 @@ focuses:
     available: { date_after: '1940-11-20' }
     effects:
       - join_faction_of: GER
+  - id: rom_legionary_rebellion
+    name: Crush the Legionary Rebellion
+    description: The Iron Guard rises against Antonescu. The army puts it down in three days.
+    country: ROM
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 4
+    prerequisites: [[rom_join_axis]]
+    available: { date_after: '1941-01-21' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 25
+  - id: rom_cross_the_prut
+    name: Cross the Prut
+    description: '"Soldiers, I order you: cross the Prut!" Romania joins the war on the Soviet Union.'
+    country: ROM
+    days: 14
+    ai_weight: 95
+    x: 2
+    y: 5
+    prerequisites: [[rom_legionary_rebellion]]
+    available: { date_after: '1941-06-22', GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_spirit: rom_holy_war
+  - id: rom_bessarabia_recovered
+    name: Bessarabia Recovered
+    description: The lost provinces of 1940 are Romanian again.
+    country: ROM
+    days: 14
+    ai_weight: 90
+    x: 1
+    y: 6
+    prerequisites: [[rom_cross_the_prut]]
+    available: { controls_state: bessarabia }
+    effects:
+      - transfer_state: { state: bessarabia, to: ROOT }
+      - if:
+          limit: { controls_state: bukovina }
+          then: [{ transfer_state: { state: bukovina, to: ROOT } }]
+      - add_stability: 0.05
+  - id: rom_odessa
+    name: The Siege of Odessa
+    description: Two months and ninety thousand casualties to take the city.
+    country: ROM
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 6
+    prerequisites: [[rom_cross_the_prut]]
+    available:
+      has_war_with: SOV
+      any: [{ controls_state: odessa }, { date_after: '1941-10-16' }]
+    effects:
+      - add_war_support: 0.05
+      - add_stability: -0.03
+      - add_political_power: 50
+  - id: rom_stalingrad
+    name: Disaster at Stalingrad
+    description: The Third and Fourth Armies are broken on the Don and the Volga.
+    country: ROM
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[rom_bessarabia_recovered, rom_odessa]]
+    available: { date_after: '1942-11-19', has_war_with: SOV }
+    effects:
+      - add_war_support: -0.15
+      - add_stability: -0.05
+  - id: rom_cairo_talks
+    name: The Cairo Talks
+    description: Prince Știrbey brings the opposition's peace terms to the Allies.
+    country: ROM
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 8
+    prerequisites: [[rom_stalingrad, rom_odessa, rom_bessarabia_recovered]]
+    mutually_exclusive: [rom_early_coup]
+    available: { date_after: '1944-03-17' }
+    effects:
+      - add_political_power: 25
+      - set_flag: rom_secret_talks
+  - id: rom_king_michaels_coup
+    name: King Michael's Coup
+    description: On 23 August the King has Antonescu arrested and Romania changes sides.
+    country: ROM
+    days: 7
+    ai_weight: 100
+    x: 2
+    y: 9
+    prerequisites: [[rom_cairo_talks]]
+    available: { date_after: '1944-08-23' }
+    effects:
+      - leave_faction: true
+      - remove_spirit: rom_conducator
+      - remove_spirit: rom_holy_war
+      - set_ideology: neutrality
+      - white_peace: SOV
+      - white_peace: ENG
+      - white_peace: FRA
+      - white_peace: USA
+      - white_peace: GRE
+      - white_peace: YUG
+      - white_peace: POL
+      - if:
+          limit: { SOV: { has_war_with: GER } }
+          then:
+            - declare_war_on: GER
+            - join_faction_of: ENG
+  - id: rom_early_coup
+    name: An Early Coup
+    description: After Stalingrad the King and the generals do not wait for the Red Army.
+    country: ROM
+    days: 14
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_rom_historical }, factor: 0 }]
+    x: 3
+    y: 8
+    prerequisites: [[rom_stalingrad]]
+    mutually_exclusive: [rom_cairo_talks]
+    available: { date_after: '1943-02-02' }
+    effects:
+      - leave_faction: true
+      - remove_spirit: rom_conducator
+      - remove_spirit: rom_holy_war
+      - set_ideology: neutrality
+      - white_peace: SOV
+      - white_peace: ENG
+      - white_peace: FRA
+      - white_peace: USA
+      - white_peace: GRE
+      - white_peace: YUG
+      - white_peace: POL
+      - if:
+          limit: { SOV: { has_war_with: GER } }
+          then:
+            - declare_war_on: GER
+            - join_faction_of: ENG
+  - id: rom_northern_transylvania
+    name: Northern Transylvania
+    description: Romanian and Soviet troops clear the territory lost in the Second Vienna Award.
+    country: ROM
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 10
+    prerequisites: [[rom_king_michaels_coup, rom_early_coup]]
+    available: { controls_state: cluj_and_maramures }
+    effects:
+      - transfer_state: { state: cluj_and_maramures, to: ROOT }
+      - add_stability: 0.05
+  - id: rom_groza_government
+    name: The Groza Government
+    description: Vyshinsky forces the King to appoint Petru Groza's Communist-led cabinet.
+    country: ROM
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 11
+    prerequisites: [[rom_king_michaels_coup, rom_early_coup]]
+    available: { date_after: '1945-03-06', not: { has_capitulated: SOV } }
+    effects:
+      - set_ideology: communism
+      - add_stability: -0.05
 
   - id: rom_iron_guard
     name: The Iron Guard
@@ -124,6 +299,61 @@ focuses:
     prerequisites: [[rom_legionary_state]]
     effects:
       - join_faction_of: GER
+  - id: rom_legionary_police
+    name: The Legionary Police
+    description: The Legion's own police replaces the gendarmerie.
+    country: ROM
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[rom_oil_for_germany]]
+    effects:
+      - add_political_power: 75
+      - add_stability: -0.05
+  - id: rom_legionary_crusade
+    name: Crusade Against Bolshevism
+    description: The Legion marches east with the Germans.
+    country: ROM
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[rom_legionary_police]]
+    available: { GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_spirit: rom_holy_war
+  - id: rom_greater_romania
+    name: Greater Romania Restored
+    description: Bessarabia and Bukovina come home.
+    country: ROM
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[rom_legionary_crusade]]
+    available: { controls_state: bessarabia }
+    effects:
+      - transfer_state: { state: bessarabia, to: ROOT }
+      - if:
+          limit: { controls_state: bukovina }
+          then: [{ transfer_state: { state: bukovina, to: ROOT } }]
+  - id: rom_legionary_army
+    name: The Legionary Army
+    description: Green-shirted volunteers fill the gaps left on the Don.
+    country: ROM
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[rom_greater_romania]]
+    available: { date_after: '1942-06-01' }
+    effects:
+      - add_manpower: 100000
+      - add_spirit: national_mobilization
 
   - id: rom_titulescu
     name: Titulescu's Diplomacy
@@ -164,6 +394,56 @@ focuses:
       - if:
           limit: { is_in_faction: false }
           then: [{ join_faction_of: ENG }]
+  - id: rom_defend_bessarabia
+    name: Defend Bessarabia
+    description: Reject any ultimatum and fortify the Dniester.
+    country: ROM
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[rom_western_alliance]]
+    effects:
+      - add_building: { state: bessarabia, building: fort, levels: 2 }
+      - add_war_support: 0.05
+  - id: rom_polish_bridgehead
+    name: The Polish Bridgehead
+    description: Open the frontier to the retreating Polish army and the Polish gold.
+    country: ROM
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[rom_defend_bessarabia]]
+    available: { date_after: '1939-09-01' }
+    effects:
+      - POL: { add_manpower: 30000 }
+      - add_political_power: 25
+  - id: rom_deny_the_oil
+    name: Deny the Oil
+    description: British engineers prepare to wreck Ploiești if the Germans come.
+    country: ROM
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[rom_polish_bridgehead]]
+    effects:
+      - add_building: { state: muntenia, building: fort, levels: 2 }
+      - add_war_support: 0.05
+  - id: rom_balkan_front
+    name: The Balkan Front
+    description: Guarantee Yugoslavia and Greece against the Axis.
+    country: ROM
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[rom_deny_the_oil]]
+    available: { date_after: '1940-10-28' }
+    effects:
+      - give_guarantee: YUG
+      - give_guarantee: GRE
 
   - id: rom_carpathian_forts
     name: The Carpathian Line
