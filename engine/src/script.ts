@@ -16,8 +16,10 @@ import {
   makePuppet,
   overlordOf,
   sameFaction,
+  startCivilWar,
 } from './diplomacy.ts';
 import { applyCommand, validateCommand, type Command } from './commands.ts';
+import { addDivision } from './divisions.ts';
 import { toFixed } from './fixed.ts';
 import { effectiveStability, effectiveWarSupport } from './politics.ts';
 import { atWar, NO_COUNTRY, type GameState } from './state.ts';
@@ -32,6 +34,11 @@ export type FireEvent = (country: number, event: string) => void;
 function countryArg(state: GameState, root: number, value: unknown): number {
   if (value === 'ROOT') return root;
   return typeof value === 'string' ? state.countryTags.indexOf(value) : -1;
+}
+
+/** Country tags are written in capitals (GER, SOV); script keys are lowercase. */
+function isScope(key: string): boolean {
+  return /^[A-Z][A-Z0-9]{2}$/.test(key);
 }
 
 function stateIndex(world: World, id: unknown): number {
@@ -171,8 +178,11 @@ export function evaluate(
       case 'not':
         ok = !evaluate(state, world, root, value as Trigger);
         break;
-      default:
-        ok = false; // unknown triggers are rejected at load time; be safe at run time
+      default: {
+        // A country tag as key scopes the nested trigger to that country.
+        const c = isScope(key) ? state.countryTags.indexOf(key) : -1;
+        ok = c > NO_COUNTRY && evaluate(state, world, c, value as Trigger);
+      }
     }
     if (!ok) return false;
   }
@@ -398,8 +408,50 @@ export function execute(
           );
           break;
         }
-        default:
-          break; // rejected at load time
+        case 'add_divisions': {
+          // Full-strength divisions appear in the first province of the state that root
+          // controls; nothing happens if root controls none of it.
+          const v = value as { template: string; count: number; state: string };
+          const t = world.templateIds.indexOf(v.template);
+          const s = stateIndex(world, v.state);
+          let at = -1;
+          eachStateProvince(world, s, (p) => {
+            if (state.provinces.controller[p] === root) at = p;
+            return at < 0;
+          });
+          if (t < 0 || at < 0) break;
+          const stats = world.templates[t]!;
+          for (let k = 0; k < Math.min(50, Math.max(0, Math.floor(v.count))); k++)
+            addDivision(state.divisions, {
+              owner: root,
+              template: t,
+              location: at,
+              strength: stats.hp,
+              organization: stats.organization,
+            });
+          break;
+        }
+        case 'start_civil_war': {
+          const v = value as { tag: string; ideology?: string; states: string[] };
+          const rebel = countryArg(state, root, v.tag);
+          const provinces: number[] = [];
+          for (const id of v.states) {
+            const s = stateIndex(world, id);
+            if (s >= 0)
+              for (let k = world.stateProvinceStart[s]!; k < world.stateProvinceStart[s + 1]!; k++)
+                provinces.push(world.stateProvinceList[k]!);
+          }
+          if (rebel > NO_COUNTRY && startCivilWar(state, world, root, rebel, provinces)) {
+            const i = v.ideology ? world.ideologyIds.indexOf(v.ideology) : -1;
+            if (i >= 0) state.politics[rebel]!.ideology = i;
+          }
+          break;
+        }
+        default: {
+          // A country tag as key runs the nested effects for that country.
+          const c = isScope(key) ? state.countryTags.indexOf(key) : -1;
+          if (c > NO_COUNTRY) execute(state, world, c, value as Effects, fire);
+        }
       }
     }
   }
@@ -483,6 +535,8 @@ const EFFECTS: Record<string, ArgKind> = {
   country_event: 'string',
   fire_event_for: 'object',
   if: 'object',
+  start_civil_war: 'object',
+  add_divisions: 'object',
 };
 
 export interface ScriptContext {
@@ -495,6 +549,7 @@ export interface ScriptContext {
   events: ReadonlySet<string>;
   equipment: ReadonlySet<string>;
   buildings: ReadonlySet<string>;
+  templates?: ReadonlySet<string>;
 }
 
 function checkArg(
@@ -570,6 +625,11 @@ export function validateTrigger(
   path: string,
 ): void {
   for (const [key, value] of Object.entries(trigger)) {
+    if (isScope(key)) {
+      if (!ctx.countries.has(key)) errors.push(`${path}: unknown country "${key}"`);
+      checkArg('trigger', key, value, ctx, errors, path);
+      continue;
+    }
     const kind = TRIGGERS[key];
     if (!kind) errors.push(`${path}: unknown trigger "${key}"`);
     else checkArg(kind, key, value, ctx, errors, path);
@@ -590,6 +650,11 @@ export function validateEffects(
       return;
     }
     for (const [key, value] of Object.entries(block as Record<string, unknown>)) {
+      if (isScope(key)) {
+        if (!ctx.countries.has(key)) errors.push(`${at}: unknown country "${key}"`);
+        validateEffects(value, ctx, errors, `${at}.${key}`);
+        continue;
+      }
       const kind = EFFECTS[key];
       if (!kind) {
         errors.push(`${at}: unknown effect "${key}"`);
@@ -623,6 +688,26 @@ export function validateEffects(
           errors.push(`${at}.create_war_goal: unknown country "${String(v.target)}"`);
         if (v.type !== 'conquest' && v.type !== 'puppet')
           errors.push(`${at}.create_war_goal: type must be conquest or puppet`);
+      }
+      if (key === 'add_divisions' && typeof v === 'object' && v !== null) {
+        if (ctx.templates && !ctx.templates.has(String(v.template)))
+          errors.push(`${at}.add_divisions: unknown division template "${String(v.template)}"`);
+        if (!ctx.states.has(String(v.state)))
+          errors.push(`${at}.add_divisions: unknown state "${String(v.state)}"`);
+        if (typeof v.count !== 'number' || v.count < 1 || v.count > 50)
+          errors.push(`${at}.add_divisions: count must be a number from 1 to 50`);
+      }
+      if (key === 'start_civil_war' && typeof v === 'object' && v !== null) {
+        if (!ctx.countries.has(String(v.tag)))
+          errors.push(`${at}.start_civil_war: unknown country "${String(v.tag)}"`);
+        if (v.ideology !== undefined && !ctx.ideologies.has(String(v.ideology)))
+          errors.push(`${at}.start_civil_war: unknown ideology "${String(v.ideology)}"`);
+        if (!Array.isArray(v.states) || v.states.length === 0)
+          errors.push(`${at}.start_civil_war: states must be a list of state ids`);
+        else
+          for (const s of v.states)
+            if (!ctx.states.has(String(s)))
+              errors.push(`${at}.start_civil_war: unknown state "${String(s)}"`);
       }
       if (key === 'fire_event_for' && typeof v === 'object' && v !== null) {
         if (!ctx.events.has(String(v.event)))

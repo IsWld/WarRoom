@@ -37,40 +37,96 @@ events:
           - clear_global_flag: rhineland_remilitarized
 
   # ---------------------------------------------------------- Spanish Civil War
-  # Abstract: there is no civil-war engine, so the war is a national spirit, a global flag
-  # (spanish_civil_war) and foreign intervention through focuses and events.
+  # The rising splits Spain with start_civil_war. Spain (SPR) picks a side; the other side
+  # becomes a new country (SPN Nationalists or SPA Republic). The loser is annexed, and
+  # spanish_civil_war_ends fires for the winner. The global flag
+  # spain_nationalist_government says which side SPR took, so foreign aid finds its side.
   - id: spanish_civil_war
     title: The Spanish Civil War
     description: >-
       The garrisons of Morocco have risen against the Popular Front government. The rising has
       failed in Madrid and Barcelona but holds half the country. Spain is at war with itself.
+      Which Spain do we stand for?
     trigger:
       tag: SPR
       date_after: '1936-07-16'
       not: { has_flag: path_SPR_quick_coup }
     options:
-      - name: The Army of Africa crosses the strait.
-        ai_weight: 99
+      - name: Join the rising. Franco's Spain holds the west and south.
+        ai_weight: 60
+        ai_factors:
+          - { if: { has_flag: path_SPR_historical }, factor: 100 }
+          - { if: { has_flag: path_SPR_republican }, factor: 0 }
         effects:
+          - set_ideology: fascism
+          - set_global_flag: spain_nationalist_government
+          - set_global_flag: spanish_civil_war
+          - start_civil_war:
+              tag: SPA
+              ideology: democratic
+              states:
+                [
+                  madrid,
+                  new_castile,
+                  catalonia,
+                  valencia_and_murcia,
+                  aragon,
+                  basque_country_and_navarre,
+                ]
           - add_spirit: spr_civil_war
+          - add_divisions: { template: infantry_division, count: 6, state: andalusia } # Army of Africa
+          - SPA:
+              add_spirit: spr_civil_war
+              add_divisions: { template: infantry_division, count: 2, state: madrid } # militias
           - add_war_support: 0.1
-          - set_global_flag: spanish_civil_war
           - add_tension: 0.05
-      - name: Seek a negotiated partition.
-        ai_weight: 1
+      - name: Defend the Republic. Madrid, Barcelona and Valencia hold.
+        ai_weight: 40
+        ai_factors:
+          - { if: { has_flag: path_SPR_republican }, factor: 100 }
+          - { if: { has_flag: path_SPR_historical }, factor: 0 }
         effects:
-          - add_spirit: spr_civil_war
           - set_global_flag: spanish_civil_war
-          - set_flag: spr_partition_talks
-          - add_political_power: 50
-          - add_tension: 0.02
+          - start_civil_war:
+              tag: SPN
+              ideology: fascism
+              states: [galicia_and_asturias, old_castile, extremadura, andalusia, spanish_morocco]
+          - add_spirit: spr_civil_war
+          - add_divisions: { template: infantry_division, count: 2, state: madrid } # militias
+          - SPN:
+              add_spirit: spr_civil_war
+              add_divisions: { template: infantry_division, count: 6, state: andalusia } # Army of Africa
+          - add_war_support: 0.1
+          - add_tension: 0.05
+  - id: spanish_civil_war_ends
+    title: The Civil War Is Over
+    description: >-
+      The last enemy front has collapsed. Spain is one country again, ruined, hungry and ruled by
+      the side that won.
+    trigger:
+      has_global_flag: spanish_civil_war
+      not: { has_global_flag: spanish_civil_war_over }
+      any:
+        - { tag: SPR, not: { any: [{ country_exists: SPN }, { country_exists: SPA }] } }
+        - { tag: SPN, not: { country_exists: SPR } }
+        - { tag: SPA, not: { country_exists: SPR } }
+    options:
+      - name: Rebuild.
+        effects:
+          - remove_spirit: spr_civil_war
+          - remove_spirit: spr_foreign_volunteers
+          - add_spirit: spr_post_war_spain
+          - set_global_flag: spanish_civil_war_over
+          - add_stability: 0.15
   - id: condor_legion_spain
     title: The Condor Legion Arrives
     description: German bombers, fighters and tanks arrive in Seville under the name of the Condor Legion.
     options:
       - name: Put them where the fighting is hardest.
         ai_weight: 98
-        effects: [{ add_spirit: spr_foreign_volunteers }]
+        effects:
+          - add_spirit: spr_foreign_volunteers
+          - add_divisions: { template: infantry_division, count: 1, state: old_castile }
       - name: Keep the Germans on a short leash.
         ai_weight: 2
         effects: [{ add_stability: 0.03 }]
@@ -80,7 +136,10 @@ events:
     options:
       - name: Send them against Madrid.
         ai_weight: 98
-        effects: [{ add_spirit: spr_foreign_volunteers }, { add_war_support: 0.02 }]
+        effects:
+          - add_spirit: spr_foreign_volunteers
+          - add_divisions: { template: infantry_division, count: 3, state: andalusia }
+          - add_war_support: 0.02
       - name: Use them only as a reserve.
         ai_weight: 2
         effects: [{ add_stability: 0.02 }]
@@ -90,7 +149,9 @@ events:
     options:
       - name: The front hardens around Madrid.
         ai_weight: 98
-        effects: [{ add_stability: -0.03 }, { add_war_support: 0.02 }]
+        effects:
+          - add_divisions: { template: infantry_division, count: 2, state: valencia_and_murcia }
+          - add_war_support: 0.02
       - name: Intercept the shipments at sea.
         ai_weight: 2
         effects: [{ add_equipment: { infantry_equipment: 500 } }, { add_tension: 0.01 }]
@@ -100,7 +161,9 @@ events:
     options:
       - name: The war drags on.
         ai_weight: 98
-        effects: [{ add_stability: -0.05 }]
+        effects:
+          - add_divisions: { template: infantry_division, count: 2, state: catalonia }
+          - add_stability: -0.05
       - name: Appeal for a ceasefire.
         ai_weight: 2
         effects: [{ add_political_power: 25 }, { add_tension: -0.01 }]

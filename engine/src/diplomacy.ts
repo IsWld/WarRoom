@@ -40,6 +40,8 @@ export interface Diplomacy {
   invites: { leader: number; target: number }[];
   /** Countries that have capitulated at least once, in order. */
   capitulations: number[];
+  /** [government, rebels] pairs of running civil wars; the loser is annexed. */
+  civilWars: [number, number][];
 }
 
 export function emptyDiplomacy(countryCount: number): Diplomacy {
@@ -52,6 +54,7 @@ export function emptyDiplomacy(countryCount: number): Diplomacy {
     justifying: [],
     invites: [],
     capitulations: [],
+    civilWars: [],
   };
 }
 
@@ -65,6 +68,7 @@ export function cloneDiplomacy(d: Diplomacy): Diplomacy {
     justifying: d.justifying.map((g) => ({ ...g })),
     invites: d.invites.map((i) => ({ ...i })),
     capitulations: [...d.capitulations],
+    civilWars: (d.civilWars ?? []).map(([a, b]) => [a, b]),
   };
 }
 
@@ -372,7 +376,68 @@ function removeCountry(state: GameState, c: number): void {
   d.warGoals = d.warGoals.filter((g) => g.holder !== c && g.target !== c);
   d.justifying = d.justifying.filter((g) => g.holder !== c && g.target !== c);
   d.invites = d.invites.filter((i) => i.leader !== c && i.target !== c);
+  d.civilWars = d.civilWars.filter(([a, b]) => a !== c && b !== c);
   for (let e = 0; e < state.countryTags.length; e++) setWar(state, c, e, false);
+}
+
+// ---------------------------------------------------------------- civil war
+
+/**
+ * Splits `c`: the given provinces (only those `c` owns) and the divisions standing in them go
+ * to `rebel`, a country that owns no land yet. The rebels share `c`'s technology and take a
+ * share of its manpower and stockpile in proportion to the land they take. The two sides are
+ * at war, each with a conquest goal on the other, and the loser is annexed (see capitulate).
+ * Foreign allies stay out; content brings them in through events.
+ */
+export function startCivilWar(
+  state: GameState,
+  world: World,
+  c: number,
+  rebel: number,
+  provinces: readonly number[],
+): boolean {
+  if (rebel === c || isAlive(state, rebel) || !isAlive(state, c)) return false;
+  const { owner, controller } = state.provinces;
+  const taken = new Set(provinces.filter((p) => owner[p] === c));
+  if (taken.size === 0) return false;
+  let total = 0;
+  for (let i = 0; i < owner.length; i++) if (owner[i] === c) total++;
+  if (taken.size >= total) return false; // the government must keep something
+  removeCountry(state, rebel);
+  for (const p of taken) {
+    owner[p] = rebel;
+    if (controller[p] === c) controller[p] = rebel;
+  }
+  const div = state.divisions;
+  for (let i = 0; i < div.count; i++)
+    if (div.owner[i] === c && taken.has(div.location[i]!)) div.owner[i] = rebel;
+
+  const from = state.politics[c]!;
+  const to = state.politics[rebel]!;
+  to.techs = [...from.techs];
+  to.researchSlots = from.researchSlots;
+  to.research = new Array(from.researchSlots).fill(null);
+  to.stability = from.stability;
+  to.warSupport = from.warSupport;
+  const eco = state.economy[c]!;
+  const reb = state.economy[rebel]!;
+  const share = (x: number) => Math.floor((x * taken.size) / total);
+  const men = share(eco.manpower);
+  eco.manpower -= men;
+  reb.manpower += men;
+  for (let q = 0; q < eco.stockpile.length; q++) {
+    const n = share(eco.stockpile[q] ?? 0);
+    eco.stockpile[q] = (eco.stockpile[q] ?? 0) - n;
+    reb.stockpile[q] = (reb.stockpile[q] ?? 0) + n;
+  }
+
+  const d = state.diplomacy;
+  d.civilWars.push([c, rebel]);
+  d.warGoals.push({ holder: c, target: rebel, kind: 'conquest' });
+  d.warGoals.push({ holder: rebel, target: c, kind: 'conquest' });
+  setWar(state, c, rebel, true);
+  addTension(state, world.diplomacyDefines.tensionDeclare);
+  return true;
 }
 
 // ---------------------------------------------------------------- capitulation
@@ -414,6 +479,13 @@ export function capitulate(state: GameState, world: World, c: number): void {
     if (!lead || (held.get(g.holder) ?? 0) > (held.get(lead.holder) ?? 0)) lead = g;
   }
   d.capitulations.push(c);
+
+  // A civil war ends with the winner taking the whole country.
+  const civil = d.civilWars.find(([a, b]) => (a === c || b === c) && atWar(state, a, b));
+  if (civil) {
+    annexCountry(state, world, civil[0] === c ? civil[1] : civil[0], c);
+    return;
+  }
 
   const conquerors = new Set(
     lead?.kind === 'conquest'

@@ -21,6 +21,7 @@ export const MODIFIER_KEYS = [
   'war_support',
   'division_attack',
   'division_defense',
+  'division_speed',
 ] as const;
 export type ModifierKey = (typeof MODIFIER_KEYS)[number];
 

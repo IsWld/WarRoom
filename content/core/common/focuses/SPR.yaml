@@ -1,6 +1,6 @@
-# Spain, 1936 scenario. There is no civil-war engine, so the Spanish Civil War is abstract:
-# an event in July 1936 gives Spain the "Civil War" spirit and sets the global flag
-# spanish_civil_war; a path focus ends it. The tag SPR stands for whichever side wins.
+# Spain, 1936 scenario. In July 1936 the event spanish_civil_war splits the country: Spain
+# (SPR) joins the rising or defends the Republic, and the other side becomes SPN or SPA. The
+# war is fought on the map and ends when one side capitulates and is annexed.
 # Paths branch at the root and exclude each other:
 #   path_SPR_historical - the generals' conspiracy: Nationalist victory under Franco in 1939
 #   path_SPR_republican - the Popular Front holds and the Republic wins
@@ -10,7 +10,15 @@ spirits:
   - id: spr_civil_war
     name: Civil War
     description: Spain is torn in two. Every factory and every man belongs to the front.
-    modifiers: { stability: -0.2, production_output: -0.3, consumer_goods: 0.1, war_support: 0.1 }
+    modifiers:
+      {
+        stability: -0.2,
+        production_output: -0.3,
+        consumer_goods: 0.1,
+        war_support: 0.1,
+        division_attack: -0.3,
+        division_speed: -0.75,
+      }
   - id: spr_post_war_spain
     name: The Years of Hunger
     description: A ruined country rebuilds under a victorious, vengeful regime.
@@ -76,21 +84,18 @@ focuses:
       - add_stability: 0.05
   - id: spr_fall_of_madrid
     name: The Fall of Madrid
-    description: The Republic collapses. The war is over.
+    description: The Republic has collapsed. The victors purge, rebuild and rule.
     country: SPR
     days: 35
     ai_weight: 100
     x: 2
     y: 3
     prerequisites: [[spr_axis_aid], [spr_northern_campaign]]
-    available: { date_after: '1939-03-01' }
+    available: { has_global_flag: spanish_civil_war_over }
     effects:
-      - remove_spirit: spr_civil_war
-      - remove_spirit: spr_foreign_volunteers
-      - add_spirit: spr_post_war_spain
       - set_ideology: fascism
-      - set_global_flag: spanish_civil_war_over
-      - add_stability: 0.2
+      - add_stability: 0.1
+      - add_political_power: 50
   - id: spr_non_belligerence
     name: Non-Belligerence
     description: Spain is exhausted. Franco offers sympathy, not divisions.
@@ -142,20 +147,17 @@ focuses:
       - add_spirit: spr_foreign_volunteers
   - id: spr_republican_victory
     name: Republican Victory
-    description: The Nationalist front breaks on the Ebro. The Republic survives.
+    description: The Nationalists are beaten. The Republic rebuilds as a democracy.
     country: SPR
     days: 70
     ai_weight: 2
     x: 5
     y: 3
     prerequisites: [[spr_international_brigades]]
-    available: { date_after: '1938-06-01' }
+    available: { has_global_flag: spanish_civil_war_over }
     effects:
-      - remove_spirit: spr_civil_war
-      - remove_spirit: spr_foreign_volunteers
-      - add_spirit: spr_post_war_spain
-      - set_global_flag: spanish_civil_war_over
-      - add_stability: 0.15
+      - add_stability: 0.1
+      - add_political_power: 50
 
   - id: spr_pronunciamiento
     name: A Swift Pronunciamiento

@@ -85,7 +85,10 @@ focuses:
       - set_flag: ger_condor_legion_sent
       - add_war_support: 0.03
       - add_tech: infantry_weapons_1
-      - fire_event_for: { event: condor_legion_spain, country: SPR }
+      - if:
+          limit: { has_global_flag: spain_nationalist_government }
+          then: { fire_event_for: { event: condor_legion_spain, country: SPR } }
+          else: { fire_event_for: { event: condor_legion_spain, country: SPN } }
   - id: ger_anti_comintern_pact
     name: The Anti-Comintern Pact
     description: An agreement with Japan against the Communist International founds a new bloc.

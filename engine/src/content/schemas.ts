@@ -236,6 +236,7 @@ const modifiers = z
     war_support: z.number(),
     division_attack: z.number(),
     division_defense: z.number(),
+    division_speed: z.number(),
   })
   .partial()
   .strict()

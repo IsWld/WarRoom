@@ -111,6 +111,7 @@ export function checkScripts(content: LoadedContent): ContentError[] {
     events: ids('events'),
     equipment: ids('equipment'),
     buildings: ids('buildings'),
+    templates: ids('templates'),
   };
   const report = (record: string, messages: string[]) => {
     for (const message of messages) errors.push({ mod: SOURCE, record, message });
