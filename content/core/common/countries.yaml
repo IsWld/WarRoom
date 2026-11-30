@@ -25,6 +25,8 @@ countries:
   # Sides of the Spanish Civil War; they own no land until the war starts.
   - { id: SPN, name: Nationalist Spain, adjective: Nationalist, color: [150, 120, 60] }
   - { id: SPA, name: Spanish Republic, adjective: Republican, color: [150, 70, 120] }
+  # The Italian Social Republic owns no land until Italy's armistice splits the country.
+  - { id: RSI, name: Italian Social Republic, adjective: Republican Fascist, color: [60, 90, 60] }
   - { id: POR, name: Portugal, adjective: Portuguese, color: [70, 130, 90] }
   - { id: IRE, name: Ireland, adjective: Irish, color: [98, 196, 120] }
   - { id: BEL, name: Belgium, adjective: Belgian, color: [196, 176, 110] }

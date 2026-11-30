@@ -1,5 +1,7 @@
 # Italy, 1936 scenario. Paths branch at the root and exclude each other:
-#   path_ITA_historical - Mussolini: Ethiopia, the Axis, Albania, entry into the war in 1940
+#   path_ITA_historical - Mussolini: Ethiopia, the Axis, Albania, entry into the war in 1940,
+#                         Greece and Africa, the fall of Mussolini in July 1943 and the armistice,
+#                         which splits Italy into the Kingdom (ITA) and the Social Republic (RSI)
 #   path_ITA_stresa     - the Stresa Front revived: Italy guards Austria and sides with the West
 #   path_ITA_monarchist - the King and the Grand Council remove Mussolini early, as in 1943
 #   path_ITA_imperial   - a deeper Mediterranean venture against France and Britain
@@ -26,6 +28,42 @@ spirits:
     name: Mare Nostrum
     description: The Mediterranean must become an Italian lake.
     modifiers: { war_support: 0.15, political_power_gain: 0.1, stability: -0.05 }
+  - id: ita_crisis_of_the_regime
+    name: Crisis of the Regime
+    description: Strikes in Turin and Milan, defeat in Africa and Russia. Even the Fascist leaders are plotting.
+    modifiers: { stability: -0.1, war_support: -0.1 }
+  - id: ita_last_ditch
+    name: To the Bitter End
+    description: Mussolini survived the vote. The militia rules and the army fights on beside the Germans.
+    modifiers: { war_support: 0.1, stability: -0.1, division_defense: 0.1 }
+  - id: ita_co_belligerent
+    name: The Co-Belligerent Kingdom
+    description: The royal army fights its former ally beside the Allies and the partisans.
+    modifiers: { stability: 0.05, war_support: 0.05, division_defense: 0.05 }
+  - id: ita_social_republic
+    name: The Social Republic
+    description: Mussolini's republic at Salò, kept alive by German bayonets and hunted by the partisans.
+    modifiers: { stability: -0.1, war_support: 0.1, political_power_gain: -0.1 }
+  - id: ita_allied_partner
+    name: Allied Partner
+    description: British coal and credit, shared bases and a common war plan.
+    modifiers: { production_output: 0.05, division_defense: 0.05 }
+  - id: ita_neutral_trade
+    name: Neutral Trade
+    description: Italian ports and factories serve both camps for hard currency.
+    modifiers: { production_output: 0.05, political_power_gain: 0.1 }
+  - id: ita_desert_columns
+    name: Desert Columns
+    description: Lorries, water and fuel to move fast along the coast road.
+    modifiers: { division_speed: 0.1, division_attack: 0.05 }
+  - id: ita_imperial_zenith
+    name: The Imperial Zenith
+    description: Victory abroad silences every doubter at home.
+    modifiers: { war_support: 0.1, stability: 0.05, division_attack: 0.05 }
+  - id: ita_imperial_overreach
+    name: Imperial Overreach
+    description: Too many fronts, too few lorries and an empty treasury.
+    modifiers: { stability: -0.1, war_support: -0.05 }
 
 focuses:
   # ------------------------------------------------------------- historical path (x 0-4)
@@ -180,8 +218,307 @@ focuses:
     effects:
       - create_war_goal: { target: GRE, type: conquest }
       - declare_war_on: GRE
+  - id: ita_invade_egypt
+    name: Graziani's Advance
+    description: Mussolini orders the Tenth Army over the wire into Egypt, ready or not.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 4
+    y: 7
+    prerequisites: [[ita_enter_the_war]]
+    available: { date_after: '1940-09-09', country_exists: EGY }
+    effects:
+      - add_war_support: 0.03
+      - if:
+          limit: { not: { has_war_with: EGY } }
+          then:
+            - create_war_goal: { target: EGY, type: conquest }
+            - declare_war_on: EGY
+  - id: ita_reinforce_albania
+    name: Reinforce Albania
+    description: The Greeks have thrown the army back across the mountains. Ship every division the navy can carry.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 8
+    prerequisites: [[ita_parallel_war]]
+    available: { date_after: '1940-11-20' }
+    effects:
+      - add_stability: -0.03
+      - add_divisions: { template: mountain_division, count: 2, state: albania }
+  - id: ita_german_help
+    name: Ask Berlin for Help
+    description: After Beda Fomm the parallel war is over. German aircraft, tanks and generals arrive.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 4
+    y: 8
+    prerequisites: [[ita_invade_egypt]]
+    available: { date_after: '1941-02-07' }
+    effects:
+      - add_political_power: -25
+      - add_equipment: { light_tank_equipment: 150, motorized_equipment: 200 }
+      - add_tech: infantry_weapons_2
+  - id: ita_csir
+    name: The Expeditionary Corps in Russia
+    description: Mussolini insists that Italian divisions march east beside the Germans.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 9
+    prerequisites: [[ita_reinforce_albania, ita_german_help]]
+    available: { date_after: '1941-07-01' }
+    effects:
+      - set_flag: ita_csir_sent
+      - if:
+          limit:
+            GER: { has_war_with: SOV }
+            not: { has_war_with: SOV }
+          then: [{ declare_war_on: SOV }]
+  - id: ita_battle_of_the_convoys
+    name: The Battle of the Convoys
+    description: Every tanker to Benghazi runs the gauntlet of Malta's submarines and aircraft.
+    country: ITA
+    days: 35
+    ai_weight: 88
+    x: 1
+    y: 10
+    prerequisites: [[ita_csir]]
+    available: { date_after: '1941-11-01' }
+    effects:
+      - add_building: { state: sicily, building: infrastructure, levels: 1 }
+      - add_building: { state: cyrenaica, building: infrastructure, levels: 1 }
+      - add_equipment: { infantry_equipment: 1500 }
+  - id: ita_armir
+    name: The Eighth Army to the Don
+    description: The ARMIR, with the Alpini corps, takes over a long stretch of the front on the Don.
+    country: ITA
+    days: 35
+    ai_weight: 88
+    x: 3
+    y: 10
+    prerequisites: [[ita_csir]]
+    available: { date_after: '1942-07-01' }
+    effects:
+      - set_flag: ita_armir_sent
+      - add_war_support: -0.03
+      - add_manpower: -50000
+  - id: ita_after_el_alamein
+    name: After El Alamein
+    description: The army in Africa is broken and the Eighth Army on the Don has been destroyed. The regime is losing the country.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 11
+    prerequisites: [[ita_battle_of_the_convoys], [ita_armir]]
+    available: { date_after: '1942-11-05' }
+    effects:
+      - add_spirit: ita_crisis_of_the_regime
+  - id: ita_defend_the_islands
+    name: Defend the Islands
+    description: Tunisia has fallen. Sicily and Sardinia are the next front line.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 12
+    prerequisites: [[ita_after_el_alamein]]
+    available: { date_after: '1943-05-13' }
+    effects:
+      - add_building: { state: sicily, building: fort, levels: 2 }
+      - add_building: { state: sardinia, building: fort, levels: 1 }
+      - add_divisions: { template: infantry_division, count: 2, state: sicily }
+  - id: ita_grand_council_vote
+    name: The Grand Council Votes
+    description: Grandi's motion passes nineteen to seven. The King has Mussolini arrested and calls on Badoglio.
+    country: ITA
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 13
+    prerequisites: [[ita_defend_the_islands]]
+    mutually_exclusive: [ita_fight_to_the_end]
+    available: { date_after: '1943-07-24' }
+    effects:
+      - set_global_flag: mussolini_deposed
+      - set_ideology: neutrality
+      - remove_spirit: ita_italian_empire
+      - remove_spirit: ita_crisis_of_the_regime
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: ita_fight_to_the_end
+    name: The Duce Holds On
+    description: The Grand Council motion fails. Mussolini purges the waverers and binds Italy to Germany to the end.
+    country: ITA
+    days: 14
+    ai_weight: 2
+    x: 4
+    y: 13
+    prerequisites: [[ita_defend_the_islands]]
+    mutually_exclusive: [ita_grand_council_vote]
+    available: { date_after: '1943-07-24' }
+    effects:
+      - remove_spirit: ita_crisis_of_the_regime
+      - add_spirit: ita_last_ditch
+  - id: ita_armistice
+    name: The Armistice of Cassibile
+    description: Italy surrenders to the Allies. The Germans seize the north and free Mussolini to head a rival republic.
+    country: ITA
+    days: 21
+    ai_weight: 100
+    x: 1
+    y: 14
+    prerequisites: [[ita_grand_council_vote]]
+    available: { date_after: '1943-08-15' }
+    effects:
+      - set_global_flag: italian_armistice
+      - leave_faction: true
+      - if:
+          limit: { has_war_with: ENG }
+          then: [{ white_peace: ENG }]
+      - if:
+          limit: { has_war_with: USA }
+          then: [{ white_peace: USA }]
+      - if:
+          limit: { has_war_with: FRA }
+          then: [{ white_peace: FRA }]
+      - if:
+          limit: { has_war_with: SOV }
+          then: [{ white_peace: SOV }]
+      - if:
+          limit: { has_war_with: GRE }
+          then: [{ white_peace: GRE }]
+      - if:
+          limit: { has_war_with: YUG }
+          then: [{ white_peace: YUG }]
+      - if:
+          limit: { has_war_with: EGY }
+          then: [{ white_peace: EGY }]
+      - start_civil_war:
+          tag: RSI
+          ideology: fascism
+          states:
+            [
+              south_tyrol,
+              lombardy,
+              venetia,
+              piedmont_and_liguria,
+              emilia_romagna,
+              tuscany,
+              umbria_and_marche,
+              lazio,
+              abruzzo,
+              dodecanese,
+            ]
+      - RSI:
+          add_spirit: ita_social_republic
+          join_faction_of: GER
+      - join_faction_of: ENG
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: USA }]
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: FRA }]
+  - id: ita_co_belligerence
+    name: Co-Belligerence
+    description: The Kingdom of the South declares war on Germany and fights beside the Allies.
+    country: ITA
+    days: 35
+    ai_weight: 100
+    x: 1
+    y: 15
+    prerequisites: [[ita_armistice]]
+    available: { date_after: '1943-10-01' }
+    effects:
+      - add_spirit: ita_co_belligerent
+      - if:
+          limit: { country_exists: GER, not: { has_war_with: GER } }
+          then: [{ declare_war_on: GER }]
+  - id: ita_liberation_corps
+    name: The Italian Liberation Corps
+    description: Volunteers from the royal army form a corps to fight up the peninsula.
+    country: ITA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 16
+    prerequisites: [[ita_co_belligerence]]
+    available: { date_after: '1944-03-01' }
+    effects:
+      - add_divisions: { template: infantry_division, count: 2, state: apulia }
+      - add_divisions: { template: mountain_division, count: 1, state: campania }
+      - add_war_support: 0.05
+  - id: ita_liberation_of_rome
+    name: The Liberation of Rome
+    description: The Allies enter Rome. Badoglio gives way to Bonomi and the parties of the resistance.
+    country: ITA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 17
+    prerequisites: [[ita_liberation_corps]]
+    available: { date_after: '1944-06-04' }
+    effects:
+      - add_political_power: 75
+      - if:
+          limit: { controls_state: lazio }
+          then: [{ add_stability: 0.1 }]
+          else: [{ add_stability: 0.03 }]
+  - id: ita_insurrection_of_the_north
+    name: The Insurrection of the North
+    description: The partisans rise in Milan, Turin and Genoa. The Committee of National Liberation takes power.
+    country: ITA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 18
+    prerequisites: [[ita_liberation_of_rome]]
+    available: { date_after: '1945-04-01' }
+    effects:
+      - set_global_flag: italian_liberation
+      - set_ideology: democratic
+      - add_stability: 0.1
+      - add_war_support: 0.05
+  - id: ita_gothic_line
+    name: The Gothic Line
+    description: Fortify the Apennines from La Spezia to Pesaro to hold the Po valley.
+    country: ITA
+    days: 35
+    ai_weight: 2
+    x: 4
+    y: 14
+    prerequisites: [[ita_fight_to_the_end]]
+    available: { date_after: '1943-10-01' }
+    effects:
+      - if:
+          limit: { owns_state: tuscany }
+          then: [{ add_building: { state: tuscany, building: fort, levels: 2 } }]
+      - if:
+          limit: { owns_state: emilia_romagna }
+          then: [{ add_building: { state: emilia_romagna, building: fort, levels: 2 } }]
+      - add_divisions: { template: infantry_division, count: 2, state: emilia_romagna }
+  - id: ita_alpine_redoubt
+    name: The Alpine Redoubt
+    description: The last Fascist stronghold is prepared in the Valtellina.
+    country: ITA
+    days: 35
+    ai_weight: 2
+    x: 4
+    y: 15
+    prerequisites: [[ita_gothic_line]]
+    available: { date_after: '1944-09-01' }
+    effects:
+      - add_building: { state: south_tyrol, building: fort, levels: 2 }
+      - add_building: { state: lombardy, building: fort, levels: 1 }
+      - add_divisions: { template: mountain_division, count: 3, state: lombardy }
 
-  # --------------------------------------------------------- Stresa path (x 6)
+  # --------------------------------------------------------- Stresa path (x 6-7)
   - id: ita_stresa_front
     name: Revive the Stresa Front
     description: Mussolini settles with London and Paris after Ethiopia and guards the Brenner.
@@ -246,8 +583,128 @@ focuses:
       - if:
           limit: { is_in_faction: false }
           then: [{ join_faction_of: FRA }]
+  - id: ita_alpine_wall
+    name: The Alpine Wall
+    description: Concrete forts along the whole Alpine frontier, the German border included.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 5
+    prerequisites: [[ita_danubian_guarantees]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - add_building: { state: south_tyrol, building: fort, levels: 2 }
+      - add_building: { state: venetia, building: fort, levels: 1 }
+      - add_building: { state: piedmont_and_liguria, building: fort, levels: 1 }
+  - id: ita_easter_accords
+    name: The Easter Accords
+    description: A trade and naval agreement with Britain settles the Mediterranean and the Red Sea.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 7
+    y: 5
+    prerequisites: [[ita_danubian_guarantees]]
+    available: { date_after: '1938-04-16' }
+    effects:
+      - add_stability: 0.05
+      - add_building: { state: piedmont_and_liguria, building: civilian_factory, levels: 1 }
+      - add_building: { state: campania, building: civilian_factory, levels: 1 }
+  - id: ita_hold_the_brenner
+    name: Hold the Brenner
+    description: If Germany marches, the Alpini hold the passes while the Western Powers mobilise.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 6
+    prerequisites: [[ita_alpine_wall]]
+    available: { date_after: '1939-09-01' }
+    effects:
+      - if:
+          limit: { has_war_with: GER }
+          then:
+            - add_divisions: { template: mountain_division, count: 3, state: south_tyrol }
+            - add_war_support: 0.1
+          else:
+            - add_manpower: 100000
+  - id: ita_mediterranean_command
+    name: A Joint Mediterranean Command
+    description: The Regia Marina and the Royal Navy share bases and plans from Gibraltar to Alexandria.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 7
+    prerequisites: [[ita_hold_the_brenner]]
+    available: { date_after: '1940-06-01' }
+    effects:
+      - add_spirit: ita_allied_partner
+      - add_building: { state: campania, building: dockyard, levels: 1 }
+  - id: ita_balkan_front
+    name: The Balkan Front
+    description: Italian divisions in Venetia and a guarantee to Romania keep Germany out of the Balkans.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 7
+    y: 7
+    prerequisites: [[ita_easter_accords]]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: venetia }
+      - if:
+          limit: { country_exists: ROM }
+          then: [{ give_guarantee: ROM }]
+  - id: ita_over_the_alps
+    name: Over the Alps
+    description: Carry the war into Austria and Bavaria beside the Western Powers.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 8
+    prerequisites: [[ita_mediterranean_command], [ita_balkan_front]]
+    available: { date_after: '1942-03-01' }
+    effects:
+      - if:
+          limit: { has_war_with: GER }
+          then:
+            - create_war_goal: { target: GER, type: conquest }
+            - add_war_support: 0.1
+          else:
+            - add_political_power: 75
+  - id: ita_seat_at_the_peace_table
+    name: A Seat at the Peace Table
+    description: Italy has kept faith with Stresa and will sit with the victors when Europe is remade.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 9
+    prerequisites: [[ita_over_the_alps]]
+    available: { date_after: '1944-06-01' }
+    effects:
+      - set_flag: ita_peace_table
+      - add_political_power: 100
+      - add_stability: 0.05
+  - id: ita_mediterranean_settlement
+    name: The Mediterranean Settlement
+    description: London and Paris recognise the empire in Africa in return for Italian bases and a stable south.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 10
+    prerequisites: [[ita_seat_at_the_peace_table]]
+    available: { date_after: '1945-01-01' }
+    effects:
+      - add_tension: -0.03
+      - add_stability: 0.05
+      - add_building: { state: tripolitania, building: infrastructure, levels: 1 }
 
-  # ------------------------------------------------------- monarchist path (x 8)
+  # ------------------------------------------------------- monarchist path (x 8-9)
   - id: ita_kings_coup
     name: The King Dismisses Mussolini
     description: Victor Emmanuel and the Grand Council remove the Duce while the army is loyal.
@@ -309,8 +766,122 @@ focuses:
     effects:
       - set_ideology: democratic
       - add_stability: 0.05
+  - id: ita_royal_army
+    name: Rebuild the Royal Army
+    description: Fewer, better divisions with modern rifles and real artillery.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 5
+    prerequisites: [[ita_free_elections]]
+    available: { date_after: '1939-01-01' }
+    effects:
+      - add_tech: infantry_weapons_2
+      - add_equipment: { infantry_equipment: 2000, artillery_equipment: 150 }
+  - id: ita_friendship_with_belgrade
+    name: Friendship with Belgrade
+    description: End the old quarrel over Dalmatia and guarantee Yugoslavia's borders.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 9
+    y: 5
+    prerequisites: [[ita_free_elections]]
+    available: { date_after: '1939-01-01' }
+    effects:
+      - add_political_power: 50
+      - if:
+          limit: { country_exists: YUG }
+          then: [{ give_guarantee: YUG }]
+  - id: ita_trade_with_both_sides
+    name: Trade with Both Sides
+    description: Neutral Italy sells to London and Berlin alike and gets rich doing it.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 6
+    prerequisites: [[ita_royal_army], [ita_friendship_with_belgrade]]
+    available: { date_after: '1940-01-01' }
+    effects:
+      - add_spirit: ita_neutral_trade
+  - id: ita_lean_to_the_allies
+    name: Lean to the Allies
+    description: The King's government decides that a German Europe would leave no room for Italy.
+    country: ITA
+    days: 70
+    ai_weight: 2
+    x: 8
+    y: 7
+    prerequisites: [[ita_trade_with_both_sides]]
+    mutually_exclusive: [ita_strict_neutrality]
+    available: { date_after: '1941-01-01', tension_above: 0.5 }
+    effects:
+      - add_war_support: 0.1
+      - join_faction_of: ENG
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: USA }]
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: FRA }]
+  - id: ita_strict_neutrality
+    name: Strict Neutrality
+    description: Italy guards its frontiers and lets the war pass it by, as Spain and Switzerland do.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 9
+    y: 7
+    prerequisites: [[ita_trade_with_both_sides]]
+    mutually_exclusive: [ita_lean_to_the_allies]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_spirit: armed_neutrality
+      - add_building: { state: south_tyrol, building: fort, levels: 2 }
+  - id: ita_constituent_statute
+    name: A New Statute
+    description: A constituent assembly modernises the Albertine Statute and limits the King's powers.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 8
+    prerequisites: [[ita_lean_to_the_allies, ita_strict_neutrality]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 75
+  - id: ita_southern_development
+    name: The Southern Development Fund
+    description: Roads, dams and factories for the Mezzogiorno, paid for by the profits of neutrality.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 9
+    prerequisites: [[ita_constituent_statute]]
+    available: { date_after: '1944-01-01' }
+    effects:
+      - add_building: { state: campania, building: civilian_factory, levels: 1 }
+      - add_building: { state: apulia, building: civilian_factory, levels: 1 }
+      - add_building: { state: calabria, building: infrastructure, levels: 1 }
+  - id: ita_the_crown_survives
+    name: The Crown Survives
+    description: The House of Savoy comes through the war on the throne of a constitutional kingdom.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 10
+    prerequisites: [[ita_southern_development]]
+    available: { date_after: '1945-01-01' }
+    effects:
+      - set_flag: ita_monarchy_survives
+      - add_stability: 0.1
 
-  # --------------------------------------------------------- imperial path (x 10)
+  # --------------------------------------------------------- imperial path (x 10-11)
   - id: ita_new_roman_empire
     name: Mare Nostrum
     description: Ethiopia was only the beginning. Corsica, Tunis, Suez.
@@ -348,6 +919,171 @@ focuses:
     effects:
       - create_war_goal: { target: EGY, type: conquest }
       - add_building: { state: cyrenaica, building: infrastructure, levels: 2 }
+  - id: ita_war_with_france
+    name: The War with France
+    description: Paris will not discuss Tunis or Corsica. The army crosses the Alps and the Libyan border.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 3
+    prerequisites: [[ita_strike_at_suez]]
+    available: { date_after: '1938-10-01', country_exists: FRA, has_war_goal_on: FRA }
+    effects:
+      - add_war_support: 0.05
+      - if:
+          limit: { not: { has_war_with: FRA } }
+          then: [{ declare_war_on: FRA }]
+  - id: ita_regia_marina_ascendant
+    name: The Regia Marina Ascendant
+    description: More cruisers and submarines to close the Sicilian narrows to the Royal Navy.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 3
+    prerequisites: [[ita_strike_at_suez]]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - add_building: { state: campania, building: dockyard, levels: 1 }
+      - add_building: { state: sicily, building: dockyard, levels: 1 }
+  - id: ita_annex_the_irredenta
+    name: Annex the Irredenta
+    description: Corsica and Tunisia are proclaimed Italian provinces.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 4
+    prerequisites: [[ita_war_with_france]]
+    available:
+      any:
+        - { controls_state: corsica }
+        - { controls_state: tunisia }
+        - { has_capitulated: FRA }
+    effects:
+      - if:
+          limit: { controls_state: corsica }
+          then: [{ transfer_state: { state: corsica, to: ITA } }]
+      - if:
+          limit: { controls_state: tunisia }
+          then: [{ transfer_state: { state: tunisia, to: ITA } }]
+      - add_stability: 0.05
+  - id: ita_drive_on_alexandria
+    name: The Drive on Alexandria
+    description: Motorised columns along the Via Balbia and into Egypt, for the canal.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 4
+    prerequisites: [[ita_war_with_france], [ita_regia_marina_ascendant]]
+    available: { date_after: '1940-01-01', country_exists: EGY }
+    effects:
+      - add_spirit: ita_desert_columns
+      - add_divisions: { template: motorized_division, count: 2, state: cyrenaica }
+      - if:
+          limit: { not: { has_war_with: EGY } }
+          then:
+            - create_war_goal: { target: EGY, type: conquest }
+            - declare_war_on: EGY
+  - id: ita_axis_on_our_terms
+    name: The Axis on Our Terms
+    description: Rome leads its own bloc in the Mediterranean and the Danube, and Berlin is the junior partner.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 5
+    prerequisites: [[ita_drive_on_alexandria]]
+    available: { date_after: '1940-06-01' }
+    effects:
+      - create_faction: Pact of Rome
+      - add_to_faction: HUN
+      - add_political_power: 75
+  - id: ita_imperial_zenith
+    name: The Imperial Zenith
+    description: The tricolour flies over Tunis, Corsica or Cairo. Rome has an empire again.
+    country: ITA
+    days: 70
+    ai_weight: 2
+    x: 10
+    y: 6
+    prerequisites: [[ita_axis_on_our_terms]]
+    mutually_exclusive: [ita_imperial_overreach]
+    available:
+      date_after: '1942-01-01'
+      any:
+        - { controls_state: tunisia }
+        - { controls_state: corsica }
+        - { controls_state: lower_egypt }
+        - { has_capitulated: FRA }
+    effects:
+      - add_spirit: ita_imperial_zenith
+  - id: ita_imperial_overreach
+    name: Imperial Overreach
+    description: The empire has more fronts than divisions and the fleet cannot feed them all.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 6
+    prerequisites: [[ita_axis_on_our_terms]]
+    mutually_exclusive: [ita_imperial_zenith]
+    available: { date_after: '1942-06-01' }
+    effects:
+      - add_spirit: ita_imperial_overreach
+  - id: ita_imperial_governorates
+    name: The Imperial Governorates
+    description: Settlers, roads and garrisons for the new provinces of Africa and the islands.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 7
+    prerequisites: [[ita_imperial_zenith]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_building: { state: tripolitania, building: infrastructure, levels: 1 }
+      - add_building: { state: cyrenaica, building: civilian_factory, levels: 1 }
+      - add_stability: 0.05
+  - id: ita_sue_for_peace
+    name: Sue for Peace
+    description: The empire is bleeding. Ciano is sent to Lisbon to seek terms on the frontiers of 1939.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 7
+    prerequisites: [[ita_imperial_overreach]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - remove_spirit: ita_mare_nostrum
+      - if:
+          limit: { has_war_with: ENG }
+          then: [{ white_peace: ENG }]
+      - if:
+          limit: { has_war_with: FRA }
+          then: [{ white_peace: FRA }]
+      - if:
+          limit: { has_war_with: EGY }
+          then: [{ white_peace: EGY }]
+      - if:
+          limit: { has_war_with: USA }
+          then: [{ white_peace: USA }]
+  - id: ita_imperial_settlement
+    name: The Imperial Settlement
+    description: Whatever the empire holds at the end, the regime must now make it pay and keep it quiet.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 8
+    prerequisites: [[ita_imperial_governorates, ita_sue_for_peace]]
+    available: { date_after: '1944-09-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 100
 
   # ------------------------------------------------------- industry (x 12-14)
   - id: ita_battle_for_grain
