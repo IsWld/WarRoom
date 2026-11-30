@@ -4,6 +4,10 @@
 #   path_ENG_fascist    - Edward VIII keeps his throne and Mosley's Blackshirts gain power
 #   path_ENG_labour     - a Labour-led popular front
 # The guarantee to Poland and the Munich conference are events (events/1938-39.yaml).
+# Every path runs to 1945. The historical path continues from Churchill through Dunkirk, the
+# Battle of Britain, Lend-Lease, the desert war, Italy and Overlord to the 1945 election.
+# The rearmament path ends in a shorter war or an armed peace, the fascist path in the King's
+# peace or a restored Parliament, and the Labour path in a social-democratic settlement.
 
 spirits:
   - id: eng_treasury_orthodoxy
@@ -34,6 +38,26 @@ spirits:
     name: Public Ownership
     description: Coal, steel and the railways under national boards.
     modifiers: { construction_speed: 0.1, stability: 0.05, political_power_gain: -0.1 }
+  - id: eng_finest_hour
+    name: Their Finest Hour
+    description: Alone after the fall of France, Britain fights on.
+    modifiers: { war_support: 0.1, division_defense: 0.1 }
+  - id: eng_armoured_pursuit
+    name: The Armoured Pursuit
+    description: After the Normandy breakout the armoured divisions race for the Low Countries.
+    modifiers: { division_speed: 0.1, division_attack: 0.05 }
+  - id: eng_welfare_state
+    name: The Welfare State
+    description: Family allowances, national insurance and a national health service.
+    modifiers: { stability: 0.1, consumer_goods: 0.03 }
+  - id: eng_war_socialism
+    name: War Socialism
+    description: Rationing, price controls and the direction of labour, under a Labour Minister.
+    modifiers: { production_output: 0.1, consumer_goods: -0.05, stability: 0.05 }
+  - id: eng_dominions_lost
+    name: The Lost Dominions
+    description: Canada, Australia and South Africa no longer answer to a fascist London.
+    modifiers: { production_output: -0.05, recruitable_population: -0.005, stability: -0.05 }
 
 focuses:
   # ------------------------------------------------------------- historical path (x 0-4)
@@ -169,6 +193,229 @@ focuses:
     available: { date_after: '1940-05-09', has_war_with: GER }
     effects:
       - add_spirit: eng_blood_toil
+  - id: eng_dunkirk
+    name: Operation Dynamo
+    description: Destroyers and little ships bring the army home from the beaches.
+    country: ENG
+    days: 21
+    ai_weight: 100
+    x: 1
+    y: 7
+    prerequisites: [[eng_churchill_war_cabinet]]
+    available: { date_after: '1940-05-20', has_war_with: GER }
+    effects:
+      - add_manpower: 150000
+      - add_war_support: 0.1
+  - id: eng_union_with_france
+    name: The Declaration of Union
+    description: An indissoluble union, one cabinet and one citizenship, if France fights on.
+    country: ENG
+    days: 14
+    ai_weight: 80
+    x: 3
+    y: 7
+    prerequisites: [[eng_churchill_war_cabinet]]
+    available:
+      date_after: '1940-06-10'
+      FRA: { has_war_with: GER, not: { has_capitulated: FRA } }
+    effects:
+      - set_flag: eng_offered_union
+      - FRA: { add_war_support: 0.1, add_stability: 0.05 }
+      - add_political_power: -25
+  - id: eng_battle_of_britain
+    name: The Battle of Britain
+    description: Radar, the Observer Corps and the few hold the skies over the south-east.
+    country: ENG
+    days: 49
+    ai_weight: 100
+    x: 1
+    y: 8
+    prerequisites: [[eng_dunkirk]]
+    available: { date_after: '1940-07-10' }
+    effects:
+      - add_spirit: eng_finest_hour
+      - add_building: { state: south_east_england, building: fort, levels: 1 }
+  - id: eng_destroyers_for_bases
+    name: Destroyers for Bases
+    description: Fifty old American destroyers for leases on bases in the Atlantic.
+    country: ENG
+    days: 21
+    ai_weight: 90
+    x: 3
+    y: 8
+    prerequisites: [[eng_union_with_france, eng_dunkirk]]
+    available: { date_after: '1940-09-02' }
+    effects:
+      - add_political_power: 50
+      - add_building: { state: strathclyde, building: dockyard, levels: 1 }
+  - id: eng_lend_lease
+    name: Lend-Lease
+    description: The arsenal of democracy opens its doors. Payment can wait.
+    country: ENG
+    days: 35
+    ai_weight: 100
+    x: 2
+    y: 9
+    prerequisites: [[eng_battle_of_britain], [eng_destroyers_for_bases]]
+    available: { date_after: '1941-03-11' }
+    effects:
+      - add_equipment:
+          {
+            infantry_equipment: 8000,
+            motorized_equipment: 1500,
+            light_tank_equipment: 300,
+            artillery_equipment: 400,
+          }
+  - id: eng_battle_of_the_atlantic
+    name: The Battle of the Atlantic
+    description: Convoys, escort groups and Ultra against the U-boat wolf packs.
+    country: ENG
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 10
+    prerequisites: [[eng_lend_lease]]
+    effects:
+      - add_building: { state: northern_england, building: dockyard, levels: 2 }
+      - add_building: { state: northern_ireland, building: dockyard, levels: 1 }
+  - id: eng_aid_to_russia
+    name: Aid to Russia
+    description: The Arctic convoys carry tanks and aircraft to Murmansk and Archangel.
+    country: ENG
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 10
+    prerequisites: [[eng_lend_lease]]
+    available: { SOV: { has_war_with: GER }, has_war_with: GER }
+    effects:
+      - SOV: { add_equipment: { light_tank_equipment: 300, infantry_equipment: 4000 } }
+      - add_political_power: 25
+  - id: eng_atlantic_charter
+    name: The Atlantic Charter
+    description: Churchill and Roosevelt set out the aims of a war America has not yet joined.
+    country: ENG
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 11
+    prerequisites: [[eng_battle_of_the_atlantic, eng_aid_to_russia]]
+    available: { date_after: '1941-08-14' }
+    effects:
+      - set_global_flag: atlantic_charter
+      - add_war_support: 0.05
+      - add_stability: 0.05
+  - id: eng_eighth_army
+    name: The Eighth Army
+    description: The Western Desert Force becomes an army of British and Dominion divisions.
+    country: ENG
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 12
+    prerequisites: [[eng_atlantic_charter]]
+    available: { date_after: '1941-09-26' }
+    effects:
+      - add_divisions: { template: infantry_division, count: 3, state: palestine }
+      - add_divisions: { template: motorized_division, count: 1, state: palestine }
+  - id: eng_beveridge_report
+    name: The Beveridge Report
+    description: Want, Disease, Ignorance, Squalor and Idleness, the five giants to be slain.
+    country: ENG
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 12
+    prerequisites: [[eng_atlantic_charter]]
+    available: { date_after: '1942-12-01' }
+    effects:
+      - add_stability: 0.05
+      - add_war_support: 0.05
+  - id: eng_el_alamein
+    name: El Alamein
+    description: Montgomery's set-piece battle ends the threat to Egypt and Suez.
+    country: ENG
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 13
+    prerequisites: [[eng_eighth_army]]
+    available: { date_after: '1942-10-23' }
+    effects:
+      - add_tech: infantry_weapons_2
+      - add_war_support: 0.1
+  - id: eng_operation_torch
+    name: Operation Torch
+    description: Anglo-American landings in French North Africa.
+    country: ENG
+    days: 35
+    ai_weight: 90
+    x: 3
+    y: 13
+    prerequisites: [[eng_eighth_army]]
+    available: { date_after: '1942-11-08', has_war_with: GER }
+    effects:
+      - set_global_flag: operation_torch
+      - add_equipment: { motorized_equipment: 1000, light_tank_equipment: 200 }
+  - id: eng_soft_underbelly
+    name: The Soft Underbelly
+    description: Sicily, then the Italian mainland, to knock Italy out of the war.
+    country: ENG
+    days: 49
+    ai_weight: 95
+    x: 2
+    y: 14
+    prerequisites: [[eng_el_alamein], [eng_operation_torch]]
+    available: { date_after: '1943-07-01' }
+    effects:
+      - if:
+          limit: { has_war_with: ITA, not: { has_war_goal_on: ITA } }
+          then: { create_war_goal: { target: ITA, type: puppet } }
+      - add_tech: defensive_doctrine_2
+  - id: eng_overlord
+    name: Operation Overlord
+    description: The largest seaborne invasion in history lands in Normandy.
+    country: ENG
+    days: 49
+    ai_weight: 100
+    x: 2
+    y: 15
+    prerequisites: [[eng_soft_underbelly]]
+    available: { date_after: '1944-05-01', has_war_with: GER }
+    effects:
+      - add_spirit: eng_armoured_pursuit
+      - add_divisions: { template: infantry_division, count: 6, state: south_east_england }
+      - add_divisions: { template: panzer_division, count: 2, state: south_east_england }
+      - if:
+          limit: { not: { has_war_goal_on: GER } }
+          then: { create_war_goal: { target: GER, type: puppet } }
+  - id: eng_victory_in_europe
+    name: Victory in Europe
+    description: Crowds fill Whitehall. The war in Europe is over.
+    country: ENG
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 16
+    prerequisites: [[eng_overlord, eng_soft_underbelly]]
+    available: { date_after: '1945-04-01', not: { has_war_with: GER } }
+    effects:
+      - remove_spirit: eng_blood_toil
+      - remove_spirit: eng_finest_hour
+      - add_stability: 0.1
+  - id: eng_labour_landslide
+    name: The 1945 Election
+    description: The country that won the war votes for the peace Beveridge promised.
+    country: ENG
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 17
+    prerequisites: [[eng_victory_in_europe], [eng_beveridge_report]]
+    available: { date_after: '1945-06-01' }
+    effects:
+      - add_spirit: eng_welfare_state
+      - add_political_power: 100
 
   # ------------------------------------------------ early rearmament path (x 6)
   - id: eng_churchill
@@ -235,6 +482,116 @@ focuses:
     effects:
       - create_war_goal: { target: GER, type: puppet }
       - add_war_support: 0.1
+  - id: eng_air_parity
+    name: Air Parity
+    description: Match the Luftwaffe squadron for squadron, whatever the Treasury says.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 5
+    prerequisites: [[eng_contain_germany]]
+    effects:
+      - add_building: { state: yorkshire, building: military_factory, levels: 1 }
+      - add_building: { state: east_midlands, building: military_factory, levels: 1 }
+  - id: eng_peace_front
+    name: The Peace Front with Moscow
+    description: A military convention with the Red Army, signed in 1938 rather than never.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 6
+    prerequisites: [[eng_air_parity]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - if:
+          limit: { is_faction_leader: true, SOV: { is_at_war: false, not: { ideology: fascism } } }
+          then: [{ SOV: { leave_faction: true } }, { add_to_faction: SOV }]
+      - add_war_support: 0.05
+  - id: eng_continental_commitment
+    name: The Continental Commitment
+    description: A real field force for France, ready on the first day of war.
+    country: ENG
+    days: 49
+    ai_weight: 3
+    x: 6
+    y: 7
+    prerequisites: [[eng_peace_front]]
+    mutually_exclusive: [eng_armed_peace]
+    available: { has_war_with: GER }
+    effects:
+      - add_divisions: { template: infantry_division, count: 4, state: south_east_england }
+      - add_divisions: { template: motorized_division, count: 1, state: south_east_england }
+      - add_war_support: 0.05
+  - id: eng_armed_peace
+    name: The Armed Peace
+    description: Germany was deterred. Keep the alliance armed and the peace will hold.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 7
+    y: 7
+    prerequisites: [[eng_peace_front]]
+    mutually_exclusive: [eng_continental_commitment]
+    available: { date_after: '1941-01-01', is_at_war: false }
+    effects:
+      - add_stability: 0.1
+      - add_tension: -0.05
+      - remove_spirit: eng_early_rearmament
+  - id: eng_strike_the_ruhr
+    name: Strike the Ruhr
+    description: Bomber Command and the field army go for Germany's industrial heart.
+    country: ENG
+    days: 49
+    ai_weight: 3
+    x: 6
+    y: 8
+    prerequisites: [[eng_continental_commitment]]
+    available: { has_war_with: GER }
+    effects:
+      - add_tech: infantry_weapons_2
+      - add_war_support: 0.05
+  - id: eng_across_the_rhine
+    name: Across the Rhine
+    description: The Allied armies close on Germany years ahead of history.
+    country: ENG
+    days: 49
+    ai_weight: 3
+    x: 6
+    y: 9
+    prerequisites: [[eng_strike_the_ruhr]]
+    available: { has_war_with: GER, date_after: '1941-06-01' }
+    effects:
+      - add_spirit: eng_armoured_pursuit
+      - add_divisions: { template: panzer_division, count: 2, state: south_east_england }
+  - id: eng_shorter_war
+    name: A Shorter War
+    description: Victory, or peace, with a fraction of the debt of the real war.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 10
+    prerequisites: [[eng_across_the_rhine, eng_continental_commitment, eng_armed_peace]]
+    available: { date_after: '1943-01-01', not: { has_war_with: GER } }
+    effects:
+      - remove_spirit: eng_early_rearmament
+      - add_building: { state: london, building: civilian_factory, levels: 1 }
+      - add_building: { state: west_midlands, building: civilian_factory, levels: 1 }
+  - id: eng_concert_of_europe
+    name: A New Concert of Europe
+    description: The victors of the short war guarantee the frontiers of the continent.
+    country: ENG
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 11
+    prerequisites: [[eng_shorter_war]]
+    available: { date_after: '1945-01-01' }
+    effects:
+      - add_political_power: 150
+      - add_tension: -0.1
 
   # ------------------------------------------------------- fascist path (x 8)
   - id: eng_mosley
@@ -298,6 +655,118 @@ focuses:
     effects:
       - add_manpower: 300000
       - add_war_support: 0.1
+  - id: eng_defence_force
+    name: The British Defence Force
+    description: Blackshirt formations become a militia sworn to the King.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 5
+    prerequisites: [[eng_imperial_mobilisation]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 3, state: london }
+      - add_stability: -0.05
+  - id: eng_dominions_break_away
+    name: The Dominions Break Away
+    description: Ottawa, Canberra and Pretoria refuse to follow London into the German camp.
+    country: ENG
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 6
+    prerequisites: [[eng_defence_force]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - add_spirit: eng_dominions_lost
+      - add_political_power: 50
+  - id: eng_fortress_britain
+    name: Fortress Britain
+    description: With the Empire gone, the Navy and the home islands are all that matter.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 7
+    prerequisites: [[eng_dominions_break_away]]
+    effects:
+      - add_building: { state: strathclyde, building: dockyard, levels: 1 }
+      - add_building: { state: south_east_england, building: fort, levels: 2 }
+      - add_building: { state: east_anglia, building: fort, levels: 2 }
+  - id: eng_crusade_in_the_east
+    name: The Crusade in the East
+    description: A British legion marches with Germany against Bolshevism.
+    country: ENG
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 8
+    prerequisites: [[eng_fortress_britain]]
+    available: { GER: { has_war_with: SOV }, is_in_faction_with: GER }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: { declare_war_on: SOV }
+      - add_war_support: 0.05
+  - id: eng_mediterranean_garrisons
+    name: Hold the Mediterranean
+    description: Gibraltar, Malta and Palestine are garrisoned against rebel Dominion forces.
+    country: ENG
+    days: 49
+    ai_weight: 1
+    x: 9
+    y: 8
+    prerequisites: [[eng_fortress_britain]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 2, state: palestine }
+      - add_divisions: { template: infantry_division, count: 1, state: malta }
+  - id: eng_strikes_in_the_coalfields
+    name: Strikes in the Coalfields
+    description: South Wales and Durham down tools against the corporate state.
+    country: ENG
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 9
+    prerequisites: [[eng_crusade_in_the_east, eng_mediterranean_garrisons]]
+    available: { date_after: '1942-06-01' }
+    effects:
+      - add_stability: -0.1
+      - add_political_power: 50
+  - id: eng_kings_peace
+    name: The King's Peace
+    description: Martial law ends the strikes. The corporate state endures.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 10
+    prerequisites: [[eng_strikes_in_the_coalfields]]
+    mutually_exclusive: [eng_restore_parliament]
+    available: { date_after: '1943-06-01' }
+    effects:
+      - add_stability: 0.15
+      - add_war_support: -0.05
+  - id: eng_restore_parliament
+    name: Restore Parliament
+    description: The Commons reassembles, Mosley is interned and the King abdicates at last.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 9
+    y: 10
+    prerequisites: [[eng_strikes_in_the_coalfields]]
+    mutually_exclusive: [eng_kings_peace]
+    available: { date_after: '1943-06-01', not: { stability_above: 0.4 } }
+    effects:
+      - set_ideology: democratic
+      - remove_spirit: eng_corporate_state
+      - remove_spirit: eng_kings_party
+      - leave_faction: true
+      - if:
+          limit: { has_war_with: SOV }
+          then: { white_peace: SOV }
+      - add_stability: 0.1
 
   # -------------------------------------------------------- Labour path (x 10)
   - id: eng_labour_front
@@ -340,6 +809,114 @@ focuses:
           limit: { has_global_flag: spain_nationalist_government }
           then: { fire_event_for: { event: foreign_aid_republic, country: SPA } }
           else: { fire_event_for: { event: foreign_aid_republic, country: SPR } }
+  - id: eng_peace_alliance
+    name: The Peace Alliance
+    description: Britain, France and the Soviet Union pledge to stand together against aggression.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 3
+    prerequisites: [[eng_public_ownership]]
+    available: { date_after: '1937-06-01' }
+    effects:
+      - create_faction: Peace Alliance
+      - if:
+          limit: { FRA: { is_in_faction: false, not: { ideology: fascism } } }
+          then: { add_to_faction: FRA }
+      - if:
+          limit: { SOV: { is_at_war: false, not: { ideology: fascism } } }
+          then: [{ SOV: { leave_faction: true } }, { add_to_faction: SOV }]
+  - id: eng_rearmament_under_public_control
+    name: Rearmament under Public Control
+    description: No profiteering this time. The arms firms work to a national plan.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 4
+    prerequisites: [[eng_peace_alliance]]
+    effects:
+      - add_building: { state: west_midlands, building: military_factory, levels: 2 }
+      - add_building: { state: northern_england, building: military_factory, levels: 1 }
+  - id: eng_conscription_of_wealth
+    name: Conscription of Wealth
+    description: If men are conscripted, so are fortunes. A capital levy pays for the war.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 5
+    prerequisites: [[eng_rearmament_under_public_control]]
+    available: { date_after: '1939-01-01' }
+    effects:
+      - add_spirit: eng_war_socialism
+  - id: eng_peoples_war
+    name: The People's War
+    description: An anti-fascist war fought by a citizen army for a better Britain.
+    country: ENG
+    days: 35
+    ai_weight: 1
+    x: 10
+    y: 6
+    prerequisites: [[eng_conscription_of_wealth]]
+    available: { has_war_with: GER }
+    effects:
+      - add_war_support: 0.15
+      - add_manpower: 300000
+  - id: eng_ministry_of_planning
+    name: A Ministry of Economic Planning
+    description: One ministry allocates labour, steel and shipping across the economy.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 7
+    prerequisites: [[eng_peoples_war]]
+    available: { date_after: '1941-01-01' }
+    effects:
+      - add_building: { state: yorkshire, building: civilian_factory, levels: 1 }
+      - add_building: { state: wales, building: civilian_factory, levels: 1 }
+      - add_tech: machine_tools_2
+  - id: eng_second_front_now
+    name: A Second Front Now
+    description: The government answers the call of the rallies and lands in France in 1942.
+    country: ENG
+    days: 49
+    ai_weight: 1
+    x: 10
+    y: 8
+    prerequisites: [[eng_ministry_of_planning]]
+    available: { has_war_with: GER, date_after: '1942-04-01' }
+    effects:
+      - add_divisions: { template: infantry_division, count: 4, state: south_east_england }
+      - add_divisions: { template: panzer_division, count: 1, state: south_east_england }
+  - id: eng_early_welfare_state
+    name: The Welfare State in Wartime
+    description: The health service and national insurance are law before the war is won.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 9
+    prerequisites: [[eng_second_front_now, eng_ministry_of_planning]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_spirit: eng_welfare_state
+  - id: eng_social_democratic_settlement
+    name: The Social-Democratic Settlement
+    description: Full employment, public ownership and a United Nations with teeth.
+    country: ENG
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 10
+    prerequisites: [[eng_early_welfare_state]]
+    available: { date_after: '1945-01-01' }
+    effects:
+      - add_political_power: 100
+      - add_tension: -0.05
+      - add_stability: 0.05
 
   # ------------------------------------------------------- industry (x 12-15)
   - id: eng_shadow_factories

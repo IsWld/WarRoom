@@ -3,6 +3,12 @@
 #   path_FRA_reactionary - the leagues win: an authoritarian Croix-de-Feu government
 #   path_FRA_communist   - the Communists enter government and turn France towards Moscow
 # The 1936 election falls on 3 May, so the historical root takes until then.
+# Every path runs to 1945. The historical path continues through the fall of France: after
+# an armistice (has_capitulated) France becomes the French State or Free France, the other
+# government splitting off as VIC or FFR (start_civil_war); if France holds, the Republic
+# fights on from Africa. The reactionary path chooses firmness or an understanding with
+# Berlin; the communist path fights a civil war against the generals (VIC) and ends in a
+# people's republic.
 
 spirits:
   - id: fra_matignon_agreements
@@ -25,6 +31,38 @@ spirits:
     name: The Workers' Government
     description: Factory committees share management with the new state planners.
     modifiers: { recruitable_population: 0.005, stability: -0.05, construction_speed: 0.05 }
+  - id: fra_fight_on
+    name: The Republic Fights On
+    description: The cabinet refused the armistice. The war goes on from Algiers if need be.
+    modifiers: { war_support: 0.1, production_output: 0.05, stability: -0.05 }
+  - id: fra_free_french
+    name: La France Libre
+    description: France has lost a battle, but France has not lost the war.
+    modifiers: { war_support: 0.15, stability: -0.05, political_power_gain: 0.1 }
+  - id: fra_armistice_army
+    name: The Armistice Army
+    description: A hundred thousand men, no tanks and no heavy guns.
+    modifiers: { division_attack: -0.1, war_support: -0.1, recruitable_population: -0.005 }
+  - id: fra_resistance
+    name: The Resistance
+    description: Maquis, networks and the FFI tie down German divisions all over France.
+    modifiers: { recruitable_population: 0.005, war_support: 0.05 }
+  - id: fra_leclerc_armour
+    name: The Second Armoured Division
+    description: Leclerc's American-equipped division leads the drive on Paris and Strasbourg.
+    modifiers: { division_speed: 0.1, division_attack: 0.05 }
+  - id: fra_authoritarian_republic
+    name: The Authoritarian Republic
+    description: Parliament sits but the President governs by decree.
+    modifiers: { political_power_gain: 0.2, stability: 0.05, war_support: 0.05 }
+  - id: fra_strong_presidency
+    name: The Presidential Republic
+    description: A new constitution gives the head of state the powers the Third Republic lacked.
+    modifiers: { political_power_gain: 0.15, stability: 0.1 }
+  - id: fra_peoples_republic
+    name: The People's Republic
+    description: The committees of liberation become the organs of a new socialist state.
+    modifiers: { stability: 0.05, recruitable_population: 0.005, construction_speed: 0.1 }
 
 focuses:
   # ------------------------------------------------------------- historical path (x 0-4)
@@ -153,6 +191,359 @@ focuses:
       - join_faction_of: ENG
       - add_spirit: war_economy
       - add_manpower: 300000
+  # The fall of France. If France capitulates, the armistice opens a choice between the
+  # French State at Vichy (FFR splits off in the Levant) and Free France (FRA fights on from
+  # Algeria; VIC takes the metropole). If France holds, the Republic fights on. All three
+  # branches meet again at the rearmament of 1943 and run to the Liberation.
+  - id: fra_weygand_line
+    name: The Weygand Line
+    description: Hedgehogs of villages and woods along the Somme and the Aisne.
+    country: FRA
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 7
+    prerequisites: [[fra_drole_de_guerre]]
+    available: { has_war_with: GER, date_after: '1940-05-01' }
+    effects:
+      - add_building: { state: nord_and_picardy, building: fort, levels: 1 }
+      - add_building: { state: champagne, building: fort, levels: 2 }
+      - add_manpower: 100000
+  - id: fra_armistice
+    name: The Armistice
+    description: Pétain asks for terms. The guns fall silent at Compiègne.
+    country: FRA
+    days: 14
+    ai_weight: 100
+    x: 1
+    y: 8
+    prerequisites: [[fra_weygand_line]]
+    mutually_exclusive: [fra_republic_holds]
+    available: { has_capitulated: FRA }
+    effects:
+      - set_flag: fra_armistice_signed
+      - remove_spirit: war_economy
+      - add_spirit: fra_armistice_army
+      - add_stability: -0.1
+  - id: fra_republic_holds
+    name: The Republic Holds
+    description: The cabinet votes down the armistice. Reynaud stays and the line holds.
+    country: FRA
+    days: 35
+    ai_weight: 100
+    x: 3
+    y: 8
+    prerequisites: [[fra_weygand_line]]
+    mutually_exclusive: [fra_armistice]
+    available:
+      date_after: '1940-07-01'
+      has_war_with: GER
+      not: { has_capitulated: FRA }
+    effects:
+      - add_spirit: fra_fight_on
+      - add_war_support: 0.1
+  - id: fra_french_state
+    name: The French State
+    description: The Assembly votes Pétain full powers at Vichy. In the Levant, de Gaulle's men rally.
+    country: FRA
+    days: 21
+    ai_weight: 90
+    x: 0
+    y: 9
+    prerequisites: [[fra_armistice]]
+    mutually_exclusive: [fra_appeal_of_18_june]
+    effects:
+      - set_flag: fra_vichy_government
+      - set_ideology: neutrality
+      - add_spirit: fra_national_revolution
+      - start_civil_war: { tag: FFR, ideology: democratic, states: [lebanon, damascus, jazira] }
+      - FFR:
+          add_spirit: fra_free_french
+          add_divisions: { template: infantry_division, count: 2, state: damascus }
+      - FFR:
+          if:
+            limit: { ENG: { has_war_with: GER, is_in_faction: true } }
+            then: { join_faction_of: ENG }
+  - id: fra_appeal_of_18_june
+    name: The Appeal of 18 June
+    description: From London, de Gaulle calls on France to fight on. Algiers and the Levant answer.
+    country: FRA
+    days: 21
+    ai_weight: 60
+    x: 1
+    y: 9
+    prerequisites: [[fra_armistice]]
+    mutually_exclusive: [fra_french_state]
+    available: { ENG: { has_war_with: GER } }
+    effects:
+      - set_flag: fra_free_french_government
+      - if:
+          limit: { is_subject_of: GER }
+          then: { GER: { release_subject: FRA } }
+      - if:
+          limit: { is_in_faction_with: GER }
+          then: { leave_faction: true }
+      - start_civil_war:
+          tag: VIC
+          ideology: neutrality
+          states:
+            [
+              nord_and_picardy,
+              normandy,
+              ile_de_france,
+              champagne,
+              alsace_lorraine,
+              brittany,
+              loire,
+              centre,
+              burgundy_and_franche_comte,
+              poitou_charentes,
+              limousin_and_auvergne,
+              rhone_alpes,
+              aquitaine,
+              midi_pyrenees,
+              provence,
+              languedoc,
+              corsica,
+              tunisia,
+              southern_tunisia,
+              fez,
+              rabat_and_meknes,
+              marrakesh,
+            ]
+      - VIC: { add_spirit: fra_national_revolution }
+      - remove_spirit: fra_armistice_army
+      - add_spirit: fra_free_french
+      - join_faction_of: ENG
+  - id: fra_montoire
+    name: Collaboration at Montoire
+    description: Pétain shakes Hitler's hand and enters the way of collaboration.
+    country: FRA
+    days: 35
+    ai_weight: 85
+    x: 0
+    y: 10
+    prerequisites: [[fra_french_state]]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+      - add_war_support: -0.05
+  - id: fra_free_french_forces
+    name: The Free French Forces
+    description: Volunteers from London, Africa and the Levant form brigades under de Gaulle.
+    country: FRA
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 10
+    prerequisites: [[fra_appeal_of_18_june]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 3, state: oran }
+      - add_manpower: 100000
+  - id: fra_franco_british_union
+    name: The Franco-British Union
+    description: One war cabinet, one citizenship. The two empires fight as one.
+    country: FRA
+    days: 35
+    ai_weight: 90
+    x: 3
+    y: 9
+    prerequisites: [[fra_republic_holds]]
+    available: { ENG: { has_war_with: GER } }
+    effects:
+      - add_political_power: 50
+      - add_war_support: 0.05
+      - ENG: { add_war_support: 0.05 }
+  - id: fra_african_redoubt
+    name: The African Redoubt
+    description: Ship the factories, the gold and the class of 1940 across the Mediterranean.
+    country: FRA
+    days: 49
+    ai_weight: 90
+    x: 4
+    y: 9
+    prerequisites: [[fra_republic_holds]]
+    effects:
+      - add_building: { state: oran, building: military_factory, levels: 2 }
+      - add_building: { state: west_constantine, building: military_factory, levels: 1 }
+      - add_building: { state: tunisia, building: civilian_factory, levels: 1 }
+  - id: fra_empire_fights_on
+    name: The Empire Fights On
+    description: The Army of Africa and the colonial divisions come north.
+    country: FRA
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 10
+    prerequisites: [[fra_franco_british_union], [fra_african_redoubt]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 4, state: oran }
+      - add_manpower: 200000
+  - id: fra_darlans_deal
+    name: Darlan's Deal
+    description: The Allies land in North Africa. The armistice army changes sides.
+    country: FRA
+    days: 21
+    ai_weight: 90
+    x: 0
+    y: 11
+    prerequisites: [[fra_montoire]]
+    available: { date_after: '1942-11-07', ENG: { has_war_with: GER, is_in_faction: true } }
+    effects:
+      - if:
+          limit: { has_war_with: FFR }
+          then: { white_peace: FFR }
+      - if:
+          limit: { is_subject_of: GER }
+          then: { GER: { release_subject: FRA } }
+      - if:
+          limit: { is_in_faction_with: GER }
+          then: { leave_faction: true }
+      - remove_spirit: fra_armistice_army
+      - remove_spirit: fra_national_revolution
+      - join_faction_of: ENG
+      - if:
+          limit: { not: { has_war_with: GER } }
+          then: { declare_war_on: GER }
+  - id: fra_bir_hakeim
+    name: Bir Hakeim
+    description: Koenig's brigade holds Rommel for sixteen days in the Libyan desert.
+    country: FRA
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 11
+    prerequisites: [[fra_free_french_forces]]
+    available: { date_after: '1942-05-26' }
+    effects:
+      - add_war_support: 0.1
+      - add_tech: defensive_doctrine_2
+  - id: fra_rearm_the_army
+    name: Rearm the French Army
+    description: At Anfa the Americans agree to equip eleven French divisions.
+    country: FRA
+    days: 49
+    ai_weight: 95
+    x: 2
+    y: 12
+    prerequisites: [[fra_darlans_deal, fra_bir_hakeim, fra_empire_fights_on]]
+    available: { date_after: '1943-01-14' }
+    effects:
+      - add_equipment:
+          {
+            infantry_equipment: 5000,
+            motorized_equipment: 800,
+            light_tank_equipment: 300,
+            artillery_equipment: 300,
+          }
+      - add_divisions: { template: infantry_division, count: 3, state: oran }
+  - id: fra_cfln
+    name: The Committee of National Liberation
+    description: De Gaulle and Giraud share power in Algiers. One France, one army.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 13
+    prerequisites: [[fra_rearm_the_army]]
+    available: { has_flag: fra_armistice_signed, date_after: '1943-06-03' }
+    effects:
+      - if:
+          limit: { country_exists: FFR }
+          then: { annex_country: FFR }
+      - remove_spirit: fra_armistice_army
+      - set_ideology: democratic
+      - add_stability: 0.1
+  - id: fra_expeditionary_corps
+    name: The French Expeditionary Corps
+    description: Juin's Moroccan and Algerian divisions break the Gustav Line in the mountains.
+    country: FRA
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 13
+    prerequisites: [[fra_rearm_the_army]]
+    available: { date_after: '1943-11-01' }
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: oran }
+      - add_war_support: 0.05
+  - id: fra_leclerc
+    name: The Second Armoured Division
+    description: Leclerc lands in Normandy. Dragoon brings de Lattre's army ashore in Provence.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 14
+    prerequisites: [[fra_cfln, fra_expeditionary_corps]]
+    available:
+      date_after: '1944-06-06'
+      any: [{ has_war_with: GER }, { has_capitulated: GER }]
+    effects:
+      - add_spirit: fra_leclerc_armour
+      - add_divisions: { template: panzer_division, count: 1, state: oran }
+  - id: fra_liberation_of_paris
+    name: The Liberation of Paris
+    description: Paris outraged, Paris broken, Paris martyred, but Paris liberated!
+    country: FRA
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 15
+    prerequisites: [[fra_leclerc]]
+    available: { controls_state: ile_de_france, date_after: '1944-07-01' }
+    effects:
+      - if:
+          limit: { country_exists: VIC }
+          then: { annex_country: VIC }
+      - if:
+          limit: { country_exists: FFR }
+          then: { annex_country: FFR }
+      - add_spirit: fra_resistance
+      - add_stability: 0.15
+      - add_war_support: 0.1
+  - id: fra_provisional_government
+    name: The Provisional Government
+    description: The GPRF restores the Republic's laws. Women will vote for the first time.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 16
+    prerequisites: [[fra_liberation_of_paris]]
+    effects:
+      - set_ideology: democratic
+      - remove_spirit: fra_national_revolution
+      - remove_spirit: fra_free_french
+      - add_political_power: 100
+      - add_stability: 0.1
+  - id: fra_first_army
+    name: The First Army on the Rhine
+    description: The FFI join the regular army. De Lattre crosses the Rhine at Speyer.
+    country: FRA
+    days: 49
+    ai_weight: 95
+    x: 3
+    y: 16
+    prerequisites: [[fra_liberation_of_paris]]
+    available: { has_war_with: GER }
+    effects:
+      - add_manpower: 200000
+      - add_divisions: { template: infantry_division, count: 4, state: ile_de_france }
+  - id: fra_victory
+    name: A Seat among the Victors
+    description: France signs the surrender at Berlin and takes its zone of occupation.
+    country: FRA
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 17
+    prerequisites: [[fra_provisional_government], [fra_first_army]]
+    available: { date_after: '1945-04-01', not: { has_war_with: GER } }
+    effects:
+      - remove_spirit: fra_resistance
+      - add_political_power: 100
+      - add_stability: 0.1
 
   # ---------------------------------------------------- reactionary path (x 6)
   - id: fra_leagues
@@ -216,6 +607,112 @@ focuses:
     effects:
       - add_war_support: 0.1
       - add_tech: defensive_doctrine_1
+  - id: fra_firm_against_germany
+    name: Firm against Germany
+    description: La Rocque's nationalists hate Berlin more than they hate Moscow.
+    country: FRA
+    days: 49
+    ai_weight: 2
+    x: 6
+    y: 5
+    prerequisites: [[fra_call_the_marshal]]
+    mutually_exclusive: [fra_understanding_with_berlin]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - give_guarantee: BEL
+      - give_guarantee: CZE
+      - add_war_support: 0.1
+  - id: fra_understanding_with_berlin
+    name: An Understanding with Berlin
+    description: Peace in the West at any price; let Germany turn east.
+    country: FRA
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[fra_call_the_marshal]]
+    mutually_exclusive: [fra_firm_against_germany]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - add_tension: -0.03
+      - add_stability: 0.05
+      - add_war_support: -0.05
+  - id: fra_authoritarian_republic
+    name: The Authoritarian Republic
+    description: The President governs by decree; the Chamber is adjourned sine die.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 6
+    prerequisites: [[fra_firm_against_germany, fra_understanding_with_berlin]]
+    effects:
+      - add_spirit: fra_authoritarian_republic
+  - id: fra_conservative_war_government
+    name: A Conservative War Government
+    description: Union sacrée under the generals and the Catholic right.
+    country: FRA
+    days: 35
+    ai_weight: 2
+    x: 6
+    y: 7
+    prerequisites: [[fra_authoritarian_republic]]
+    available: { is_at_war: true }
+    effects:
+      - add_spirit: war_economy
+      - add_manpower: 300000
+  - id: fra_imperial_army
+    name: The Imperial Army
+    description: Spahis, tirailleurs and the Legion for the defence of the metropole.
+    country: FRA
+    days: 49
+    ai_weight: 2
+    x: 7
+    y: 7
+    prerequisites: [[fra_authoritarian_republic]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 3, state: oran }
+  - id: fra_hold_the_meuse
+    name: Hold the Meuse
+    description: The Marshal will not leave the Ardennes to two reserve divisions.
+    country: FRA
+    days: 49
+    ai_weight: 2
+    x: 6
+    y: 8
+    prerequisites: [[fra_conservative_war_government]]
+    available: { has_war_with: GER }
+    effects:
+      - add_tech: defensive_doctrine_2
+      - add_building: { state: champagne, building: fort, levels: 3 }
+      - add_building: { state: nord_and_picardy, building: fort, levels: 2 }
+  - id: fra_work_family_fatherland
+    name: Work, Family, Fatherland
+    description: Social Catholic reforms for the family, the trades and the land.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 9
+    prerequisites: [[fra_hold_the_meuse, fra_imperial_army]]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_stability: 0.1
+      - add_building: { state: loire, building: civilian_factory, levels: 1 }
+  - id: fra_presidential_constitution
+    name: The Presidential Constitution
+    description: A plebiscite approves a strong presidency elected for seven years.
+    country: FRA
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 10
+    prerequisites: [[fra_work_family_fatherland]]
+    available: { date_after: '1944-01-01' }
+    effects:
+      - remove_spirit: fra_authoritarian_republic
+      - add_spirit: fra_strong_presidency
+      - add_political_power: 100
 
   # ------------------------------------------------------ communist path (x 8)
   - id: fra_thorez
@@ -280,6 +777,126 @@ focuses:
     prerequisites: [[fra_join_comintern, fra_planes_for_spain]]
     effects:
       - add_manpower: 300000
+  - id: fra_generals_revolt
+    name: The Generals' Revolt
+    description: The Cagoule and the officer corps rise in the west and in Morocco and proclaim a French State.
+    country: FRA
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 5
+    prerequisites: [[fra_peoples_army]]
+    available: { date_after: '1937-06-01' }
+    effects:
+      - start_civil_war:
+          tag: VIC
+          ideology: fascism
+          states:
+            [brittany, poitou_charentes, aquitaine, midi_pyrenees, fez, rabat_and_meknes, marrakesh]
+      - VIC: { add_divisions: { template: infantry_division, count: 4, state: aquitaine } }
+      - add_divisions: { template: infantry_division, count: 4, state: ile_de_france }
+      - add_war_support: 0.1
+      - add_tension: 0.05
+  - id: fra_crush_the_reaction
+    name: Crush the Reaction
+    description: Workers' battalions and loyal regiments march on Bordeaux.
+    country: FRA
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 6
+    prerequisites: [[fra_generals_revolt]]
+    effects:
+      - add_manpower: 200000
+      - add_equipment: { infantry_equipment: 3000, artillery_equipment: 200 }
+  - id: fra_moscow_line
+    name: The Moscow Line
+    description: The Party follows the pact. This is an imperialist war, not ours.
+    country: FRA
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 7
+    prerequisites: [[fra_crush_the_reaction]]
+    mutually_exclusive: [fra_antifascist_war]
+    available: { has_global_flag: molotov_ribbentrop_pact }
+    effects:
+      - add_war_support: -0.1
+      - add_stability: -0.05
+      - add_political_power: 50
+  - id: fra_antifascist_war
+    name: The Anti-Fascist War
+    description: Thorez breaks with Moscow's line. Fascism must be fought now.
+    country: FRA
+    days: 35
+    ai_weight: 1
+    x: 9
+    y: 7
+    prerequisites: [[fra_crush_the_reaction]]
+    mutually_exclusive: [fra_moscow_line]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - add_war_support: 0.15
+      - if:
+          limit: { not: { has_war_goal_on: GER } }
+          then: { create_war_goal: { target: GER, type: puppet } }
+  - id: fra_red_army_of_france
+    name: The Red Army of France
+    description: Elected officers, political commissars and the conscripts of the Republic.
+    country: FRA
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 8
+    prerequisites: [[fra_moscow_line, fra_antifascist_war]]
+    effects:
+      - add_divisions: { template: infantry_division, count: 4, state: ile_de_france }
+      - add_equipment: { infantry_equipment: 4000 }
+  - id: fra_francs_tireurs
+    name: Francs-Tireurs et Partisans
+    description: Party cells become guerrilla bands behind the enemy's lines.
+    country: FRA
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 9
+    prerequisites: [[fra_red_army_of_france]]
+    available: { any: [{ has_war_with: GER }, { has_capitulated: GER }] }
+    effects:
+      - add_spirit: fra_resistance
+      - add_manpower: 200000
+  - id: fra_national_insurrection
+    name: The National Insurrection
+    description: The barricades go up in every city. The people liberate themselves.
+    country: FRA
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 10
+    prerequisites: [[fra_francs_tireurs]]
+    available:
+      date_after: '1943-06-01'
+      any: [{ has_war_with: GER }, { has_capitulated: GER }]
+    effects:
+      - add_war_support: 0.1
+      - if:
+          limit: { controls_state: ile_de_france }
+          then: { add_stability: 0.1 }
+  - id: fra_peoples_republic
+    name: The People's Republic
+    description: The committees of liberation elect a constituent assembly of workers and peasants.
+    country: FRA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 11
+    prerequisites: [[fra_national_insurrection]]
+    available: { date_after: '1944-06-01' }
+    effects:
+      - remove_spirit: fra_workers_state
+      - remove_spirit: fra_resistance
+      - add_spirit: fra_peoples_republic
+      - add_political_power: 150
 
   # ------------------------------------------------------- industry (x 11-13)
   - id: fra_sncf

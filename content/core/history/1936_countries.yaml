@@ -913,6 +913,11 @@ setups:
           ideology: fascism
         SPA: # Spanish Republic
           ideology: democratic
+        # France's split-off governments own nothing until FRA's focuses create them.
+        FFR: # Free France
+          ideology: democratic
+        VIC: # French State
+          ideology: neutrality
         POR: # Portugal
           ideology: neutrality
           stability: 0.6

@@ -25,6 +25,9 @@ countries:
   # Sides of the Spanish Civil War; they own no land until the war starts.
   - { id: SPN, name: Nationalist Spain, adjective: Nationalist, color: [150, 120, 60] }
   - { id: SPA, name: Spanish Republic, adjective: Republican, color: [150, 70, 120] }
+  # French governments that split off in a civil war or after the armistice (focuses/FRA.yaml).
+  - { id: FFR, name: Free France, adjective: Free French, color: [36, 60, 130] }
+  - { id: VIC, name: French State, adjective: Vichy, color: [112, 128, 168] }
   - { id: POR, name: Portugal, adjective: Portuguese, color: [70, 130, 90] }
   - { id: IRE, name: Ireland, adjective: Irish, color: [98, 196, 120] }
   - { id: BEL, name: Belgium, adjective: Belgian, color: [196, 176, 110] }
