@@ -5,6 +5,11 @@
 #   path_SOV_military   - Tukhachevsky survives and the Red Army modernises
 # The partition of Poland, the Winter War and the Baltic ultimatums are event chains in
 # events/1939.yaml and events/1940.yaml, unlocked by the Molotov-Ribbentrop pact.
+# Every path runs to 1945. The historical path continues through the Great Patriotic War
+# (evacuation, Moscow, Stalingrad, Kursk, Bagration, Berlin); its wartime focuses wait for
+# a war with Germany. The Bukharin path joins the Western Allies, the Trotskyist path ends
+# in a European Commune or Thermidor, and the military path chooses a pre-emptive strike or
+# defence in depth, then a march on Berlin or a separate peace.
 
 spirits:
   - id: sov_purged_officer_corps
@@ -31,6 +36,34 @@ spirits:
     name: The Great Patriotic War
     description: Everything for the front, everything for victory.
     modifiers: { war_support: 0.15, recruitable_population: 0.01, consumer_goods: -0.1 }
+  - id: sov_urals_arsenal
+    name: The Arsenal beyond the Volga
+    description: Factories evacuated by rail are producing again within weeks of arriving.
+    modifiers: { production_output: 0.15, construction_speed: 0.05, consumer_goods: -0.05 }
+  - id: sov_not_one_step_back
+    name: Not One Step Back
+    description: Order No. 227. Blocking detachments stand behind the line.
+    modifiers: { division_defense: 0.15, stability: -0.05 }
+  - id: sov_guards_units
+    name: Guards Units
+    description: Divisions that distinguished themselves become Guards, with better pay and kit.
+    modifiers: { division_attack: 0.1, division_defense: 0.05 }
+  - id: sov_operational_art
+    name: Operational Art
+    description: Tank armies exploit the breach and race for the enemy's rear.
+    modifiers: { division_speed: 0.15, division_attack: 0.05 }
+  - id: sov_collective_leadership
+    name: Collective Leadership
+    description: The Politburo decides together; the Western powers lend and trade.
+    modifiers: { stability: 0.1, political_power_gain: -0.1, production_output: 0.05 }
+  - id: sov_revolutionary_war
+    name: Revolutionary War
+    description: Every front is a class front. The Red Army marches with the workers.
+    modifiers: { war_support: 0.1, division_attack: 0.05, stability: -0.1 }
+  - id: sov_professional_army
+    name: A Professional Officer Corps
+    description: Commanders are chosen for skill; the commissars no longer countersign orders.
+    modifiers: { division_attack: 0.05, division_defense: 0.05, division_speed: 0.05 }
 
 focuses:
   # ------------------------------------------------------------- historical path (x 0-4)
@@ -168,6 +201,248 @@ focuses:
     effects:
       - add_spirit: sov_great_patriotic_war
       - add_manpower: 500000
+  - id: sov_new_tanks
+    name: The T-34 and the KV
+    description: Kharkov and Leningrad tool up for the tanks that Finland showed were needed.
+    country: SOV
+    days: 49
+    ai_weight: 85
+    x: 0
+    y: 6
+    prerequisites: [[sov_winter_war_lessons]]
+    available: { date_after: '1940-06-01' }
+    effects:
+      - add_equipment: { light_tank_equipment: 200 }
+      - add_tech: infantry_weapons_2
+  - id: sov_molotov_line
+    name: The Molotov Line
+    description: Fortified districts along the new western frontier, half built in 1941.
+    country: SOV
+    days: 49
+    ai_weight: 85
+    x: 4
+    y: 6
+    prerequisites: [[sov_baltic_bases]]
+    available: { date_after: '1940-07-01' }
+    effects:
+      - add_building: { state: pskov, building: fort, levels: 2 }
+      - add_building: { state: vitebsk, building: fort, levels: 2 }
+      - add_building: { state: minsk, building: fort, levels: 1 }
+  - id: sov_evacuate_industry
+    name: Evacuate Industry to the East
+    description: Fifteen hundred factories go east on a million and a half railway wagons.
+    country: SOV
+    days: 35
+    ai_weight: 100
+    x: 1
+    y: 7
+    prerequisites: [[sov_great_patriotic_war]]
+    available: { has_war_with: GER }
+    effects:
+      - add_building: { state: kuibyshev, building: military_factory, levels: 2 }
+      - add_building: { state: kazan, building: military_factory, levels: 2 }
+      - add_building: { state: gorky, building: military_factory, levels: 1 }
+      - add_building: { state: saratov, building: military_factory, levels: 1 }
+  - id: sov_defence_of_moscow
+    name: The Defence of Moscow
+    description: The government leaves for Kuibyshev. Stalin stays, and so does the capital.
+    country: SOV
+    days: 35
+    ai_weight: 100
+    x: 3
+    y: 7
+    prerequisites: [[sov_great_patriotic_war]]
+    available: { has_war_with: GER, date_after: '1941-09-30' }
+    effects:
+      - add_building: { state: moscow, building: fort, levels: 3 }
+      - add_building: { state: kalinin, building: fort, levels: 1 }
+      - add_war_support: 0.05
+  - id: sov_urals_arsenal
+    name: The Arsenal beyond the Volga
+    description: Tankograd and the Volga works turn out tanks faster than Germany.
+    country: SOV
+    days: 70
+    ai_weight: 95
+    x: 1
+    y: 8
+    prerequisites: [[sov_evacuate_industry]]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_spirit: sov_urals_arsenal
+  - id: sov_siberian_divisions
+    name: The Siberian Divisions
+    description: Sorge reports that Japan will strike south. The Far East armies come west.
+    country: SOV
+    days: 35
+    ai_weight: 100
+    x: 3
+    y: 8
+    prerequisites: [[sov_defence_of_moscow]]
+    available: { has_war_with: GER, date_after: '1941-11-01' }
+    effects:
+      - if:
+          limit: { controls_state: moscow }
+          then: { add_divisions: { template: infantry_division, count: 10, state: moscow } }
+          else: { add_divisions: { template: infantry_division, count: 10, state: gorky } }
+      - add_equipment: { infantry_equipment: 3000 }
+  - id: sov_lend_lease
+    name: Lend-Lease
+    description: Trucks, boots and aluminium through Murmansk, Archangel and Persia.
+    country: SOV
+    days: 49
+    ai_weight: 95
+    x: 2
+    y: 9
+    prerequisites: [[sov_urals_arsenal], [sov_siberian_divisions]]
+    available: { ENG: { has_war_with: GER } }
+    effects:
+      - add_equipment:
+          {
+            motorized_equipment: 2000,
+            infantry_equipment: 5000,
+            light_tank_equipment: 300,
+            support_equipment: 300,
+          }
+  - id: sov_not_one_step_back
+    name: Not One Step Back
+    description: Order No. 227 forbids any retreat without orders from above.
+    country: SOV
+    days: 21
+    ai_weight: 100
+    x: 1
+    y: 10
+    prerequisites: [[sov_lend_lease]]
+    available: { has_war_with: GER, date_after: '1942-07-27' }
+    effects:
+      - add_spirit: sov_not_one_step_back
+      - add_war_support: 0.05
+  - id: sov_guards_units
+    name: The Guards
+    description: Divisions that held at Yelnya and Moscow become the first Guards.
+    country: SOV
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 10
+    prerequisites: [[sov_lend_lease]]
+    effects:
+      - add_spirit: sov_guards_units
+  - id: sov_operation_uranus
+    name: Operation Uranus
+    description: Two pincers close at Kalach. The Sixth Army is trapped at Stalingrad.
+    country: SOV
+    days: 49
+    ai_weight: 100
+    x: 2
+    y: 11
+    prerequisites: [[sov_not_one_step_back]]
+    available: { has_war_with: GER, date_after: '1942-11-18' }
+    effects:
+      - remove_spirit: sov_not_one_step_back
+      - add_war_support: 0.1
+      - add_stability: 0.05
+      - if:
+          limit: { controls_state: stalingrad }
+          then: { add_divisions: { template: infantry_division, count: 6, state: stalingrad } }
+          else: { add_divisions: { template: infantry_division, count: 6, state: saratov } }
+  - id: sov_kursk
+    name: The Kursk Salient
+    description: Dig in, let the panzers break on eight defensive belts, then counterattack.
+    country: SOV
+    days: 49
+    ai_weight: 95
+    x: 1
+    y: 12
+    prerequisites: [[sov_operation_uranus]]
+    available: { date_after: '1943-05-01' }
+    effects:
+      - add_tech: defensive_doctrine_2
+      - add_equipment: { artillery_equipment: 1500, support_equipment: 400 }
+  - id: sov_deep_operations
+    name: Deep Operations Restored
+    description: The theory of the shot marshal returns as the Red Army's official doctrine.
+    country: SOV
+    days: 49
+    ai_weight: 95
+    x: 3
+    y: 12
+    prerequisites: [[sov_operation_uranus], [sov_guards_units]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_spirit: sov_deep_battle
+      - add_tech: mass_mobilization
+  - id: sov_bagration
+    name: Operation Bagration
+    description: Three years to the day after the invasion, Army Group Centre is destroyed.
+    country: SOV
+    days: 49
+    ai_weight: 100
+    x: 2
+    y: 13
+    prerequisites: [[sov_kursk], [sov_deep_operations]]
+    available: { has_war_with: GER, date_after: '1944-06-01' }
+    effects:
+      - add_spirit: sov_operational_art
+      - if:
+          limit: { controls_state: minsk }
+          then: { add_divisions: { template: motorized_division, count: 4, state: minsk } }
+          else: { add_divisions: { template: motorized_division, count: 4, state: moscow } }
+  - id: sov_vistula_oder
+    name: The Vistula-Oder Offensive
+    description: From the bridgeheads on the Vistula to the Oder, sixty kilometres from Berlin.
+    country: SOV
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 14
+    prerequisites: [[sov_bagration]]
+    available: { has_war_with: GER, date_after: '1945-01-01' }
+    effects:
+      - add_war_support: 0.05
+      - add_equipment: { light_tank_equipment: 500, artillery_equipment: 800 }
+  - id: sov_yalta
+    name: The Yalta Conference
+    description: Stalin, Roosevelt and Churchill divide Europe at Livadia Palace.
+    country: SOV
+    days: 21
+    ai_weight: 90
+    x: 3
+    y: 14
+    prerequisites: [[sov_bagration]]
+    available: { date_after: '1945-02-01' }
+    effects:
+      - add_political_power: 150
+      - set_global_flag: yalta_conference
+  - id: sov_battle_for_berlin
+    name: The Battle for Berlin
+    description: Zhukov and Konev race each other to the Reichstag.
+    country: SOV
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 15
+    prerequisites: [[sov_vistula_oder], [sov_yalta]]
+    available: { has_war_with: GER, date_after: '1945-04-01' }
+    effects:
+      - if:
+          limit: { not: { has_war_goal_on: GER } }
+          then: { create_war_goal: { target: GER, type: puppet } }
+      - add_war_support: 0.1
+  - id: sov_victory_parade
+    name: The Victory Parade
+    description: Captured standards are thrown down before the Lenin Mausoleum.
+    country: SOV
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 16
+    prerequisites: [[sov_battle_for_berlin]]
+    available: { date_after: '1945-05-08', not: { has_war_with: GER } }
+    effects:
+      - remove_spirit: sov_great_patriotic_war
+      - remove_spirit: sov_not_one_step_back
+      - add_stability: 0.1
+      - add_political_power: 100
 
   # --------------------------------------------------------- Bukharin path (x 6)
   - id: sov_right_opposition
@@ -230,6 +505,115 @@ focuses:
     effects:
       - add_tension: -0.05
       - add_stability: 0.1
+  - id: sov_western_credits
+    name: Western Credits
+    description: London and Paris bankers lend against Soviet timber, grain and gold.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 5
+    prerequisites: [[sov_peaceful_coexistence]]
+    available: { date_after: '1938-01-01' }
+    effects:
+      - add_spirit: sov_collective_leadership
+      - add_building: { state: leningrad_city, building: civilian_factory, levels: 1 }
+      - add_building: { state: moscow, building: military_factory, levels: 1 }
+  - id: sov_eastern_pact
+    name: The Eastern Pact
+    description: At last Litvinov's old scheme, a guarantee of the border states against Germany.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 6
+    prerequisites: [[sov_western_credits]]
+    available: { tension_above: 0.3 }
+    effects:
+      - give_guarantee: POL
+      - give_guarantee: LIT
+      - give_guarantee: LAT
+      - give_guarantee: EST
+  - id: sov_defensive_army
+    name: A Defensive Army
+    description: Fortified regions, deep reserves and no wild talk of carrying war abroad.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 7
+    prerequisites: [[sov_eastern_pact]]
+    effects:
+      - add_tech: defensive_doctrine_2
+      - add_building: { state: minsk, building: fort, levels: 2 }
+      - add_building: { state: kiev, building: fort, levels: 1 }
+  - id: sov_join_the_allies
+    name: Join the Allies
+    description: Leave the Comintern for a common war against fascism beside the democracies.
+    country: SOV
+    days: 35
+    ai_weight: 2
+    x: 6
+    y: 8
+    prerequisites: [[sov_defensive_army]]
+    available: { ENG: { has_war_with: GER, is_in_faction: true } }
+    effects:
+      - leave_faction: true
+      - join_faction_of: ENG
+      - add_war_support: 0.1
+  - id: sov_war_for_the_motherland
+    name: War for the Motherland
+    description: Not the Party's war but the people's. Churches reopen and the peasants fight.
+    country: SOV
+    days: 35
+    ai_weight: 2
+    x: 6
+    y: 9
+    prerequisites: [[sov_join_the_allies]]
+    available: { has_war_with: GER }
+    effects:
+      - add_spirit: sov_great_patriotic_war
+      - add_manpower: 400000
+  - id: sov_allied_supplies
+    name: Allied Supplies
+    description: Western credit buys trucks, radios and machine tools for the Red Army.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 10
+    prerequisites: [[sov_war_for_the_motherland]]
+    effects:
+      - add_equipment: { motorized_equipment: 1500, support_equipment: 400 }
+      - add_tech: machine_tools_2
+  - id: sov_mixed_economy
+    name: The Mixed Economy
+    description: Peasant markets and state trusts together feed the army and the towns.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 11
+    prerequisites: [[sov_allied_supplies, sov_defensive_army]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_stability: 0.1
+      - add_building: { state: kiev, building: civilian_factory, levels: 1 }
+      - add_building: { state: voronezh, building: civilian_factory, levels: 1 }
+  - id: sov_peace_among_equals
+    name: A Peace among Equals
+    description: Moscow sits with London and Paris to write the peace, not to divide Europe.
+    country: SOV
+    days: 70
+    ai_weight: 2
+    x: 6
+    y: 12
+    prerequisites: [[sov_mixed_economy]]
+    available: { date_after: '1945-01-01' }
+    effects:
+      - add_tension: -0.05
+      - add_stability: 0.05
+      - add_political_power: 100
 
   # --------------------------------------------------------- Trotskyist path (x 8)
   - id: sov_recall_trotsky
@@ -293,6 +677,125 @@ focuses:
     effects:
       - create_war_goal: { target: ROM, type: puppet }
       - create_war_goal: { target: GER, type: puppet }
+  - id: sov_red_international
+    name: The Red International
+    description: The Fourth International becomes a military alliance of workers' states.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 5
+    prerequisites: [[sov_revolution_westward]]
+    effects:
+      - create_faction: Comintern
+      - if:
+          limit: { FRA: { ideology: communism, is_in_faction: false } }
+          then: { add_to_faction: FRA }
+      - if:
+          limit: { SPA: { ideology: communism, is_in_faction: false } }
+          then: { add_to_faction: SPA }
+  - id: sov_revolutionary_war
+    name: Revolutionary War
+    description: The war against the bourgeois states is the class struggle by other means.
+    country: SOV
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 6
+    prerequisites: [[sov_red_international]]
+    available: { is_at_war: true }
+    effects:
+      - add_spirit: sov_revolutionary_war
+      - add_manpower: 300000
+  - id: sov_red_cavalry
+    name: Red Cavalry to the West
+    description: Budyonny's horsemen ride again, now with tank brigades behind them.
+    country: SOV
+    days: 49
+    ai_weight: 1
+    x: 8
+    y: 7
+    prerequisites: [[sov_revolutionary_war]]
+    effects:
+      - add_divisions: { template: cavalry_division, count: 4, state: minsk }
+      - add_divisions: { template: motorized_division, count: 2, state: minsk }
+  - id: sov_soviets_not_commissars
+    name: Soviets, not Commissars
+    description: Elected councils replace the apparatus in the factories and the regiments.
+    country: SOV
+    days: 49
+    ai_weight: 1
+    x: 9
+    y: 7
+    prerequisites: [[sov_revolutionary_war]]
+    effects:
+      - add_stability: 0.1
+      - add_political_power: -50
+  - id: sov_german_soviet_republic
+    name: The German Soviet Republic
+    description: Defeat brings revolution, as in 1918. Thälmann's comrades form the government.
+    country: SOV
+    days: 35
+    ai_weight: 1
+    x: 8
+    y: 8
+    prerequisites: [[sov_red_cavalry]]
+    available:
+      any:
+        - { has_war_with: GER, controls_state: berlin }
+        - has_capitulated: GER
+          any: [{ GER: { is_subject: false } }, { GER: { is_subject_of: SOV } }]
+    effects:
+      - white_peace: GER
+      - puppet: GER
+      - GER: { set_ideology: communism }
+      - add_war_support: 0.1
+  - id: sov_european_commune
+    name: The European Commune
+    description: A federation of soviet republics from the Rhine to the Pacific.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 9
+    prerequisites: [[sov_german_soviet_republic]]
+    mutually_exclusive: [sov_thermidor]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - remove_spirit: sov_revolutionary_war
+      - add_stability: 0.1
+      - add_political_power: 200
+  - id: sov_thermidor
+    name: Thermidor
+    description: Exhausted by war, the army arrests the revolutionaries and declares a truce.
+    country: SOV
+    days: 35
+    ai_weight: 1
+    x: 9
+    y: 9
+    prerequisites: [[sov_soviets_not_commissars]]
+    mutually_exclusive: [sov_european_commune]
+    available: { date_after: '1942-01-01', not: { stability_above: 0.35 } }
+    effects:
+      - remove_spirit: sov_permanent_revolution
+      - remove_spirit: sov_revolutionary_war
+      - add_stability: 0.15
+      - if:
+          limit: { has_war_with: GER }
+          then: { white_peace: GER }
+  - id: sov_peace_of_the_peoples
+    name: Peace of the Peoples
+    description: Whether the revolution won or burned out, the guns fall silent.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 10
+    prerequisites: [[sov_european_commune, sov_thermidor]]
+    available: { date_after: '1944-06-01' }
+    effects:
+      - add_stability: 0.1
+      - add_tension: -0.05
 
   # ---------------------------------------------------- military path (x 10)
   - id: sov_tukhachevsky
@@ -330,6 +833,129 @@ focuses:
     prerequisites: [[sov_deep_battle]]
     effects:
       - add_equipment: { light_tank_equipment: 800, motorized_equipment: 1000 }
+  - id: sov_break_the_nkvd
+    name: Break the NKVD
+    description: Yagoda and Yezhov are arrested; the border troops pass to the army.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 3
+    prerequisites: [[sov_mechanised_corps]]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+      - remove_spirit: sov_great_purge
+  - id: sov_professional_officers
+    name: A Professional Officer Corps
+    description: The commissars lose their countersignature; staff colleges double in size.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 4
+    prerequisites: [[sov_break_the_nkvd]]
+    effects:
+      - add_spirit: sov_professional_army
+      - add_tech: mass_mobilization
+  - id: sov_military_council
+    name: The Supreme Military Council
+    description: The marshals govern in the name of the Party, which reigns but does not rule.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 5
+    prerequisites: [[sov_professional_officers]]
+    available: { date_after: '1938-06-01' }
+    effects:
+      - add_political_power: 100
+      - add_stability: 0.05
+  - id: sov_preemptive_strike
+    name: Pre-emptive Strike
+    description: Tukhachevsky's plan is to hit Germany before it is ready, through Poland if need be.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 6
+    prerequisites: [[sov_military_council]]
+    mutually_exclusive: [sov_defence_in_depth]
+    available: { tension_above: 0.5, not: { has_war_with: GER } }
+    effects:
+      - create_war_goal: { target: GER, type: puppet }
+      - add_war_support: 0.15
+  - id: sov_defence_in_depth
+    name: Defence in Depth
+    description: Let the Germans come and destroy them on prepared ground.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 11
+    y: 6
+    prerequisites: [[sov_military_council]]
+    mutually_exclusive: [sov_preemptive_strike]
+    effects:
+      - add_tech: defensive_doctrine_2
+      - add_building: { state: minsk, building: fort, levels: 2 }
+      - add_building: { state: kiev, building: fort, levels: 2 }
+      - add_building: { state: smolensk, building: fort, levels: 2 }
+  - id: sov_tank_armies
+    name: Tank Armies
+    description: Combined-arms tank armies under the front commanders.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 7
+    prerequisites: [[sov_preemptive_strike, sov_defence_in_depth]]
+    available: { has_war_with: GER }
+    effects:
+      - add_divisions: { template: panzer_division, count: 3, state: moscow }
+      - add_divisions: { template: motorized_division, count: 3, state: moscow }
+  - id: sov_separate_peace
+    name: A Separate Peace
+    description: The marshals owe nothing to the capitalists. Trade the border for peace.
+    country: SOV
+    days: 35
+    ai_weight: 1
+    x: 11
+    y: 8
+    prerequisites: [[sov_tank_armies]]
+    mutually_exclusive: [sov_march_on_berlin]
+    available: { has_war_with: GER, date_after: '1943-01-01', not: { stability_above: 0.5 } }
+    effects:
+      - white_peace: GER
+      - add_stability: 0.1
+  - id: sov_march_on_berlin
+    name: The March on Berlin
+    description: The Red Army will finish the war where it began, in the enemy's capital.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 8
+    prerequisites: [[sov_tank_armies]]
+    mutually_exclusive: [sov_separate_peace]
+    available: { has_war_with: GER, date_after: '1943-06-01' }
+    effects:
+      - if:
+          limit: { not: { has_war_goal_on: GER } }
+          then: { create_war_goal: { target: GER, type: puppet } }
+      - add_war_support: 0.1
+  - id: sov_marshals_state
+    name: The Marshals' State
+    description: Victory leaves the army the master of the Soviet Union.
+    country: SOV
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 9
+    prerequisites: [[sov_separate_peace, sov_march_on_berlin, sov_tank_armies]]
+    available: { date_after: '1945-01-01', not: { has_war_with: GER } }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 150
 
   # ------------------------------------------------------- industry (x 12-15)
   - id: sov_stakhanovites
