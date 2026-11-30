@@ -36,6 +36,11 @@ export const TIPS: TipRule[] = [
     when: () => true,
   },
   {
+    id: 'full_screen',
+    text: 'Press F (or ⤢ in the panel) to open the panel full screen, with the whole focus tree. Esc goes back to the map.',
+    when: () => true,
+  },
+  {
     id: 'event',
     text: 'Events pause the game until you choose an answer.',
     when: (v) => v.pendingEvents.length > 0,

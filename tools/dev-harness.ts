@@ -405,6 +405,41 @@ async function shots(outDir: string): Promise<void> {
       );
     }
 
+    // Full-screen view (F): the panel pops out over the map with room for the whole tree.
+    await page.evaluate(
+      `[...document.querySelectorAll('.cp-tab')].find((b) => b.firstChild.textContent === 'Focus')?.click()`,
+    );
+    await page.keyboard.press('f');
+    await page.waitForTimeout(300);
+    const share = await page.evaluate<number>(
+      "(() => { const r = document.querySelector('.country-panel.wide')?.getBoundingClientRect(); return r ? (r.width * r.height) / (innerWidth * innerHeight) : 0; })()",
+    );
+    rule('R7', share > 0.7, `full-screen panel covers ${Math.round(share * 100)}% of the screen`);
+    for (const [tab, name] of [
+      ['Focus', '16b-wide-focus'],
+      ['Research', '16c-wide-research'],
+      ['Production', '16d-wide-production'],
+    ] as const) {
+      await page.evaluate(
+        `[...document.querySelectorAll('.cp-tab')].find((b) => b.firstChild.textContent === '${tab}')?.click()`,
+      );
+      await page.waitForTimeout(250);
+      await shot(name);
+      const tooSmall = await page.evaluate<string[]>(SMALL_TARGETS);
+      rule(
+        'R6',
+        tooSmall.length === 0,
+        `full-screen ${tab}: ${tooSmall.length ? 'under 24 px: ' + tooSmall.slice(0, 6).join(', ') : 'all targets at least 24 px'}`,
+      );
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    rule(
+      'R7',
+      await page.evaluate<boolean>("!document.querySelector('.country-panel.wide')"),
+      'Esc closes the full-screen view',
+    );
+
     // Save, run on, load: the date must come back.
     await page.keyboard.press('F10');
     await page.waitForTimeout(200);
