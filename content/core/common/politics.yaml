@@ -1,0 +1,56 @@
+# Ideologies, national spirits and the political defines. See docs/design/scripting.md.
+ideologies:
+  - id: democratic
+    name: Democratic
+    color: [60, 110, 200]
+    justify_tension: 0.6 # democracies only justify war goals once the world is tense
+    modifiers: { stability: 0.05, war_support: -0.1 }
+  - id: fascism
+    name: Fascist
+    color: [110, 80, 50]
+    modifiers: { war_support: 0.1, political_power_gain: 0.25 }
+  - id: communism
+    name: Communist
+    color: [190, 30, 30]
+    modifiers: { recruitable_population: 0.005 }
+  - id: neutrality
+    name: Non-aligned
+    color: [140, 140, 140]
+    modifiers: {}
+
+spirits:
+  - id: great_depression
+    name: Great Depression
+    description: The world economy has not recovered from the crash.
+    modifiers: { production_output: -0.1, stability: -0.1 }
+  - id: rearmament_drive
+    name: Rearmament Drive
+    description: The state pours money into the armed forces.
+    modifiers: { production_output: 0.1, consumer_goods: -0.05, stability: -0.05 }
+  - id: civilian_economy
+    name: Civilian Economy
+    description: Most of industry still makes goods for civilians.
+    modifiers: { consumer_goods: 0.05 }
+  - id: war_economy
+    name: War Economy
+    description: Industry is turned over to the war effort.
+    modifiers: { consumer_goods: -0.15, production_output: 0.1, stability: -0.05 }
+  - id: national_mobilization
+    name: National Mobilization
+    description: Reserves are called up and the nation prepares for war.
+    modifiers: { recruitable_population: 0.01, war_support: 0.05 }
+
+defines:
+  politics:
+    base_political_power: 2 # per day
+    ahead_of_time_penalty: 0.2 # extra research time per year ahead of a technology's date
+  diplomacy:
+    justify_days: 30
+    justify_cost: 50 # political power
+    guarantee_cost: 25
+    capitulation_share: 0.8 # share of land provinces occupied before a country gives up
+    tension_justify: 0.02 # world tension added per war goal
+    tension_declare: 0.05 # per declaration of war
+    tension_annex: 0.05 # per country annexed
+    tension_decay: 0.0001 # per day while nobody is at war
+    ai_declare_ratio: 1 # AI army size relative to the target's side before declaring war

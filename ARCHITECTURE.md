@@ -54,8 +54,11 @@ uploaded mods) and in Node (the `validate-content` tool and tests).
 
 ## Client (`client/`)
 
-Phase 0 is a placeholder page that loads the core mod's countries and runs the engine for one
-game day to prove the pipeline works in the browser. The WebGL map renderer arrives in Phase 1.
+The client draws the map with WebGL2 (`client/src/map/`: renderer, camera, labels, map modes)
+and plain-DOM panels (`client/src/ui/`). The renderer only takes the map model and
+per-province lookup tables, so ownership changes repaint in well under a millisecond. Until
+the core mod has a map, the client loads the synthetic `content/samples/sample-map` mod. See
+[docs/design/map-rendering.md](docs/design/map-rendering.md).
 
 ## Decisions log
 

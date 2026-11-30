@@ -1,0 +1,149 @@
+# Historical events of 1936-37. Each event lists the historical option first with the
+# highest ai_weight; alternatives stay open to players and to future AI path settings.
+# Events without a trigger are fired by focuses or other events (fire_event_for).
+
+events:
+  # ------------------------------------------------------------------ Rhineland
+  - id: rhineland_france
+    title: The Rhineland Remilitarised
+    description: >-
+      German battalions have marched into the demilitarised zone, tearing up the Locarno
+      treaties. The army says a counter-move needs general mobilisation, and London will not
+      back us. Elections are eight weeks away.
+    options:
+      - name: Protest to the League, but do nothing alone.
+        ai_weight: 98
+        effects: [{ add_stability: -0.03 }, { add_war_support: -0.02 }]
+      - name: Mobilise and demand a German withdrawal.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.05
+          - add_tension: 0.02
+          - fire_event_for: { event: rhineland_french_mobilisation, country: GER }
+  - id: rhineland_french_mobilisation
+    title: France Mobilises
+    description: >-
+      Paris has called up reservists and demands that our troops leave the Rhineland. The
+      generals beg the Führer to pull back before the French army crosses the border.
+    options:
+      - name: They are bluffing. Hold the line.
+        ai_weight: 97
+        effects: [{ add_war_support: 0.05 }, { add_political_power: 50 }]
+      - name: Pull the battalions back across the Rhine.
+        ai_weight: 3
+        effects:
+          - add_stability: -0.1
+          - add_war_support: -0.1
+          - clear_global_flag: rhineland_remilitarized
+
+  # ---------------------------------------------------------- Spanish Civil War
+  # Abstract: there is no civil-war engine, so the war is a national spirit, a global flag
+  # (spanish_civil_war) and foreign intervention through focuses and events.
+  - id: spanish_civil_war
+    title: The Spanish Civil War
+    description: >-
+      The garrisons of Morocco have risen against the Popular Front government. The rising has
+      failed in Madrid and Barcelona but holds half the country. Spain is at war with itself.
+    trigger:
+      tag: SPR
+      date_after: '1936-07-16'
+      not: { has_flag: path_SPR_quick_coup }
+    options:
+      - name: The Army of Africa crosses the strait.
+        ai_weight: 99
+        effects:
+          - add_spirit: spr_civil_war
+          - add_war_support: 0.1
+          - set_global_flag: spanish_civil_war
+          - add_tension: 0.05
+      - name: Seek a negotiated partition.
+        ai_weight: 1
+        effects:
+          - add_spirit: spr_civil_war
+          - set_global_flag: spanish_civil_war
+          - set_flag: spr_partition_talks
+          - add_political_power: 50
+          - add_tension: 0.02
+  - id: condor_legion_spain
+    title: The Condor Legion Arrives
+    description: German bombers, fighters and tanks arrive in Seville under the name of the Condor Legion.
+    options:
+      - name: Put them where the fighting is hardest.
+        ai_weight: 98
+        effects: [{ add_spirit: spr_foreign_volunteers }]
+      - name: Keep the Germans on a short leash.
+        ai_weight: 2
+        effects: [{ add_stability: 0.03 }]
+  - id: italian_volunteers_spain
+    title: Italian Volunteers
+    description: Tens of thousands of Italian soldiers land at Cádiz as the Corpo Truppe Volontarie.
+    options:
+      - name: Send them against Madrid.
+        ai_weight: 98
+        effects: [{ add_spirit: spr_foreign_volunteers }, { add_war_support: 0.02 }]
+      - name: Use them only as a reserve.
+        ai_weight: 2
+        effects: [{ add_stability: 0.02 }]
+  - id: soviet_aid_spain
+    title: Soviet Aid to the Republic
+    description: Soviet tanks, aircraft and advisers reach the Republic through Cartagena. The war will be longer.
+    options:
+      - name: The front hardens around Madrid.
+        ai_weight: 98
+        effects: [{ add_stability: -0.03 }, { add_war_support: 0.02 }]
+      - name: Intercept the shipments at sea.
+        ai_weight: 2
+        effects: [{ add_equipment: { infantry_equipment: 500 } }, { add_tension: 0.01 }]
+  - id: foreign_aid_republic
+    title: Foreign Arms for the Republic
+    description: The democracies have broken with non-intervention and arms flow across the Pyrenees.
+    options:
+      - name: The war drags on.
+        ai_weight: 98
+        effects: [{ add_stability: -0.05 }]
+      - name: Appeal for a ceasefire.
+        ai_weight: 2
+        effects: [{ add_political_power: 25 }, { add_tension: -0.01 }]
+
+  # ---------------------------------------------------------------- other 1936
+  - id: berlin_olympics
+    title: The Berlin Olympics
+    description: The world comes to Berlin. The regime hides its banners and shows its stadium.
+    trigger: { tag: GER, date_after: '1936-08-01', has_flag: path_GER_historical }
+    options:
+      - name: A showcase for the new Germany.
+        ai_weight: 98
+        effects: [{ add_political_power: 50 }, { add_stability: 0.03 }]
+      - name: Keep the propaganda modest.
+        ai_weight: 2
+        effects: [{ add_tension: -0.01 }]
+  - id: trial_of_the_sixteen
+    title: The Trial of the Sixteen
+    description: Zinoviev, Kamenev and fourteen others confess to plotting with Trotsky.
+    trigger: { tag: SOV, date_after: '1936-08-19', has_flag: path_SOV_historical }
+    options:
+      - name: The verdict is death.
+        ai_weight: 99
+        effects: [{ add_political_power: 50 }, { add_stability: -0.02 }]
+      - name: Commute the sentences.
+        ai_weight: 1
+        effects: [{ add_stability: 0.03 }]
+  - id: abdication_crisis
+    title: The Abdication Crisis
+    description: >-
+      King Edward VIII means to marry Mrs Simpson, a twice-divorced American. Baldwin, the
+      Dominions and the Church say the country will not accept her as Queen.
+    trigger:
+      tag: ENG
+      date_after: '1936-11-30'
+      not: { has_flag: eng_king_edward_stays }
+    options:
+      - name: The King abdicates. Long live King George VI.
+        ai_weight: 99
+        effects: [{ add_stability: 0.05 }]
+      - name: The King marries and stays on the throne.
+        ai_weight: 1
+        effects:
+          - set_flag: eng_king_edward_stays
+          - add_stability: -0.1
+          - add_political_power: -50

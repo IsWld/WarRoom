@@ -1,0 +1,232 @@
+# Pre-game rules. See docs/design/ai-paths.md. Every chosen option sets the global flag
+# rule_<rule id>_<option id>; content reacts through has_global_flag in ai_factors.
+# The AI path rules steer the first focus of each path in content/core/common/focuses/.
+game_rules:
+  - id: ai_path_cze
+    name: Czechoslovakia
+    group: AI paths
+    country: CZE
+    description: Which path the AI takes for Czechoslovakia. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Beneš Presidency)
+      - id: resistance
+        name: Defend the Republic
+        description: The general staff and the Hodža cabinet decide to fight alone if need be.
+      - id: accommodation
+        name: The Agrarian Right
+        description: Beran's Agrarians want peace with Germany and an end to Beneš's foreign policy.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_eng
+    name: United Kingdom
+    group: AI paths
+    country: ENG
+    description: Which path the AI takes for United Kingdom. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The National Government)
+      - id: rearmament
+        name: The Focus Group
+        description: Churchill's warnings about German air power topple Baldwin in 1936.
+      - id: fascist
+        name: The King Stays
+        description: Edward VIII refuses to abdicate; the British Union of Fascists rallies to the crown.
+      - id: labour
+        name: A Popular Front for Britain
+        description: Labour, the Liberals and dissident Tories unite against the National Government.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_fra
+    name: France
+    group: AI paths
+    country: FRA
+    description: Which path the AI takes for France. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Popular Front)
+      - id: reactionary
+        name: Victory of the Leagues
+        description: The Croix-de-Feu and the right-wing leagues sweep the 1936 elections.
+      - id: communist
+        name: Communists in Government
+        description: Thorez's PCF joins the cabinet and takes the labour and war ministries.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_ger
+    name: Germany
+    group: AI paths
+    country: GER
+    description: Which path the AI takes for Germany. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (Remilitarise the Rhineland)
+      - id: military
+        name: The Beck-Oster Circle
+        description: Army conservatives decide that Hitler will lead Germany into a war it cannot win.
+      - id: kaiserreich
+        name: Call on the Crown Prince
+        description: Monarchist officers and the Stahlhelm turn to Crown Prince Wilhelm.
+      - id: democratic
+        name: The Anti-Nazi Opposition
+        description: Social Democrats, the Centre and conservative dissidents bring the regime down.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_hun
+    name: Hungary
+    group: AI paths
+    country: HUN
+    description: Which path the AI takes for Hungary. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Regent's Kingdom)
+      - id: arrow_cross
+        name: The Arrow Cross
+        description: The Arrow Cross wins the streets and the army's junior officers.
+      - id: western
+        name: The Bethlen Conservatives
+        description: Count Bethlen's old guard keeps the radical right out of power.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_ita
+    name: Italy
+    group: AI paths
+    country: ITA
+    description: Which path the AI takes for Italy. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (Victory in Ethiopia)
+      - id: stresa
+        name: Revive the Stresa Front
+        description: Mussolini settles with London and Paris after Ethiopia and guards the Brenner.
+      - id: monarchist
+        name: The King Dismisses Mussolini
+        description: Victor Emmanuel and the Grand Council remove the Duce while the army is loyal.
+      - id: imperial
+        name: Mare Nostrum
+        description: Ethiopia was only the beginning. Corsica, Tunis, Suez.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_pol
+    name: Poland
+    group: AI paths
+    country: POL
+    description: Which path the AI takes for Poland. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Colonels' Regime)
+      - id: nationalist
+        name: The National Democrats
+        description: Dmowski's movement wins over the army after Piłsudski's death.
+      - id: democratic
+        name: The Centrolew
+        description: The Peasant Party and the Socialists bring the colonels' rule to an end.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_rom
+    name: Romania
+    group: AI paths
+    country: ROM
+    description: Which path the AI takes for Romania. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (King Carol's Court)
+      - id: iron_guard
+        name: The Iron Guard
+        description: Codreanu's Legion wins the 1937 elections and the King yields.
+      - id: allied
+        name: Titulescu's Diplomacy
+        description: Keep the brilliant foreign minister and his policy of collective security.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_sov
+    name: Soviet Union
+    group: AI paths
+    country: SOV
+    description: Which path the AI takes for Soviet Union. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Stalin Constitution)
+      - id: bukharin
+        name: The Right Opposition
+        description: Bukharin and Rykov outmanoeuvre Stalin at the February plenum.
+      - id: trotskyist
+        name: Recall Trotsky
+        description: The Left Opposition rises from the camps and calls the Old Man home from Mexico.
+      - id: military
+        name: The Marshal Survives
+        description: The NKVD dossier on Tukhachevsky is exposed as a forgery.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_spr
+    name: Spain
+    group: AI paths
+    country: SPR
+    description: Which path the AI takes for Spain. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Generals' Conspiracy)
+      - id: republican
+        name: The Popular Front Holds
+        description: Loyal officers and the workers' militias crush the rising in the big cities.
+      - id: quick_coup
+        name: A Swift Pronunciamiento
+        description: Madrid and Barcelona fall to the rebels in the first days. There is no long war.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_tur
+    name: Turkey
+    group: AI paths
+    country: TUR
+    description: Which path the AI takes for Turkey. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (The Six Arrows)
+      - id: allied
+        name: The Western Option
+        description: Turkey ties itself firmly to London and Paris.
+      - id: axis
+        name: Pan-Turkism
+        description: Officers around Marshal Çakmak dream of the Turkic lands under Soviet rule.
+      - id: random
+        name: Random path
+        random: true
+  - id: ai_path_yug
+    name: Yugoslavia
+    group: AI paths
+    country: YUG
+    description: Which path the AI takes for Yugoslavia. Has no effect if you play it.
+    default: historical
+    options:
+      - id: historical
+        name: Historical (Prince Paul's Regency)
+      - id: allied
+        name: The Officers Strike Early
+        description: Pro-Allied generals under Simović seize power in 1936.
+      - id: axis
+        name: Stojadinović's New Course
+        description: The prime minister turns from France to Rome and Berlin.
+      - id: random
+        name: Random path
+        random: true

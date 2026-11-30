@@ -1,0 +1,87 @@
+# Technologies. days = research time at normal speed. See docs/design/scripting.md.
+technologies:
+  - {
+      id: infantry_weapons_1,
+      name: Infantry Weapons I,
+      category: land,
+      year: 1936,
+      days: 100,
+      modifiers: { division_attack: 0.05 },
+    }
+  - {
+      id: infantry_weapons_2,
+      name: Infantry Weapons II,
+      category: land,
+      year: 1939,
+      days: 150,
+      prerequisites: [infantry_weapons_1],
+      modifiers: { division_attack: 0.05 },
+    }
+  - {
+      id: defensive_doctrine_1,
+      name: Prepared Defense,
+      category: doctrine,
+      year: 1936,
+      days: 120,
+      modifiers: { division_defense: 0.1 },
+    }
+  - {
+      id: defensive_doctrine_2,
+      name: Defense in Depth,
+      category: doctrine,
+      year: 1939,
+      days: 160,
+      prerequisites: [defensive_doctrine_1],
+      modifiers: { division_defense: 0.1 },
+    }
+  - {
+      id: machine_tools_1,
+      name: Basic Machine Tools,
+      category: industry,
+      year: 1936,
+      days: 100,
+      modifiers: { production_output: 0.05 },
+    }
+  - {
+      id: machine_tools_2,
+      name: Improved Machine Tools,
+      category: industry,
+      year: 1939,
+      days: 150,
+      prerequisites: [machine_tools_1],
+      modifiers: { production_output: 0.05 },
+    }
+  - {
+      id: construction_1,
+      name: Construction I,
+      category: industry,
+      year: 1936,
+      days: 100,
+      modifiers: { construction_speed: 0.1 },
+    }
+  - {
+      id: construction_2,
+      name: Construction II,
+      category: industry,
+      year: 1938,
+      days: 140,
+      prerequisites: [construction_1],
+      modifiers: { construction_speed: 0.1 },
+    }
+  - {
+      id: electronic_computing,
+      name: Electronic Mechanical Engineering,
+      category: electronics,
+      year: 1936,
+      days: 120,
+      modifiers: { research_speed: 0.05 },
+    }
+  - {
+      id: mass_mobilization,
+      name: Mass Mobilization,
+      category: land,
+      year: 1937,
+      days: 130,
+      prerequisites: [infantry_weapons_1],
+      modifiers: { recruitable_population: 0.005 },
+    }

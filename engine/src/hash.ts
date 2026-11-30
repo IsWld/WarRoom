@@ -16,6 +16,60 @@ export function hashState(state: GameState): string {
   h.int(state.provinces.count);
   h.array(state.provinces.owner);
   h.array(state.provinces.controller);
+  const d = state.divisions;
+  h.int(d.count);
+  h.int(d.nextId);
+  for (const a of [d.id, d.owner, d.template, d.location, d.strength, d.organization, d.progress]) {
+    h.array(a.subarray(0, d.count));
+  }
+  for (let i = 0; i < d.count; i++) h.array(d.paths[i]!);
+  h.array(state.wars);
+  h.array(state.humans);
+  h.int(state.stateCount);
+  h.int(state.buildingCount);
+  h.array(state.buildings);
+  for (const e of state.economy) {
+    h.int(e.manpower);
+    h.array(e.stockpile);
+    h.int(e.lines.length);
+    for (const l of e.lines) h.array([l.equipment, l.factories, l.efficiency, l.progress]);
+    h.int(e.construction.length);
+    for (const c of e.construction) h.array([c.state, c.building, c.progress]);
+    h.int(e.training.length);
+    for (const t of e.training) h.array([t.template, t.province, t.daysLeft]);
+  }
+  for (const p of state.politics) {
+    h.array([p.ideology, p.stability, p.warSupport, p.politicalPower, p.researchSlots]);
+    h.int(p.flags.length);
+    for (const f of p.flags) h.str(f);
+    h.array(p.spirits);
+    h.array(p.techs);
+    for (const r of p.research) h.array(r ? [r.tech, r.progress] : [-1]);
+    h.array(p.focus ? [p.focus.focus, p.focus.progress] : [-1]);
+    h.array(p.completedFocuses);
+    h.array(p.pendingEvents);
+    h.array(p.firedEvents);
+    h.array(p.decisionsTaken);
+  }
+  h.int(state.globalFlags.length);
+  for (const f of state.globalFlags) h.str(f);
+  const dip = state.diplomacy;
+  h.int(dip.tension);
+  h.int(dip.factions.length);
+  for (const f of dip.factions) {
+    h.str(f.name);
+    h.int(f.leader);
+    h.array(f.members);
+  }
+  h.array(dip.overlord);
+  h.array(dip.guarantees.flat());
+  h.int(dip.warGoals.length);
+  for (const g of dip.warGoals) h.array([g.holder, g.target, g.kind === 'puppet' ? 1 : 0]);
+  h.int(dip.justifying.length);
+  for (const g of dip.justifying)
+    h.array([g.holder, g.target, g.kind === 'puppet' ? 1 : 0, g.daysLeft]);
+  h.array(dip.invites.flatMap((x) => [x.leader, x.target]));
+  h.array(dip.capitulations);
   return h.hex();
 }
 

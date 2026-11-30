@@ -6,3 +6,43 @@ defines:
     start_date: '1936-01-01'
     # Seed used when the player does not pick one.
     default_seed: 1936
+    # Game hours simulated per real second at speeds 1 to 5 (speed 5 runs as fast as the
+    # machine allows up to this cap).
+    speeds: [2, 6, 24, 72, 240]
+
+  # Land combat. See docs/design/land-warfare.md.
+  combat:
+    width: 80 # combat width per side in one battle
+    blocked_hit_chance: 0.1 # share of blocked attacks that hit
+    unblocked_hit_chance: 0.4 # share of unblocked attacks that hit
+    strength_damage_per_hit: 0.04
+    organization_damage_per_hit: 0.1
+    random_spread: 0.1 # damage varies ±10% per hour
+    organization_recovery: 0.4 # per hour when idle
+
+  # Economy. See docs/design/economy.md.
+  # Economic AI. See engine/src/ai-economy.ts.
+  ai:
+    civilian_factories_until: 1938 # build civilian factories in peacetime until this year
+    military_war_support: 0.7 # ...or until war support reaches this
+    divisions_per_military_factory: 1.5 # target army size
+    max_training: 3 # divisions in training at once
+    template: infantry_division # what the AI trains and equips for
+
+  economy:
+    consumer_goods: 0.3 # share of civilian factories making consumer goods
+    resources_per_trade_factory: 8 # resources imported per civilian factory per day
+    construction_per_factory: 5 # construction points per civilian factory per day
+    max_factories_per_project: 15
+    output_per_factory: 4.5 # production points per military factory per day at full efficiency
+    efficiency_start: 0.1
+    efficiency_growth: 0.01 # per day
+    efficiency_cap: 1.0
+    recruitable_share: 0.025 # share of state population that becomes recruitable per year
+    training_days: 90
+    reinforce_rate: 0.1 # share of missing strength restored per day, if equipment and men allow
+
+  supply:
+    base: 2 # divisions a state supports with no infrastructure
+    per_infrastructure: 1 # extra divisions per infrastructure level
+    attrition: 0.002 # strength lost per hour at 100% over capacity

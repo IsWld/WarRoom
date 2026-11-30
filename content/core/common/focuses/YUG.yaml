@@ -1,0 +1,197 @@
+# Yugoslavia, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_YUG_historical - Prince Paul's regency: neutrality, the Sporazum, the Tripartite Pact and
+#                         the March 1941 coup
+#   path_YUG_allied     - pro-Allied officers take over early and join the Western powers
+#   path_YUG_axis       - Stojadinović stays in power and aligns with Rome and Berlin
+
+spirits:
+  - id: yug_regency
+    name: The Regency
+    description: Prince Paul governs for the boy King Peter II.
+    modifiers: { stability: 0.03, political_power_gain: 0.1 }
+  - id: yug_sporazum
+    name: The Sporazum
+    description: The Cvetković-Maček agreement creates an autonomous Croatian banovina.
+    modifiers: { stability: 0.1 }
+  - id: yug_serbian_officers
+    name: The Serbian Officer Corps
+    description: The army leadership sees itself as the guardian of the kingdom.
+    modifiers: { war_support: 0.1, division_defense: 0.05 }
+  - id: yug_radical_union
+    name: The Yugoslav Radical Union
+    description: Green-shirted youth and a leader cult around Stojadinović.
+    modifiers: { political_power_gain: 0.2, stability: -0.05 }
+
+focuses:
+  - id: yug_regency
+    name: Prince Paul's Regency
+    description: Keep the kingdom together and out of the coming war.
+    country: YUG
+    days: 70
+    ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_yug_historical }, factor: 1000 }]
+    x: 2
+    y: 0
+    mutually_exclusive: [yug_officers_coup, yug_stojadinovic]
+    effects:
+      - set_flag: path_YUG_historical
+      - add_spirit: yug_regency
+  - id: yug_german_trade
+    name: Trade with Germany
+    description: Clearing agreements tie Yugoslav copper and grain to the German market.
+    country: YUG
+    days: 49
+    ai_weight: 85
+    x: 1
+    y: 1
+    prerequisites: [[yug_regency]]
+    effects:
+      - add_political_power: 50
+      - add_building: { state: moravicki, building: civilian_factory, levels: 1 }
+  - id: yug_sporazum
+    name: The Sporazum
+    description: Settle with the Croats before war comes.
+    country: YUG
+    days: 49
+    ai_weight: 90
+    x: 3
+    y: 1
+    prerequisites: [[yug_regency]]
+    available: { date_after: '1939-08-20' }
+    effects:
+      - add_spirit: yug_sporazum
+  - id: yug_tripartite_pact
+    name: Sign the Tripartite Pact
+    description: Surrounded, Prince Paul signs in Vienna.
+    country: YUG
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 2
+    prerequisites: [[yug_german_trade, yug_sporazum]]
+    available: { date_after: '1941-03-20' }
+    effects:
+      - join_faction_of: GER
+  - id: yug_march_coup
+    name: The March Coup
+    description: Air force officers overthrow the regency two days later.
+    country: YUG
+    days: 7
+    ai_weight: 95
+    x: 2
+    y: 3
+    prerequisites: [[yug_tripartite_pact]]
+    available: { date_after: '1941-03-26' }
+    effects:
+      - leave_faction: true
+      - remove_spirit: yug_regency
+      - add_spirit: yug_serbian_officers
+      - set_global_flag: yugoslav_coup
+
+  - id: yug_officers_coup
+    name: The Officers Strike Early
+    description: Pro-Allied generals under Simović seize power in 1936.
+    country: YUG
+    days: 70
+    ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_yug_allied }, factor: 1000 }]
+    x: 5
+    y: 0
+    mutually_exclusive: [yug_regency, yug_stojadinovic]
+    effects:
+      - set_flag: path_YUG_allied
+      - add_spirit: yug_serbian_officers
+  - id: yug_balkan_pact
+    name: The Balkan Pact
+    description: Bind Greece, Turkey and Romania into a real alliance.
+    country: YUG
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[yug_officers_coup]]
+    effects:
+      - give_guarantee: GRE
+      - give_guarantee: ROM
+  - id: yug_join_allies
+    name: Join the Allies
+    description: Stand with Britain and France.
+    country: YUG
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[yug_balkan_pact]]
+    available: { tension_above: 0.4 }
+    effects:
+      - join_faction_of: ENG
+
+  - id: yug_stojadinovic
+    name: Stojadinović's New Course
+    description: The prime minister turns from France to Rome and Berlin.
+    country: YUG
+    days: 70
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_yug_axis }, factor: 1000 }]
+    x: 7
+    y: 0
+    mutually_exclusive: [yug_regency, yug_officers_coup]
+    effects:
+      - set_flag: path_YUG_axis
+  - id: yug_radical_union
+    name: The Yugoslav Radical Union
+    description: A mass party with a leader cult.
+    country: YUG
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[yug_stojadinovic]]
+    effects:
+      - set_ideology: fascism
+      - add_spirit: yug_radical_union
+  - id: yug_axis_partner
+    name: An Axis Partner
+    description: Join the Axis on Belgrade's terms.
+    country: YUG
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[yug_radical_union]]
+    effects:
+      - join_faction_of: GER
+
+  - id: yug_bor_mines
+    name: The Bor Copper Mines
+    description: Europe's largest copper mine pays for the army.
+    country: YUG
+    days: 42
+    ai_weight: 22
+    x: 10
+    y: 0
+    effects:
+      - add_political_power: 25
+      - add_building: { state: nis, building: civilian_factory, levels: 1 }
+  - id: yug_royal_army
+    name: Modernise the Royal Army
+    description: Czech guns and French doctrine.
+    country: YUG
+    days: 42
+    ai_weight: 24
+    x: 9
+    y: 1
+    prerequisites: [[yug_bor_mines]]
+    effects:
+      - add_equipment: { infantry_equipment: 1500, artillery_equipment: 100 }
+  - id: yug_kragujevac_arsenal
+    name: The Kragujevac Arsenal
+    description: Expand the state arms works in central Serbia.
+    country: YUG
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[yug_bor_mines]]
+    effects:
+      - add_building: { state: moravicki, building: military_factory, levels: 1 }

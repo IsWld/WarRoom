@@ -1,0 +1,209 @@
+# Hungary, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_HUN_historical  - Horthy's regency: revision of Trianon through German friendship
+#   path_HUN_arrow_cross - Szálasi's Arrow Cross takes power early
+#   path_HUN_western     - the Bethlen-Teleki conservatives keep Hungary out of the German camp
+# Ruthenia (March 1939) arrives as an event when Germany occupies Prague.
+
+spirits:
+  - id: hun_trianon_revisionism
+    name: Revise Trianon
+    description: Every Hungarian government since 1920 has promised to recover the lost lands.
+    modifiers: { war_support: 0.1, political_power_gain: 0.1 }
+  - id: hun_gyor_programme
+    name: The Győr Programme
+    description: A billion pengő for the army and the arms industry.
+    modifiers: { production_output: 0.1, consumer_goods: -0.03 }
+  - id: hun_hungarist_state
+    name: The Hungarist State
+    description: Szálasi's movement promises land to the peasants and war on the neighbours.
+    modifiers: { war_support: 0.15, stability: -0.1, political_power_gain: 0.2 }
+  - id: hun_armed_neutrality
+    name: Armed Neutrality
+    description: Hungary arms, but on its own terms and for its own frontiers.
+    modifiers: { stability: 0.05, division_defense: 0.05 }
+
+focuses:
+  - id: hun_horthy_regency
+    name: The Regent's Kingdom
+    description: Admiral Horthy rules a kingdom without a king.
+    country: HUN
+    days: 70
+    ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_historical }, factor: 1000 }]
+    x: 2
+    y: 0
+    mutually_exclusive: [hun_arrow_cross, hun_bethlen_teleki]
+    effects:
+      - set_flag: path_HUN_historical
+      - add_spirit: hun_trianon_revisionism
+  - id: hun_gyor_programme
+    name: The Győr Programme
+    description: Darányi announces rearmament at Győr.
+    country: HUN
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[hun_horthy_regency]]
+    available: { date_after: '1938-03-05' }
+    effects:
+      - add_spirit: hun_gyor_programme
+      - add_building: { state: gyor, building: military_factory, levels: 1 }
+      - add_building: { state: budapest, building: military_factory, levels: 1 }
+  - id: hun_friendship_with_italy
+    name: Friendship with Rome
+    description: The Rome Protocols make Italy Hungary's first patron.
+    country: HUN
+    days: 49
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[hun_horthy_regency]]
+    effects:
+      - add_political_power: 50
+  - id: hun_first_vienna_award
+    name: The First Vienna Award
+    description: German and Italian arbitration returns southern Slovakia.
+    country: HUN
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 2
+    prerequisites: [[hun_gyor_programme, hun_friendship_with_italy]]
+    available: { has_global_flag: munich_agreement, date_after: '1938-10-25', country_exists: CZE }
+    effects:
+      - transfer_state: { state: east_slovakia, to: ROOT }
+      - add_stability: 0.05
+  - id: hun_second_vienna_award
+    name: The Second Vienna Award
+    description: Demand northern Transylvania from Romania.
+    country: HUN
+    days: 21
+    ai_weight: 100
+    x: 2
+    y: 3
+    prerequisites: [[hun_first_vienna_award]]
+    available: { date_after: '1940-08-20', country_exists: ROM }
+    effects:
+      - fire_event_for: { event: second_vienna_award, country: ROM }
+  - id: hun_tripartite_pact
+    name: The Tripartite Pact
+    description: Hungary joins the Axis.
+    country: HUN
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 4
+    prerequisites: [[hun_second_vienna_award]]
+    available: { date_after: '1940-11-15' }
+    effects:
+      - join_faction_of: GER
+
+  - id: hun_arrow_cross
+    name: The Arrow Cross
+    description: The Arrow Cross wins the streets and the army's junior officers.
+    country: HUN
+    days: 70
+    ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_arrow_cross }, factor: 1000 }]
+    x: 5
+    y: 0
+    mutually_exclusive: [hun_horthy_regency, hun_bethlen_teleki]
+    effects:
+      - set_flag: path_HUN_arrow_cross
+      - set_ideology: fascism
+      - add_stability: -0.1
+  - id: hun_hungarist_state
+    name: The Hungarist State
+    description: Szálasi's corporate state of "the working nation".
+    country: HUN
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[hun_arrow_cross]]
+    effects:
+      - add_spirit: hun_hungarist_state
+  - id: hun_early_axis
+    name: March with Germany
+    description: Join the Axis years early and claim all of the old kingdom.
+    country: HUN
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[hun_hungarist_state]]
+    effects:
+      - join_faction_of: GER
+      - create_war_goal: { target: ROM, type: conquest }
+
+  - id: hun_bethlen_teleki
+    name: The Bethlen Conservatives
+    description: Count Bethlen's old guard keeps the radical right out of power.
+    country: HUN
+    days: 70
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_hun_western }, factor: 1000 }]
+    x: 7
+    y: 0
+    mutually_exclusive: [hun_horthy_regency, hun_arrow_cross]
+    effects:
+      - set_flag: path_HUN_western
+      - add_stability: 0.05
+  - id: hun_armed_neutrality
+    name: Armed Neutrality
+    description: Rearm, but stay out of the great powers' quarrels.
+    country: HUN
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[hun_bethlen_teleki]]
+    effects:
+      - add_spirit: hun_armed_neutrality
+  - id: hun_western_contacts
+    name: Contacts with London
+    description: Revision by negotiation, with British goodwill.
+    country: HUN
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[hun_armed_neutrality]]
+    available: { tension_above: 0.4 }
+    effects:
+      - join_faction_of: ENG
+
+  - id: hun_toldi
+    name: The Toldi Tank
+    description: A licence-built Swedish light tank for the mobile corps.
+    country: HUN
+    days: 42
+    ai_weight: 25
+    x: 10
+    y: 0
+    effects:
+      - add_equipment: { light_tank_equipment: 80 }
+  - id: hun_honved
+    name: Expand the Honvéd
+    description: Repudiate Trianon's limits on the army.
+    country: HUN
+    days: 42
+    ai_weight: 22
+    x: 9
+    y: 1
+    prerequisites: [[hun_toldi]]
+    effects:
+      - add_manpower: 100000
+      - add_tech: infantry_weapons_1
+  - id: hun_rail_network
+    name: The Budapest Rail Hub
+    description: Improve the lines radiating from Budapest.
+    country: HUN
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[hun_toldi]]
+    effects:
+      - add_building: { state: budapest, building: infrastructure, levels: 1 }

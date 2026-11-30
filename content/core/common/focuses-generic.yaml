@@ -1,0 +1,48 @@
+# Generic national focus tree for countries without their own. Country trees for the major
+# powers (historical and alternate paths) are listed in the 1936 research doc.
+focuses:
+  - id: generic_army_effort
+    name: Army Effort
+    country: generic
+    days: 70
+    ai_weight: 2
+    x: 0
+    y: 0
+    effects: [{ add_war_support: 0.05 }, { add_tech: defensive_doctrine_1 }]
+  - id: generic_industrial_effort
+    name: Industrial Effort
+    country: generic
+    days: 70
+    ai_weight: 3
+    x: 2
+    y: 0
+    effects: [{ add_tech: construction_1 }, { add_political_power: 25 }]
+  - id: generic_rearmament
+    name: Rearmament
+    country: generic
+    days: 70
+    prerequisites: [[generic_army_effort, generic_industrial_effort]]
+    mutually_exclusive: [generic_civilian_focus]
+    ai_weight: 2
+    x: 1
+    y: 1
+    effects: [{ add_spirit: rearmament_drive }]
+  - id: generic_civilian_focus
+    name: Civilian Prosperity
+    country: generic
+    days: 70
+    prerequisites: [[generic_industrial_effort]]
+    mutually_exclusive: [generic_rearmament]
+    ai_weight: 1
+    x: 3
+    y: 1
+    effects: [{ add_stability: 0.1 }, { add_spirit: civilian_economy }]
+  - id: generic_research_effort
+    name: Research Effort
+    country: generic
+    days: 70
+    prerequisites: [[generic_rearmament, generic_civilian_focus]]
+    ai_weight: 1
+    x: 2
+    y: 2
+    effects: [{ add_research_slot: 1 }]

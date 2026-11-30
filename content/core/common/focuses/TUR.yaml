@@ -1,0 +1,192 @@
+# Turkey, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_TUR_historical - Kemalist neutrality: Montreux, Hatay, İnönü and armed neutrality
+#   path_TUR_allied     - Turkey honours the 1939 treaty and joins Britain and France
+#   path_TUR_axis       - pan-Turkist officers court Berlin and look towards the Caucasus
+
+spirits:
+  - id: tur_kemalism
+    name: Kemalism
+    description: The six arrows of Atatürk's republic - secular, national and statist.
+    modifiers: { stability: 0.05, construction_speed: 0.05 }
+  - id: tur_armed_neutrality
+    name: Active Neutrality
+    description: Turkey arms itself and bargains with everyone.
+    modifiers: { stability: 0.05, division_defense: 0.1, war_support: -0.05 }
+  - id: tur_turanism
+    name: Turanism
+    description: The dream of uniting the Turkic peoples from the Bosporus to Central Asia.
+    modifiers: { war_support: 0.15, stability: -0.05 }
+
+focuses:
+  - id: tur_kemalism
+    name: The Six Arrows
+    description: Atatürk's principles written into the constitution.
+    country: TUR
+    days: 70
+    ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_historical }, factor: 1000 }]
+    x: 2
+    y: 0
+    mutually_exclusive: [tur_allied_turkey, tur_pan_turkism]
+    effects:
+      - set_flag: path_TUR_historical
+      - add_spirit: tur_kemalism
+  - id: tur_montreux
+    name: The Montreux Convention
+    description: Turkey regains the right to fortify the Straits.
+    country: TUR
+    days: 49
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[tur_kemalism]]
+    available: { date_after: '1936-07-20' }
+    effects:
+      - add_building: { state: istanbul, building: fort, levels: 3 }
+      - add_building: { state: thrace, building: fort, levels: 2 }
+  - id: tur_hatay
+    name: The Hatay Question
+    description: Press France to hand over the Sanjak of Alexandretta.
+    country: TUR
+    days: 49
+    ai_weight: 80
+    x: 3
+    y: 1
+    prerequisites: [[tur_kemalism]]
+    available: { date_after: '1938-07-01' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: tur_inonu
+    name: The National Chief
+    description: İsmet İnönü succeeds Atatürk.
+    country: TUR
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 2
+    prerequisites: [[tur_montreux, tur_hatay]]
+    available: { date_after: '1938-11-10' }
+    effects:
+      - add_political_power: 75
+  - id: tur_active_neutrality
+    name: Active Neutrality
+    description: Sign with Britain and France, but stay out of the fighting.
+    country: TUR
+    days: 35
+    ai_weight: 95
+    x: 2
+    y: 3
+    prerequisites: [[tur_inonu]]
+    available: { date_after: '1939-10-19' }
+    effects:
+      - add_spirit: tur_armed_neutrality
+
+  - id: tur_allied_turkey
+    name: The Western Option
+    description: Turkey ties itself firmly to London and Paris.
+    country: TUR
+    days: 70
+    ai_weight: 2
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_allied }, factor: 1000 }]
+    x: 5
+    y: 0
+    mutually_exclusive: [tur_kemalism, tur_pan_turkism]
+    effects:
+      - set_flag: path_TUR_allied
+      - add_stability: 0.05
+  - id: tur_balkan_shield
+    name: The Balkan Shield
+    description: Guarantee Greece under the Balkan Pact.
+    country: TUR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 1
+    prerequisites: [[tur_allied_turkey]]
+    effects:
+      - give_guarantee: GRE
+  - id: tur_join_allies
+    name: Join the Allies
+    description: Honour the treaty of mutual assistance.
+    country: TUR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 2
+    prerequisites: [[tur_balkan_shield]]
+    available: { tension_above: 0.5 }
+    effects:
+      - join_faction_of: ENG
+
+  - id: tur_pan_turkism
+    name: Pan-Turkism
+    description: Officers around Marshal Çakmak dream of the Turkic lands under Soviet rule.
+    country: TUR
+    days: 70
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_tur_axis }, factor: 1000 }]
+    x: 7
+    y: 0
+    mutually_exclusive: [tur_kemalism, tur_allied_turkey]
+    effects:
+      - set_flag: path_TUR_axis
+      - add_spirit: tur_turanism
+  - id: tur_german_credits
+    name: German Credits
+    description: Arms and machinery from Germany on generous terms.
+    country: TUR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 1
+    prerequisites: [[tur_pan_turkism]]
+    effects:
+      - add_equipment: { infantry_equipment: 2000, artillery_equipment: 100 }
+  - id: tur_axis_pact
+    name: Pact with the Axis
+    description: Join Germany and claim the Caucasus.
+    country: TUR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 2
+    prerequisites: [[tur_german_credits]]
+    effects:
+      - set_ideology: fascism
+      - join_faction_of: GER
+
+  - id: tur_karabuk
+    name: The Karabük Steelworks
+    description: The first integrated steel plant in Turkey.
+    country: TUR
+    days: 42
+    ai_weight: 22
+    x: 10
+    y: 0
+    effects:
+      - add_building: { state: kastamonu, building: civilian_factory, levels: 1 }
+  - id: tur_anatolian_railways
+    name: Anatolian Railways
+    description: Extend the rail network east to Erzurum.
+    country: TUR
+    days: 42
+    ai_weight: 20
+    x: 11
+    y: 1
+    prerequisites: [[tur_karabuk]]
+    effects:
+      - add_building: { state: erzurum, building: infrastructure, levels: 1 }
+      - add_building: { state: ankara, building: infrastructure, levels: 1 }
+  - id: tur_army
+    name: Modernise the Army
+    description: Replace the rifles of the War of Independence.
+    country: TUR
+    days: 42
+    ai_weight: 24
+    x: 9
+    y: 1
+    prerequisites: [[tur_karabuk]]
+    effects:
+      - add_equipment: { infantry_equipment: 1500 }
+      - add_tech: defensive_doctrine_1

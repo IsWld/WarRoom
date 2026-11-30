@@ -1,0 +1,449 @@
+# Italy, 1936 scenario. Paths branch at the root and exclude each other:
+#   path_ITA_historical - Mussolini: Ethiopia, the Axis, Albania, entry into the war in 1940
+#   path_ITA_stresa     - the Stresa Front revived: Italy guards Austria and sides with the West
+#   path_ITA_monarchist - the King and the Grand Council remove Mussolini early, as in 1943
+#   path_ITA_imperial   - a deeper Mediterranean venture against France and Britain
+# The Albanian crisis is an event chain in events/1939.yaml.
+
+spirits:
+  - id: ita_italian_empire
+    name: The Italian Empire
+    description: The King of Italy is now Emperor of Ethiopia; the regime is at the height of its popularity.
+    modifiers: { stability: 0.1, war_support: 0.05 }
+  - id: ita_autarky
+    name: Autarky
+    description: The Battle for Grain and substitute materials answer the League's sanctions.
+    modifiers: { production_output: 0.05, consumer_goods: -0.03, stability: -0.03 }
+  - id: ita_non_belligerence
+    name: Non-Belligerence
+    description: Italy is not ready. Mussolini waits for the moment to strike.
+    modifiers: { stability: 0.05, war_support: -0.05 }
+  - id: ita_constitutional_monarchy
+    name: The Albertine Statute Restored
+    description: The King rules through a cabinet of generals and liberal notables.
+    modifiers: { stability: 0.1, political_power_gain: 0.1 }
+  - id: ita_mare_nostrum
+    name: Mare Nostrum
+    description: The Mediterranean must become an Italian lake.
+    modifiers: { war_support: 0.15, political_power_gain: 0.1, stability: -0.05 }
+
+focuses:
+  # ------------------------------------------------------------- historical path (x 0-4)
+  - id: ita_ethiopian_victory
+    name: Victory in Ethiopia
+    description: Badoglio enters Addis Ababa; Mussolini proclaims the empire from the balcony.
+    country: ITA
+    days: 125
+    ai_weight: 100
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_historical }, factor: 1000 }]
+    x: 2
+    y: 0
+    mutually_exclusive: [ita_stresa_front, ita_kings_coup, ita_new_roman_empire]
+    effects:
+      - set_flag: path_ITA_historical
+      - add_spirit: ita_italian_empire
+      - add_political_power: 50
+  - id: ita_rome_berlin_axis
+    name: The Rome-Berlin Axis
+    description: Ciano visits Berlin. Italy turns from Stresa to Hitler.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 1
+    prerequisites: [[ita_ethiopian_victory]]
+    available: { date_after: '1936-10-20' }
+    effects:
+      - set_global_flag: rome_berlin_axis
+      - add_political_power: 50
+  - id: ita_volunteers_spain
+    name: The Corpo Truppe Volontarie
+    description: Forty thousand "volunteers" for Franco.
+    country: ITA
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 1
+    prerequisites: [[ita_ethiopian_victory]]
+    available: { has_global_flag: spanish_civil_war }
+    effects:
+      - add_war_support: 0.03
+      - add_tech: infantry_weapons_1
+      - fire_event_for: { event: italian_volunteers_spain, country: SPR }
+  - id: ita_leave_the_league
+    name: Leave the League of Nations
+    description: Italy walks out of Geneva for good.
+    country: ITA
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 2
+    prerequisites: [[ita_rome_berlin_axis]]
+    available: { date_after: '1937-12-01' }
+    effects:
+      - add_tension: 0.02
+      - add_political_power: 50
+  - id: ita_naval_programme
+    name: The Littorio Battleships
+    description: Four new fast battleships to contest the Mediterranean.
+    country: ITA
+    days: 49
+    ai_weight: 60
+    x: 3
+    y: 2
+    prerequisites: [[ita_volunteers_spain]]
+    effects:
+      - add_building: { state: piedmont_and_liguria, building: dockyard, levels: 1 }
+      - add_building: { state: venetia, building: dockyard, levels: 1 }
+  - id: ita_anti_comintern
+    name: Join the Anti-Comintern Pact
+    description: Italy signs alongside Germany and Japan.
+    country: ITA
+    days: 35
+    ai_weight: 80
+    x: 1
+    y: 3
+    prerequisites: [[ita_leave_the_league]]
+    effects:
+      - set_flag: ita_anti_comintern
+      - add_political_power: 25
+  - id: ita_albania
+    name: The Albanian Protectorate
+    description: King Zog has had his subsidy. Now Rome wants his kingdom.
+    country: ITA
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 4
+    prerequisites: [[ita_anti_comintern, ita_naval_programme]]
+    available: { date_after: '1939-03-25', country_exists: ALB }
+    effects:
+      - add_tension: 0.03
+      - fire_event_for: { event: albania_ultimatum, country: ALB }
+  - id: ita_pact_of_steel
+    name: The Pact of Steel
+    description: An unconditional military alliance with Germany.
+    country: ITA
+    days: 21
+    ai_weight: 95
+    x: 1
+    y: 5
+    prerequisites: [[ita_albania]]
+    available: { date_after: '1939-05-15' }
+    effects:
+      - set_flag: ita_pact_of_steel
+      - add_war_support: 0.05
+  - id: ita_non_belligerence
+    name: Non-Belligerence
+    description: Italy will not fight in 1939. It stays out, armed and waiting.
+    country: ITA
+    days: 21
+    ai_weight: 95
+    x: 3
+    y: 5
+    prerequisites: [[ita_albania]]
+    available: { has_global_flag: invasion_of_poland }
+    effects:
+      - add_spirit: ita_non_belligerence
+  - id: ita_enter_the_war
+    name: Enter the War
+    description: France is falling. Italy needs a few thousand dead to sit at the peace table.
+    country: ITA
+    days: 14
+    ai_weight: 100
+    x: 2
+    y: 6
+    prerequisites: [[ita_pact_of_steel, ita_non_belligerence]]
+    available:
+      any: [{ has_capitulated: FRA }, { date_after: '1940-06-09' }]
+    effects:
+      - remove_spirit: ita_non_belligerence
+      - join_faction_of: GER
+      - if:
+          limit: { not: { has_war_with: FRA }, country_exists: FRA }
+          then:
+            - create_war_goal: { target: FRA, type: conquest }
+            - declare_war_on: FRA
+  - id: ita_parallel_war
+    name: The Parallel War
+    description: Strike Greece from Albania to match German victories.
+    country: ITA
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[ita_enter_the_war]]
+    available: { date_after: '1940-10-20', country_exists: GRE }
+    effects:
+      - create_war_goal: { target: GRE, type: conquest }
+      - declare_war_on: GRE
+
+  # --------------------------------------------------------- Stresa path (x 6)
+  - id: ita_stresa_front
+    name: Revive the Stresa Front
+    description: Mussolini settles with London and Paris after Ethiopia and guards the Brenner.
+    country: ITA
+    days: 125
+    ai_weight: 3
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_stresa }, factor: 1000 }]
+    x: 6
+    y: 0
+    mutually_exclusive: [ita_ethiopian_victory, ita_kings_coup, ita_new_roman_empire]
+    effects:
+      - set_flag: path_ITA_stresa
+      - add_political_power: 50
+  - id: ita_guard_the_brenner
+    name: Guard the Brenner
+    description: Guarantee Austrian independence, as in 1934.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 1
+    prerequisites: [[ita_stresa_front]]
+    effects:
+      - give_guarantee: AUS
+      - add_building: { state: south_tyrol, building: fort, levels: 2 }
+  - id: ita_reconcile_with_london
+    name: Reconcile with London
+    description: The sanctions end; British loans and coal flow again.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 2
+    prerequisites: [[ita_guard_the_brenner]]
+    effects:
+      - add_stability: 0.05
+      - add_building: { state: lombardy, building: civilian_factory, levels: 1 }
+  - id: ita_danubian_guarantees
+    name: Danubian Guarantees
+    description: Extend Italian protection to Yugoslavia and Greece.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 3
+    prerequisites: [[ita_reconcile_with_london]]
+    effects:
+      - give_guarantee: YUG
+      - give_guarantee: GRE
+  - id: ita_join_the_allies
+    name: Join the Western Powers
+    description: Italy enters the alliance against Germany.
+    country: ITA
+    days: 70
+    ai_weight: 3
+    x: 6
+    y: 4
+    prerequisites: [[ita_danubian_guarantees]]
+    available: { tension_above: 0.4 }
+    effects:
+      - join_faction_of: ENG
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: FRA }]
+
+  # ------------------------------------------------------- monarchist path (x 8)
+  - id: ita_kings_coup
+    name: The King Dismisses Mussolini
+    description: Victor Emmanuel and the Grand Council remove the Duce while the army is loyal.
+    country: ITA
+    days: 125
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_monarchist }, factor: 1000 }]
+    x: 8
+    y: 0
+    mutually_exclusive: [ita_ethiopian_victory, ita_stresa_front, ita_new_roman_empire]
+    effects:
+      - set_flag: path_ITA_monarchist
+      - set_ideology: neutrality
+      - add_stability: -0.1
+  - id: ita_badoglio_government
+    name: The Badoglio Government
+    description: A marshal leads a cabinet of technicians.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 1
+    prerequisites: [[ita_kings_coup]]
+    effects:
+      - add_political_power: 75
+      - add_stability: 0.05
+  - id: ita_dissolve_the_party
+    name: Dissolve the Fascist Party
+    description: The militia is disarmed and the party's property seized.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 2
+    prerequisites: [[ita_badoglio_government]]
+    effects:
+      - add_spirit: ita_constitutional_monarchy
+  - id: ita_armed_neutrality
+    name: Armed Neutrality
+    description: Italy stays out of the coming war, guarding the Alps.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 3
+    prerequisites: [[ita_dissolve_the_party]]
+    effects:
+      - add_tech: defensive_doctrine_1
+      - add_building: { state: piedmont_and_liguria, building: fort, levels: 2 }
+  - id: ita_free_elections
+    name: Free Elections
+    description: Restore parliament under the crown.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 8
+    y: 4
+    prerequisites: [[ita_armed_neutrality]]
+    effects:
+      - set_ideology: democratic
+      - add_stability: 0.05
+
+  # --------------------------------------------------------- imperial path (x 10)
+  - id: ita_new_roman_empire
+    name: Mare Nostrum
+    description: Ethiopia was only the beginning. Corsica, Tunis, Suez.
+    country: ITA
+    days: 125
+    ai_weight: 1
+    ai_factors: [{ if: { has_global_flag: rule_ai_path_ita_imperial }, factor: 1000 }]
+    x: 10
+    y: 0
+    mutually_exclusive: [ita_ethiopian_victory, ita_stresa_front, ita_kings_coup]
+    effects:
+      - set_flag: path_ITA_imperial
+      - add_spirit: ita_mare_nostrum
+  - id: ita_claim_tunisia
+    name: Tunis, Corsica, Nice
+    description: Claim the lands of the Italian irredenta from France.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 1
+    prerequisites: [[ita_new_roman_empire]]
+    available: { tension_above: 0.3 }
+    effects:
+      - create_war_goal: { target: FRA, type: conquest }
+  - id: ita_strike_at_suez
+    name: Strike at Suez
+    description: Cut the British Empire's artery from Libya.
+    country: ITA
+    days: 70
+    ai_weight: 1
+    x: 10
+    y: 2
+    prerequisites: [[ita_claim_tunisia]]
+    effects:
+      - create_war_goal: { target: EGY, type: conquest }
+      - add_building: { state: cyrenaica, building: infrastructure, levels: 2 }
+
+  # ------------------------------------------------------- industry (x 12-14)
+  - id: ita_battle_for_grain
+    name: Autarky
+    description: Grain, substitute fibres and domestic ores to beat the sanctions.
+    country: ITA
+    days: 42
+    ai_weight: 30
+    x: 12
+    y: 0
+    effects:
+      - add_spirit: ita_autarky
+  - id: ita_po_valley_industry
+    name: Industry of the Po Valley
+    description: Fiat, Breda and Ansaldo expand for the armed forces.
+    country: ITA
+    days: 42
+    ai_weight: 28
+    x: 14
+    y: 0
+    effects:
+      - add_building: { state: lombardy, building: military_factory, levels: 1 }
+      - add_building: { state: piedmont_and_liguria, building: military_factory, levels: 1 }
+  - id: ita_libyan_roads
+    name: The Via Balbia
+    description: A coast road across Libya from Tunisia to Egypt.
+    country: ITA
+    days: 42
+    ai_weight: 24
+    x: 12
+    y: 1
+    prerequisites: [[ita_battle_for_grain]]
+    effects:
+      - add_building: { state: tripolitania, building: infrastructure, levels: 2 }
+  - id: ita_national_research_council
+    name: National Research Council
+    description: Marconi's CNR coordinates military research.
+    country: ITA
+    days: 42
+    ai_weight: 26
+    x: 14
+    y: 1
+    prerequisites: [[ita_po_valley_industry]]
+    effects:
+      - add_research_slot: 1
+  - id: ita_ansaldo_tanks
+    name: Ansaldo Tanks
+    description: Light tanks and tankettes for the colonial wars.
+    country: ITA
+    days: 42
+    ai_weight: 22
+    x: 13
+    y: 2
+    prerequisites: [[ita_libyan_roads, ita_national_research_council]]
+    effects:
+      - add_equipment: { light_tank_equipment: 200 }
+
+  # ------------------------------------------------------------ army (x 16-18)
+  - id: ita_pariani_reforms
+    name: The Pariani Reforms
+    description: Two-regiment "binary" divisions for a war of rapid decision.
+    country: ITA
+    days: 42
+    ai_weight: 25
+    x: 17
+    y: 0
+    effects:
+      - add_tech: infantry_weapons_1
+  - id: ita_alpini
+    name: The Alpini
+    description: Mountain troops for the Alpine frontier and the Balkans.
+    country: ITA
+    days: 42
+    ai_weight: 23
+    x: 16
+    y: 1
+    prerequisites: [[ita_pariani_reforms]]
+    effects:
+      - add_equipment: { infantry_equipment: 2000, support_equipment: 100 }
+  - id: ita_guerra_di_rapido_corso
+    name: Guerra di Rapido Corso
+    description: Motorised divisions for the war of rapid movement.
+    country: ITA
+    days: 42
+    ai_weight: 21
+    x: 18
+    y: 1
+    prerequisites: [[ita_pariani_reforms]]
+    effects:
+      - add_equipment: { motorized_equipment: 600 }
+  - id: ita_eight_million_bayonets
+    name: Eight Million Bayonets
+    description: Mussolini's boast becomes a mobilisation plan.
+    country: ITA
+    days: 42
+    ai_weight: 22
+    x: 17
+    y: 2
+    prerequisites: [[ita_alpini, ita_guerra_di_rapido_corso]]
+    effects:
+      - add_manpower: 300000
+      - add_tech: mass_mobilization

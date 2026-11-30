@@ -56,6 +56,11 @@ Records are matched by `id`. A later mod can:
 
 `@merge` and `@append` can be combined in one entry.
 
+A mod can also patch its own records, which keeps generated files untouched: files load in
+sorted path order, so `history/1936_countries.yaml` can `@merge` into the setup that the map
+generator writes to `history/1936.yaml`. Defining or removing the same record twice in one mod
+is still an error.
+
 ## Checking your mod
 
 ```sh

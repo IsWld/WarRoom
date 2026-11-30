@@ -1,0 +1,125 @@
+# Historical events of 1938: the Anschluss and the Munich crisis.
+# The map has no separate Sudetenland state; Munich cedes Moravia-Silesia (the northern
+# Sudeten districts) and the occupation of Prague in 1939 takes Bohemia and southern Moravia.
+
+events:
+  # ------------------------------------------------------------------ Anschluss
+  - id: anschluss_austria
+    title: Berchtesgaden and After
+    description: >-
+      Berlin demands that Chancellor Schuschnigg cancel his plebiscite on independence, hand
+      the interior ministry to Seyss-Inquart and resign. German troops are massing on the Inn.
+      Neither Rome nor Paris will help.
+    options:
+      - name: Schuschnigg resigns. "We yield to force."
+        ai_weight: 98
+        effects: [{ fire_event_for: { event: anschluss_completed, country: GER } }]
+      - name: Hold the plebiscite and order the army to resist.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.2
+          - fire_event_for: { event: anschluss_resisted, country: GER }
+  - id: anschluss_completed
+    title: Ein Volk, ein Reich
+    description: Seyss-Inquart has invited the Wehrmacht into Austria. Crowds line the road to Vienna.
+    options:
+      - name: Austria becomes the Ostmark of the Reich.
+        ai_weight: 100
+        effects:
+          - annex_country: AUS
+          - set_global_flag: anschluss
+          - add_stability: 0.05
+          - add_war_support: 0.05
+      - name: Keep Austria as a separate state under a friendly chancellor.
+        ai_weight: 0
+        effects: [{ puppet: AUS }, { set_global_flag: anschluss }]
+  - id: anschluss_resisted
+    title: Austria Resists
+    description: Schuschnigg has refused the ultimatum and called out the Bundesheer.
+    options:
+      - name: March in regardless.
+        ai_weight: 100
+        effects:
+          - annex_country: AUS
+          - set_global_flag: anschluss
+          - add_tension: 0.05
+      - name: Postpone union for now.
+        ai_weight: 0
+        effects: [{ add_stability: -0.05 }, { add_war_support: -0.05 }]
+
+  # --------------------------------------------------------------------- Munich
+  - id: munich_conference
+    title: The Munich Conference
+    description: >-
+      Hitler demands the Sudetenland by 1 October or he will take it by force. Chamberlain has
+      flown to Germany three times. Mussolini proposes a four-power conference in Munich;
+      Czechoslovakia is not invited.
+    options:
+      - name: Peace for our time.
+        ai_weight: 98
+        effects:
+          - set_global_flag: munich_agreement
+          - add_stability: 0.05
+          - fire_event_for: { event: munich_france, country: FRA }
+          - fire_event_for: { event: munich_dictate, country: CZE }
+      - name: Stand by Czechoslovakia.
+        ai_weight: 2
+        effects:
+          - give_guarantee: CZE
+          - add_war_support: 0.1
+          - add_tension: 0.05
+          - fire_event_for: { event: munich_refused, country: GER }
+  - id: munich_france
+    title: Daladier at Munich
+    description: Britain will not fight for Czechoslovakia. France has a treaty with Prague, but no army ready to attack.
+    options:
+      - name: Sign alongside Chamberlain.
+        ai_weight: 98
+        effects: [{ add_stability: 0.03 }, { add_war_support: -0.05 }]
+      - name: Honour the alliance, alone if need be.
+        ai_weight: 2
+        effects: [{ give_guarantee: CZE }, { add_war_support: 0.1 }]
+  - id: munich_dictate
+    title: The Munich Dictate
+    description: >-
+      Britain, France, Germany and Italy have agreed that the Sudeten districts go to Germany
+      within ten days. Our fortifications are in the territory we are asked to give up.
+    options:
+      - name: Accept. We have been abandoned.
+        ai_weight: 97
+        effects:
+          - transfer_state: { state: moravia_silesia, to: GER }
+          - add_stability: -0.1
+          - add_war_support: -0.1
+      - name: Mobilise and fight.
+        ai_weight: 3
+        effects:
+          - add_war_support: 0.2
+          - fire_event_for: { event: czech_defiance, country: GER }
+  - id: munich_refused
+    title: London Stands Firm
+    description: The British have guaranteed Czechoslovakia. The generals warn that the Westwall is not finished.
+    options:
+      - name: Fall Grün. Attack Czechoslovakia.
+        ai_weight: 60
+        effects:
+          - create_war_goal: { target: CZE, type: conquest }
+          - declare_war_on: CZE
+      - name: Back down for now.
+        ai_weight: 40
+        effects:
+          - set_flag: ger_backed_down_1938
+          - add_stability: -0.05
+          - add_war_support: -0.1
+  - id: czech_defiance
+    title: Prague Defies Munich
+    description: Czechoslovakia has rejected the agreement and manned its frontier fortifications.
+    options:
+      - name: Fall Grün. Attack Czechoslovakia.
+        ai_weight: 80
+        effects:
+          - create_war_goal: { target: CZE, type: conquest }
+          - declare_war_on: CZE
+      - name: Settle for less.
+        ai_weight: 20
+        effects: [{ add_stability: -0.05 }, { add_political_power: -50 }]

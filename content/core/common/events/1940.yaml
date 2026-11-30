@@ -1,0 +1,183 @@
+# Historical events of 1940-41: the Moscow Peace, the Soviet ultimatums to the Baltic states
+# and Romania, the Second Vienna Award and the German answer to the Yugoslav coup.
+
+events:
+  - id: moscow_peace
+    title: The Moscow Peace
+    description: The Mannerheim Line has broken. Helsinki asks for terms before the Western Allies intervene.
+    trigger:
+      tag: SOV
+      has_war_with: FIN
+      has_global_flag: winter_war
+      date_after: '1940-03-12'
+    options:
+      - name: Take Karelia and make peace.
+        ai_weight: 98
+        effects:
+          - white_peace: FIN
+          - transfer_state: { state: viipuri, to: ROOT }
+          - add_stability: 0.03
+      - name: March on Helsinki.
+        ai_weight: 2
+        effects: [{ add_war_support: 0.05 }]
+
+  # ------------------------------------------------------ the Baltic ultimatums
+  # Triggers cannot name a third country, so each Baltic state has its own pair of events.
+  - id: soviet_baltic_ultimatums
+    title: The Baltic Ultimatums
+    description: While the world watches France fall, the Baltic states and Romania receive Soviet ultimatums.
+    trigger: { tag: SOV, has_flag: sov_baltic_bases, date_after: '1940-06-14' }
+    options:
+      - name: Present the ultimatums.
+        ai_weight: 99
+        effects:
+          - fire_event_for: { event: baltic_ultimatum_est, country: EST }
+          - fire_event_for: { event: baltic_ultimatum_lat, country: LAT }
+          - fire_event_for: { event: baltic_ultimatum_lit, country: LIT }
+          - fire_event_for: { event: bessarabia_ultimatum, country: ROM }
+      - name: Leave them independent.
+        ai_weight: 1
+        effects: [{ add_tension: -0.02 }]
+  - id: baltic_ultimatum_est
+    title: The Soviet Ultimatum
+    description: Moscow demands a new government and unlimited Red Army entry. Resistance is hopeless.
+    options:
+      - name: Submit.
+        ai_weight: 98
+        effects: [{ fire_event_for: { event: soviet_annexes_est, country: SOV } }]
+      - name: Resist.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.2
+          - set_global_flag: est_resisted
+          - fire_event_for: { event: soviet_annexes_est, country: SOV }
+  - id: baltic_ultimatum_lat
+    title: The Soviet Ultimatum
+    description: Moscow demands a new government and unlimited Red Army entry. Resistance is hopeless.
+    options:
+      - name: Submit.
+        ai_weight: 98
+        effects: [{ fire_event_for: { event: soviet_annexes_lat, country: SOV } }]
+      - name: Resist.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.2
+          - set_global_flag: lat_resisted
+          - fire_event_for: { event: soviet_annexes_lat, country: SOV }
+  - id: baltic_ultimatum_lit
+    title: The Soviet Ultimatum
+    description: Moscow demands a new government and unlimited Red Army entry. Resistance is hopeless.
+    options:
+      - name: Submit.
+        ai_weight: 98
+        effects: [{ fire_event_for: { event: soviet_annexes_lit, country: SOV } }]
+      - name: Resist.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.2
+          - set_global_flag: lit_resisted
+          - fire_event_for: { event: soviet_annexes_lit, country: SOV }
+  - id: soviet_annexes_est
+    title: Estonia
+    description: The Estonian answer has arrived.
+    options:
+      - name: Incorporate Estonia into the Union.
+        ai_weight: 99
+        effects:
+          - if:
+              limit: { has_global_flag: est_resisted }
+              then:
+                - create_war_goal: { target: EST, type: conquest }
+                - declare_war_on: EST
+              else: [{ annex_country: EST }]
+      - name: Install a friendly government instead.
+        ai_weight: 1
+        effects: [{ puppet: EST }]
+  - id: soviet_annexes_lat
+    title: Latvia
+    description: The Latvian answer has arrived.
+    options:
+      - name: Incorporate Latvia into the Union.
+        ai_weight: 99
+        effects:
+          - if:
+              limit: { has_global_flag: lat_resisted }
+              then:
+                - create_war_goal: { target: LAT, type: conquest }
+                - declare_war_on: LAT
+              else: [{ annex_country: LAT }]
+      - name: Install a friendly government instead.
+        ai_weight: 1
+        effects: [{ puppet: LAT }]
+  - id: soviet_annexes_lit
+    title: Lithuania
+    description: The Lithuanian answer has arrived.
+    options:
+      - name: Incorporate Lithuania into the Union.
+        ai_weight: 99
+        effects:
+          - if:
+              limit: { has_global_flag: lit_resisted }
+              then:
+                - create_war_goal: { target: LIT, type: conquest }
+                - declare_war_on: LIT
+              else: [{ annex_country: LIT }]
+      - name: Install a friendly government instead.
+        ai_weight: 1
+        effects: [{ puppet: LIT }]
+
+  # --------------------------------------------------------- Romania's losses
+  - id: bessarabia_ultimatum
+    title: The Bessarabian Ultimatum
+    description: Moscow demands Bessarabia and northern Bukovina within twenty-four hours. Germany advises acceptance.
+    options:
+      - name: Cede the provinces.
+        ai_weight: 98
+        effects:
+          - transfer_state: { state: bessarabia, to: SOV }
+          - transfer_state: { state: bukovina, to: SOV }
+          - add_stability: -0.1
+      - name: Fight.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.1
+          - fire_event_for: { event: bessarabia_refused, country: SOV }
+  - id: bessarabia_refused
+    title: Romania Refuses
+    description: Bucharest has rejected the ultimatum.
+    options:
+      - name: Take Bessarabia by force.
+        ai_weight: 80
+        effects:
+          - create_war_goal: { target: ROM, type: conquest }
+          - declare_war_on: ROM
+      - name: Let it rest for now.
+        ai_weight: 20
+        effects: [{ add_political_power: -25 }]
+  - id: second_vienna_award
+    title: The Second Vienna Award
+    description: Hungary demands Transylvania. Ribbentrop and Ciano will arbitrate, and Romania must accept.
+    options:
+      - name: Accept the arbitration.
+        ai_weight: 98
+        effects:
+          - transfer_state: { state: cluj_and_maramures, to: HUN }
+          - add_stability: -0.1
+      - name: Refuse the award.
+        ai_weight: 2
+        effects: [{ add_war_support: 0.1 }, { set_global_flag: romania_refused_vienna }]
+
+  # ---------------------------------------------------------- Yugoslav coup
+  - id: operation_punishment
+    title: The Belgrade Coup
+    description: Two days after signing the Tripartite Pact, Yugoslav officers have overthrown the regent.
+    trigger: { tag: GER, has_global_flag: yugoslav_coup, country_exists: YUG }
+    options:
+      - name: Operation Punishment.
+        ai_weight: 99
+        effects:
+          - create_war_goal: { target: YUG, type: conquest }
+          - declare_war_on: YUG
+      - name: Accept the new government.
+        ai_weight: 1
+        effects: [{ add_political_power: -50 }]

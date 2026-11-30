@@ -1,0 +1,351 @@
+# Historical events of 1939: Prague, Memel, Albania, Danzig, the guarantees to Poland,
+# the Molotov-Ribbentrop pact, the invasion of Poland and the Winter War.
+#
+# Language notes (work-arounds):
+# - Triggers can only test the root country, so beats that depend on another country's
+#   war use global flags (invasion_of_poland, finland_refused_demands, ...).
+# - A Soviet declaration on Poland would call Britain and France in as guarantors, so the
+#   Soviet invasion of eastern Poland is a transfer of the agreed states, not a war.
+
+events:
+  # -------------------------------------------------------- Prague and Memel
+  - id: hungary_ruthenia
+    title: Carpatho-Ukraine
+    description: Germany has occupied Prague. Berlin lets it be known that Hungary may take Ruthenia.
+    options:
+      - name: The Honvéd crosses into Ruthenia.
+        ai_weight: 98
+        effects:
+          - transfer_state: { state: ruthenia, to: ROOT }
+          - add_war_support: 0.03
+      - name: Stay out of the partition.
+        ai_weight: 2
+        effects: [{ add_stability: 0.02 }]
+  - id: memel_ultimatum
+    title: The Memel Ultimatum
+    description: Ribbentrop demands the return of the Memel territory. German warships are off the coast.
+    options:
+      - name: Hand over Memel.
+        ai_weight: 98
+        effects:
+          - transfer_state: { state: memel, to: GER }
+          - add_stability: -0.05
+      - name: Refuse.
+        ai_weight: 2
+        effects:
+          - add_war_support: 0.1
+          - fire_event_for: { event: memel_refused, country: GER }
+  - id: memel_refused
+    title: Lithuania Refuses
+    description: Kaunas will not give up Memel.
+    options:
+      - name: Take it by force.
+        ai_weight: 70
+        effects:
+          - create_war_goal: { target: LIT, type: puppet }
+          - declare_war_on: LIT
+      - name: Let it go for now.
+        ai_weight: 30
+        effects: [{ add_political_power: -25 }]
+
+  # ------------------------------------------------------------------- Albania
+  - id: albania_ultimatum
+    title: The Italian Ultimatum
+    description: Rome demands a protectorate, Italian garrisons and an Italian say in every ministry.
+    options:
+      - name: King Zog refuses and flees to Greece.
+        ai_weight: 70
+        effects: [{ fire_event_for: { event: albania_invasion, country: ITA } }]
+      - name: Accept the protectorate.
+        ai_weight: 30
+        effects: [{ fire_event_for: { event: albania_submits, country: ITA } }]
+  - id: albania_invasion
+    title: Invasion of Albania
+    description: Zog has rejected the ultimatum. The fleet is ready at Bari and Brindisi.
+    options:
+      - name: Land at Durrës and Vlorë.
+        ai_weight: 100
+        effects:
+          - create_war_goal: { target: ALB, type: conquest }
+          - declare_war_on: ALB
+          - set_global_flag: albania_invaded
+      - name: Recall the fleet.
+        ai_weight: 0
+        effects: [{ add_political_power: -50 }]
+  - id: albania_submits
+    title: Albania Submits
+    description: The Albanian government has accepted Italian protection.
+    options:
+      - name: Offer the Albanian crown to Victor Emmanuel.
+        ai_weight: 98
+        effects: [{ annex_country: ALB }]
+      - name: Keep a puppet kingdom.
+        ai_weight: 2
+        effects: [{ puppet: ALB }]
+  - id: albania_occupied
+    title: The Crown of Skanderbeg
+    description: Italian troops hold Tirana. An assembly offers the crown to the King of Italy.
+    trigger: { tag: ITA, has_war_with: ALB, has_global_flag: albania_invaded }
+    mean_days: 7
+    options:
+      - name: Victor Emmanuel accepts the Albanian crown.
+        ai_weight: 98
+        effects: [{ annex_country: ALB }]
+      - name: Install a puppet government.
+        ai_weight: 2
+        effects: [{ puppet: ALB }]
+
+  # -------------------------------------------------------------------- Danzig
+  - id: danzig_demand
+    title: Danzig and the Corridor
+    description: >-
+      Germany demands the Free City of Danzig and an extraterritorial road and railway across
+      the Corridor. Beck says Poland will not become another Czechoslovakia.
+    options:
+      - name: Refuse. Poland will fight.
+        ai_weight: 99
+        effects: [{ add_war_support: 0.1 }, { set_flag: pol_refused_danzig }]
+      - name: Let Danzig return to the Reich.
+        ai_weight: 1
+        effects:
+          - add_stability: -0.1
+          - fire_event_for: { event: danzig_returned, country: GER }
+  - id: danzig_negotiations
+    title: German Proposals on Danzig
+    description: The new government in Berlin offers to settle the Danzig question by treaty.
+    options:
+      - name: Offer a free-city compromise.
+        ai_weight: 60
+        effects: [{ add_stability: 0.02 }]
+      - name: Let Danzig join Germany.
+        ai_weight: 40
+        effects: [{ fire_event_for: { event: danzig_returned, country: GER } }]
+  - id: danzig_returned
+    title: Danzig Returns
+    description: Poland has accepted the return of the Free City.
+    options:
+      - name: Annex the Free City.
+        ai_weight: 100
+        effects: [{ annex_country: DNZ }, { add_stability: 0.05 }]
+      - name: Keep it a Free City under German protection.
+        ai_weight: 0
+        effects: [{ puppet: DNZ }]
+  - id: pact_of_steel_italy
+    title: The Pact of Steel
+    description: Ribbentrop offers an unconditional military alliance. Ciano warns that Italy will not be ready before 1943.
+    options:
+      - name: Sign.
+        ai_weight: 98
+        effects: [{ set_flag: ita_pact_of_steel_signed }, { add_war_support: 0.03 }]
+      - name: Delay. Italy is not ready.
+        ai_weight: 2
+        effects: [{ add_stability: 0.03 }]
+
+  # ---------------------------------------------------------- the guarantees
+  - id: guarantee_poland
+    title: The Guarantee to Poland
+    description: >-
+      Hitler has torn up Munich and occupied Prague. Poland is next. The cabinet proposes a
+      guarantee of Polish independence, to be announced in the Commons.
+    trigger:
+      tag: ENG
+      has_global_flag: prague_occupied
+      country_exists: POL
+      not: { has_flag: path_ENG_fascist }
+    options:
+      - name: Guarantee Poland.
+        ai_weight: 99
+        effects:
+          - give_guarantee: POL
+          - set_global_flag: allied_guarantee_poland
+          - add_war_support: 0.05
+          - fire_event_for: { event: guarantee_poland_france, country: FRA }
+      - name: No commitments in eastern Europe.
+        ai_weight: 1
+        effects: [{ add_stability: 0.03 }]
+  - id: guarantee_poland_france
+    title: France Guarantees Poland
+    description: London has guaranteed Poland and asks Paris to do the same.
+    options:
+      - name: Join the guarantee.
+        ai_weight: 99
+        effects: [{ give_guarantee: POL }, { add_war_support: 0.05 }]
+      - name: Mourir pour Dantzig? No.
+        ai_weight: 1
+        effects: [{ add_stability: 0.02 }]
+
+  # --------------------------------------------------- Molotov-Ribbentrop pact
+  - id: molotov_ribbentrop
+    title: Overtures to Moscow
+    description: Poland will be attacked in days. A pact with Stalin would keep the Soviet Union out.
+    trigger:
+      tag: GER
+      has_completed_focus: ger_danzig_or_war
+      date_after: '1939-08-15'
+      country_exists: SOV
+    options:
+      - name: Send Ribbentrop to Moscow.
+        ai_weight: 99
+        effects: [{ fire_event_for: { event: mr_pact_offer, country: SOV } }]
+      - name: No deals with Bolshevism.
+        ai_weight: 1
+        effects: [{ add_political_power: 50 }]
+  - id: mr_pact_offer
+    title: The German Proposal
+    description: >-
+      Ribbentrop offers a ten-year non-aggression pact and a secret protocol dividing eastern
+      Europe: eastern Poland, the Baltic states, Finland and Bessarabia to the Soviet sphere.
+    options:
+      - name: Sign the pact and the secret protocol.
+        ai_weight: 98
+        effects:
+          - set_global_flag: molotov_ribbentrop_pact
+          - set_flag: sov_non_aggression_ger
+          - fire_event_for: { event: mr_pact_signed, country: GER }
+      - name: Hold out for an alliance with the West.
+        ai_weight: 2
+        effects:
+          - set_flag: sov_rejected_pact
+          - fire_event_for: { event: mr_pact_refused, country: GER }
+  - id: mr_pact_signed
+    title: The Molotov-Ribbentrop Pact
+    description: The pact is signed in the Kremlin. Poland stands alone in the east.
+    options:
+      - name: Prepare Fall Weiss.
+        ai_weight: 100
+        effects:
+          - set_flag: ger_non_aggression_sov
+          - create_war_goal: { target: POL, type: conquest }
+          - add_war_support: 0.05
+  - id: mr_pact_refused
+    title: Moscow Says No
+    description: Stalin has turned us down. The army must plan for a Soviet threat in the east.
+    options:
+      - name: Strike Poland anyway.
+        ai_weight: 100
+        effects: [{ create_war_goal: { target: POL, type: conquest } }]
+
+  # ------------------------------------------------------- invasion of Poland
+  - id: invasion_of_poland
+    title: Fall Weiss
+    description: >-
+      SS men in Polish uniforms have "attacked" the Gleiwitz radio station. The army stands
+      ready on the Polish frontier. Britain and France have guaranteed Poland.
+    trigger:
+      tag: GER
+      has_completed_focus: ger_danzig_or_war
+      date_after: '1939-08-31'
+      country_exists: POL
+    options:
+      - name: Invade Poland.
+        ai_weight: 100
+        effects:
+          - set_global_flag: invasion_of_poland
+          - if:
+              limit: { not: { has_war_with: POL } }
+              then:
+                - create_war_goal: { target: POL, type: conquest }
+                - declare_war_on: POL
+      - name: Postpone the attack.
+        ai_weight: 0
+        effects:
+          - set_flag: ger_postponed_poland
+          - add_stability: -0.05
+          - add_war_support: -0.1
+  - id: soviet_invasion_of_poland
+    title: The Red Army Crosses the Border
+    description: >-
+      The Polish army is collapsing in the west. Under the secret protocol, the Red Army can
+      occupy the eastern half of Poland "to protect the Ukrainians and Belorussians".
+    trigger:
+      tag: SOV
+      has_global_flag: invasion_of_poland
+      date_after: '1939-09-16'
+      date_before: '1940-06-01'
+      all: [{ has_global_flag: molotov_ribbentrop_pact }]
+    options:
+      - name: Occupy eastern Poland.
+        ai_weight: 99
+        effects:
+          - transfer_state: { state: wilno, to: ROOT }
+          - transfer_state: { state: nowogrodek, to: ROOT }
+          - transfer_state: { state: bialystok, to: ROOT }
+          - transfer_state: { state: polesia, to: ROOT }
+          - transfer_state: { state: volhynia, to: ROOT }
+          - transfer_state: { state: lwow, to: ROOT }
+          - set_global_flag: soviet_invasion_of_poland
+          - add_tension: 0.03
+      - name: Stay out of the war.
+        ai_weight: 1
+        effects: [{ add_stability: 0.03 }]
+  - id: britain_at_war
+    title: Britain at War
+    description: The ultimatum to Berlin has expired. "This country is at war with Germany."
+    trigger: { tag: ENG, has_war_with: GER }
+    options:
+      - name: Form a war cabinet.
+        ai_weight: 98
+        effects: [{ add_war_support: 0.1 }, { remove_spirit: eng_appeasement }]
+      - name: Look for an early peace.
+        ai_weight: 2
+        effects: [{ add_stability: -0.05 }]
+  - id: france_at_war
+    title: France at War
+    description: France has declared war on Germany for the second time in a generation.
+    trigger: { tag: FRA, has_war_with: GER }
+    options:
+      - name: General mobilisation.
+        ai_weight: 98
+        effects: [{ add_war_support: 0.1 }, { add_manpower: 200000 }]
+      - name: Defend behind the Maginot Line.
+        ai_weight: 2
+        effects: [{ add_spirit: fra_maginot_mentality }]
+
+  # ---------------------------------------------------------------- Winter War
+  - id: winter_war_ultimatum
+    title: Demands on Finland
+    description: Leningrad is in range of Finnish guns. Demand the Karelian Isthmus and a base at Hanko.
+    trigger:
+      tag: SOV
+      has_global_flag: molotov_ribbentrop_pact
+      date_after: '1939-10-05'
+      country_exists: FIN
+    options:
+      - name: Summon the Finnish delegation.
+        ai_weight: 99
+        effects: [{ fire_event_for: { event: winter_war_demands, country: FIN } }]
+      - name: Leave Finland alone.
+        ai_weight: 1
+        effects: [{ add_stability: 0.02 }]
+  - id: winter_war_demands
+    title: The Soviet Demands
+    description: Moscow wants the Karelian Isthmus and a naval base at Hanko in exchange for forests in the north.
+    options:
+      - name: Refuse.
+        ai_weight: 98
+        effects: [{ set_global_flag: finland_refused_demands }, { add_war_support: 0.15 }]
+      - name: Cede the Isthmus.
+        ai_weight: 2
+        effects:
+          - transfer_state: { state: viipuri, to: SOV }
+          - add_stability: -0.1
+  - id: winter_war_begins
+    title: The Shelling of Mainila
+    description: Finland has refused. The Leningrad Military District reports Finnish shells at Mainila.
+    trigger:
+      tag: SOV
+      has_global_flag: finland_refused_demands
+      date_after: '1939-11-29'
+      country_exists: FIN
+      not: { has_war_with: FIN }
+    options:
+      - name: Attack Finland.
+        ai_weight: 99
+        effects:
+          - create_war_goal: { target: FIN, type: conquest }
+          - declare_war_on: FIN
+          - set_flag: sov_winter_war_fought
+          - set_global_flag: winter_war
+      - name: Keep negotiating.
+        ai_weight: 1
+        effects: [{ add_stability: -0.02 }]

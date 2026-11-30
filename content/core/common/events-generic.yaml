@@ -1,0 +1,27 @@
+# Generic events and decisions. Historical event chains for 1936 live under history/.
+events:
+  - id: generic_war_fever
+    title: War Fever
+    description: News from the front has stirred up the public.
+    trigger: { is_at_war: true }
+    mean_days: 30
+    options:
+      - name: Channel it into the war effort.
+        effects: [{ add_war_support: 0.05 }]
+        ai_weight: 2
+      - name: Calm the public.
+        effects: [{ add_stability: 0.03 }]
+
+decisions:
+  - id: generic_propaganda_campaign
+    name: Propaganda Campaign
+    description: Spend political capital to raise support for the armed forces.
+    cost: 50
+    once: false
+    effects: [{ add_war_support: 0.03 }]
+  - id: generic_mobilize_reserves
+    name: Mobilize Reserves
+    description: Call up reservists ahead of a war.
+    cost: 75
+    available: { war_support_above: 0.5 }
+    effects: [{ add_spirit: national_mobilization }]
