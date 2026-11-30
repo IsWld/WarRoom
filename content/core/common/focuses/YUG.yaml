@@ -3,6 +3,8 @@
 #                         the March 1941 coup
 #   path_YUG_allied     - pro-Allied officers take over early and join the Western powers
 #   path_YUG_axis       - Stojadinović stays in power and aligns with Rome and Berlin
+# Every path runs to 1945. After the coup and the April War the historical path splits into
+# Chetniks and Partisans and ends with a federal, Communist Yugoslavia.
 
 spirits:
   - id: yug_regency
@@ -21,6 +23,14 @@ spirits:
     name: The Yugoslav Radical Union
     description: Green-shirted youth and a leader cult around Stojadinović.
     modifiers: { political_power_gain: 0.2, stability: -0.05 }
+  - id: yug_partisan_war
+    name: The War in the Mountains
+    description: Partisans and Chetniks fight the occupiers, and each other, from the hills.
+    modifiers: { division_defense: 0.1, war_support: 0.1, stability: -0.05 }
+  - id: yug_exile_government
+    name: The Royal Government in London
+    description: King Peter and his ministers carry on the war from exile.
+    modifiers: { political_power_gain: 0.05, war_support: 0.05 }
 
 focuses:
   - id: yug_regency
@@ -87,6 +97,114 @@ focuses:
       - remove_spirit: yug_regency
       - add_spirit: yug_serbian_officers
       - set_global_flag: yugoslav_coup
+  - id: yug_april_war
+    name: The April War
+    description: The army tries to hold every frontier at once and breaks in eleven days.
+    country: YUG
+    days: 7
+    ai_weight: 100
+    x: 2
+    y: 4
+    prerequisites: [[yug_march_coup]]
+    available: { any: [{ has_war_with: GER }, { has_war_with: ITA }] }
+    effects:
+      - add_spirit: national_mobilization
+      - add_manpower: 100000
+  - id: yug_king_in_london
+    name: King Peter in London
+    description: The King and the government fly out through Greece to London.
+    country: YUG
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 5
+    prerequisites: [[yug_april_war, yug_march_coup]]
+    available:
+      date_after: '1941-04-15'
+      any: [{ has_capitulated: YUG }, { has_war_with: GER }]
+    effects:
+      - remove_spirit: yug_serbian_officers
+      - add_spirit: yug_exile_government
+  - id: yug_chetniks
+    name: Mihailović's Chetniks
+    description: Royalist officers gather at Ravna Gora and wait for the Allies.
+    country: YUG
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 6
+    prerequisites: [[yug_king_in_london]]
+    available: { date_after: '1941-05-13' }
+    effects:
+      - add_divisions: { template: mountain_division, count: 1, state: montenegro }
+      - add_war_support: 0.05
+  - id: yug_partisans
+    name: Tito's Partisans
+    description: After the attack on the Soviet Union, the Communists call a general uprising.
+    country: YUG
+    days: 35
+    ai_weight: 90
+    x: 3
+    y: 6
+    prerequisites: [[yug_king_in_london]]
+    available: { date_after: '1941-07-04', GER: { has_war_with: SOV } }
+    effects:
+      - add_spirit: yug_partisan_war
+      - add_manpower: 50000
+      - add_divisions: { template: infantry_division, count: 2, state: sarajevo }
+  - id: yug_avnoj
+    name: AVNOJ at Jajce
+    description: The Partisans' council declares itself the government of a federal Yugoslavia.
+    country: YUG
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[yug_chetniks, yug_partisans]]
+    available: { date_after: '1943-11-29' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: yug_tito_subasic
+    name: The Tito–Šubašić Agreement
+    description: London's prime minister and the Partisan leader agree on a joint government.
+    country: YUG
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 8
+    prerequisites: [[yug_avnoj]]
+    available: { date_after: '1944-06-16' }
+    effects:
+      - remove_spirit: yug_exile_government
+      - add_stability: 0.05
+  - id: yug_liberation_of_belgrade
+    name: The Liberation of Belgrade
+    description: Partisans and the Red Army take the capital together.
+    country: YUG
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 9
+    prerequisites: [[yug_tito_subasic]]
+    available: { date_after: '1944-10-20', SOV: { has_war_with: GER } }
+    effects:
+      - add_divisions: { template: infantry_division, count: 3, state: moravicki }
+      - add_war_support: 0.1
+  - id: yug_federal_republic
+    name: Democratic Federal Yugoslavia
+    description: Six republics under one Communist party.
+    country: YUG
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 10
+    prerequisites: [[yug_liberation_of_belgrade, yug_tito_subasic]]
+    available: { date_after: '1945-03-07' }
+    effects:
+      - set_ideology: communism
+      - remove_spirit: yug_partisan_war
+      - add_stability: 0.1
 
   - id: yug_officers_coup
     name: The Officers Strike Early
@@ -125,6 +243,55 @@ focuses:
     available: { tension_above: 0.4 }
     effects:
       - join_faction_of: ENG
+  - id: yug_southern_redoubt
+    name: The Southern Redoubt
+    description: Prepare to fall back on the mountains of Bosnia and Montenegro.
+    country: YUG
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[yug_join_allies]]
+    effects:
+      - add_building: { state: herzegovina, building: fort, levels: 2 }
+      - add_building: { state: montenegro, building: fort, levels: 2 }
+  - id: yug_aid_to_greece
+    name: Aid to Greece
+    description: Send arms and volunteers south when Italy attacks Greece.
+    country: YUG
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[yug_southern_redoubt]]
+    available: { ITA: { has_war_with: GRE } }
+    effects:
+      - add_war_support: 0.1
+      - GRE: { add_equipment: { infantry_equipment: 1000 } }
+  - id: yug_mountain_divisions
+    name: Mountain Divisions
+    description: Raise divisions that can fight where tanks cannot follow.
+    country: YUG
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[yug_aid_to_greece]]
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: sarajevo }
+  - id: yug_victors_table
+    name: A Seat at the Victors' Table
+    description: The kingdom that never bowed claims its place at the peace.
+    country: YUG
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[yug_mountain_divisions]]
+    available: { date_after: '1945-05-08' }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 50
 
   - id: yug_stojadinovic
     name: Stojadinović's New Course
@@ -161,6 +328,61 @@ focuses:
     prerequisites: [[yug_radical_union]]
     effects:
       - join_faction_of: GER
+  - id: yug_salonika
+    name: Salonika for Yugoslavia
+    description: The Aegean port is the price of Belgrade's help against Greece.
+    country: YUG
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[yug_axis_partner]]
+    available: { ITA: { has_war_with: GRE } }
+    effects:
+      - create_war_goal: { target: GRE, type: conquest }
+  - id: yug_croatian_settlement
+    name: Settle the Croatian Question
+    description: Buy Maček's loyalty with an autonomous Croatia.
+    country: YUG
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[yug_salonika]]
+    effects:
+      - add_spirit: yug_sporazum
+  - id: yug_eastern_volunteers
+    name: Volunteers for the East
+    description: Yugoslav divisions join the war on the Soviet Union.
+    country: YUG
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[yug_croatian_settlement]]
+    available: { GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_war_support: 0.05
+  - id: yug_sue_for_peace
+    name: Sue for Peace
+    description: With the Red Army on the Danube, Belgrade leaves the Axis.
+    country: YUG
+    days: 21
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[yug_eastern_volunteers]]
+    available: { date_after: '1944-09-01', SOV: { has_war_with: GER } }
+    effects:
+      - leave_faction: true
+      - remove_spirit: yug_radical_union
+      - white_peace: SOV
+      - white_peace: ENG
+      - white_peace: USA
+      - white_peace: GRE
 
   - id: yug_bor_mines
     name: The Bor Copper Mines

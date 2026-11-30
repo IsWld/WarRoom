@@ -2,6 +2,8 @@
 #   path_TUR_historical - Kemalist neutrality: Montreux, Hatay, İnönü and armed neutrality
 #   path_TUR_allied     - Turkey honours the 1939 treaty and joins Britain and France
 #   path_TUR_axis       - pan-Turkist officers court Berlin and look towards the Caucasus
+# Every path runs to 1945. The historical path keeps Turkey neutral through Adana and Cairo
+# (or, as a branch, enters the war in 1943) and declares war on Germany in February 1945.
 
 spirits:
   - id: tur_kemalism
@@ -81,6 +83,155 @@ focuses:
     available: { date_after: '1939-10-19' }
     effects:
       - add_spirit: tur_armed_neutrality
+  - id: tur_national_defence_law
+    name: The National Defence Law
+    description: Emergency powers over wages, prices and labour for as long as the war lasts.
+    country: TUR
+    days: 35
+    ai_weight: 90
+    x: 2
+    y: 4
+    prerequisites: [[tur_active_neutrality]]
+    available: { date_after: '1940-01-18' }
+    effects:
+      - add_political_power: 50
+      - add_manpower: 100000
+  - id: tur_german_treaty
+    name: The Treaty with Germany
+    description: A friendship pact with Berlin four days before Germany invades the Soviet Union.
+    country: TUR
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 5
+    prerequisites: [[tur_national_defence_law]]
+    available: { date_after: '1941-06-18' }
+    effects:
+      - add_stability: 0.05
+  - id: tur_chromite_diplomacy
+    name: Chromite Diplomacy
+    description: Sell chrome ore to both sides, at the best price and in small lots.
+    country: TUR
+    days: 35
+    ai_weight: 85
+    x: 3
+    y: 5
+    prerequisites: [[tur_national_defence_law]]
+    available: { date_after: '1941-10-09' }
+    effects:
+      - add_political_power: 50
+      - add_building: { state: izmir, building: civilian_factory, levels: 1 }
+  - id: tur_wealth_tax
+    name: The Wealth Tax
+    description: A one-off levy pays for the mobilised army and falls hardest on the minorities.
+    country: TUR
+    days: 35
+    ai_weight: 85
+    x: 2
+    y: 6
+    prerequisites: [[tur_german_treaty, tur_chromite_diplomacy]]
+    available: { date_after: '1942-11-11' }
+    effects:
+      - add_political_power: 100
+      - add_stability: -0.05
+  - id: tur_adana_conference
+    name: The Adana Conference
+    description: Churchill comes to ask for bases. İnönü asks for arms first.
+    country: TUR
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[tur_wealth_tax]]
+    available: { date_after: '1943-01-30' }
+    effects:
+      - add_equipment:
+          { infantry_equipment: 3000, artillery_equipment: 150, light_tank_equipment: 50 }
+  - id: tur_cairo_refusal
+    name: Not Yet
+    description: At Cairo İnönü again declines to enter the war before the army is ready.
+    country: TUR
+    days: 21
+    ai_weight: 95
+    x: 1
+    y: 8
+    prerequisites: [[tur_adana_conference]]
+    mutually_exclusive: [tur_enter_the_war]
+    available: { date_after: '1943-12-04' }
+    effects:
+      - add_stability: 0.05
+  - id: tur_end_chrome_trade
+    name: End the Chrome Trade
+    description: Under Allied pressure, the chrome deliveries to Germany stop.
+    country: TUR
+    days: 21
+    ai_weight: 90
+    x: 1
+    y: 9
+    prerequisites: [[tur_cairo_refusal]]
+    available: { date_after: '1944-04-20' }
+    effects:
+      - add_political_power: 25
+  - id: tur_break_with_berlin
+    name: Break with Berlin
+    description: Ankara breaks off diplomatic relations with Germany.
+    country: TUR
+    days: 21
+    ai_weight: 90
+    x: 1
+    y: 10
+    prerequisites: [[tur_end_chrome_trade]]
+    available: { date_after: '1944-08-02' }
+    effects:
+      - remove_spirit: tur_armed_neutrality
+      - add_war_support: 0.05
+  - id: tur_war_on_the_axis
+    name: War on the Axis
+    description: Turkey declares war on Germany and Japan to take its seat at San Francisco.
+    country: TUR
+    days: 14
+    ai_weight: 95
+    x: 1
+    y: 11
+    prerequisites: [[tur_break_with_berlin]]
+    available: { date_after: '1945-02-23' }
+    effects:
+      - join_faction_of: ENG
+      - if:
+          limit: { country_exists: GER, not: { has_war_with: GER } }
+          then: [{ declare_war_on: GER }]
+      - add_war_support: 0.1
+  - id: tur_enter_the_war
+    name: Enter the War
+    description: After Adana and Cairo, Turkey joins the Allies and opens the Straits.
+    country: TUR
+    days: 35
+    ai_weight: 1
+    x: 3
+    y: 8
+    prerequisites: [[tur_adana_conference]]
+    mutually_exclusive: [tur_cairo_refusal]
+    available: { date_after: '1943-12-04' }
+    effects:
+      - remove_spirit: tur_armed_neutrality
+      - add_spirit: national_mobilization
+      - join_faction_of: ENG
+      - if:
+          limit: { country_exists: GER, not: { has_war_with: GER } }
+          then: [{ declare_war_on: GER }]
+  - id: tur_into_the_balkans
+    name: Into the Balkans
+    description: The Thracian army marches on Bulgaria and the Aegean islands.
+    country: TUR
+    days: 35
+    ai_weight: 1
+    x: 3
+    y: 9
+    prerequisites: [[tur_enter_the_war]]
+    available: { has_war_with: GER }
+    effects:
+      - add_divisions: { template: infantry_division, count: 2, state: thrace }
+      - add_war_support: 0.05
 
   - id: tur_allied_turkey
     name: The Western Option
@@ -118,6 +269,55 @@ focuses:
     available: { tension_above: 0.5 }
     effects:
       - join_faction_of: ENG
+  - id: tur_british_credits
+    name: British Arms Credits
+    description: Hurricanes, guns and lorries on credit from London.
+    country: TUR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[tur_join_allies]]
+    effects:
+      - add_equipment:
+          { infantry_equipment: 2000, artillery_equipment: 100, motorized_equipment: 50 }
+  - id: tur_thracian_line
+    name: The Çakmak Line
+    description: Fortify eastern Thrace in front of Istanbul.
+    country: TUR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[tur_british_credits]]
+    effects:
+      - add_building: { state: thrace, building: fort, levels: 2 }
+  - id: tur_aegean_front
+    name: The Aegean Front
+    description: Stand with Greece when the Axis comes south.
+    country: TUR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[tur_thracian_line]]
+    available: { date_after: '1940-10-28' }
+    effects:
+      - add_manpower: 80000
+      - add_building: { state: izmir, building: fort, levels: 1 }
+  - id: tur_balkan_offensive
+    name: The Balkan Offensive
+    description: Turkish divisions advance into Bulgaria beside the British.
+    country: TUR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[tur_aegean_front]]
+    available: { is_at_war: true, date_after: '1943-01-01' }
+    effects:
+      - add_divisions: { template: infantry_division, count: 2, state: thrace }
+      - add_war_support: 0.05
 
   - id: tur_pan_turkism
     name: Pan-Turkism
@@ -155,6 +355,72 @@ focuses:
     effects:
       - set_ideology: fascism
       - join_faction_of: GER
+  - id: tur_caucasus_front
+    name: The Caucasus Front
+    description: Join the German war on the Soviet Union from Erzurum.
+    country: TUR
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[tur_axis_pact]]
+    available: { GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_war_support: 0.1
+  - id: tur_turkic_legions
+    name: The Turkic Legions
+    description: Turkic prisoners of the Red Army volunteer to fight Moscow.
+    country: TUR
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[tur_caucasus_front]]
+    effects:
+      - add_manpower: 50000
+  - id: tur_army_of_the_caucasus
+    name: The Army of the Caucasus
+    description: Mountain divisions and fortified depots in the east.
+    country: TUR
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[tur_turkic_legions]]
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: erzurum }
+      - add_building: { state: erzurum, building: fort, levels: 2 }
+  - id: tur_turan
+    name: Turan
+    description: Annex the Turkic and Caucasian lands the army holds.
+    country: TUR
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[tur_army_of_the_caucasus]]
+    available:
+      {
+        any:
+          [
+            { controls_state: azerbaijan },
+            { controls_state: armenia },
+            { controls_state: georgia },
+          ],
+      }
+    effects:
+      - if:
+          limit: { controls_state: azerbaijan }
+          then: [{ transfer_state: { state: azerbaijan, to: ROOT } }]
+      - if:
+          limit: { controls_state: armenia }
+          then: [{ transfer_state: { state: armenia, to: ROOT } }]
+      - if:
+          limit: { controls_state: georgia }
+          then: [{ transfer_state: { state: georgia, to: ROOT } }]
 
   - id: tur_karabuk
     name: The Karabük Steelworks

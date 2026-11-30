@@ -5,6 +5,9 @@
 #   path_SPR_historical - the generals' conspiracy: Nationalist victory under Franco in 1939
 #   path_SPR_republican - the Popular Front holds and the Republic wins
 #   path_SPR_quick_coup - the July pronunciamiento succeeds at once; no long civil war
+# Every path runs to 1945. After the Fall of Madrid the historical path reaches Hendaye, where
+# Franco either stays out (Blue Division, wolfram, back to neutrality) or joins the Axis.
+# Countries without land take no focuses, so a defeated SPR's tree simply stops.
 
 spirits:
   - id: spr_civil_war
@@ -31,6 +34,10 @@ spirits:
     name: Military Directory
     description: A junta of generals governs by decree after a swift coup.
     modifiers: { stability: 0.05, political_power_gain: 0.15 }
+  - id: spr_strict_neutrality
+    name: Strict Neutrality
+    description: Madrid trades with both sides and promises each of them nothing.
+    modifiers: { stability: 0.05, war_support: -0.05, political_power_gain: 0.05 }
 
 focuses:
   - id: spr_generals_conspiracy
@@ -108,6 +115,136 @@ focuses:
     effects:
       - add_stability: 0.05
       - add_political_power: 50
+  - id: spr_hendaye
+    name: The Meeting at Hendaye
+    description: Franco meets Hitler at the frontier and asks for Gibraltar, Morocco, grain and oil.
+    country: SPR
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 5
+    prerequisites: [[spr_non_belligerence]]
+    available: { date_after: '1940-10-22' }
+    effects:
+      - add_political_power: 50
+  - id: spr_strategic_patience
+    name: A Protocol That Binds No One
+    description: Spain signs a secret protocol that sets no date for entering the war.
+    country: SPR
+    days: 35
+    ai_weight: 95
+    x: 1
+    y: 6
+    prerequisites: [[spr_hendaye]]
+    mutually_exclusive: [spr_enter_the_war]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 25
+  - id: spr_blue_division
+    name: The Blue Division
+    description: Falangist volunteers march east to fight Bolshevism beside the Germans.
+    country: SPR
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 7
+    prerequisites: [[spr_strategic_patience]]
+    available: { date_after: '1941-06-24', GER: { has_war_with: SOV } }
+    effects:
+      - add_war_support: 0.05
+      - add_political_power: 25
+      - GER: { add_manpower: 18000 }
+  - id: spr_wolfram_trade
+    name: The Wolfram Trade
+    description: Galician tungsten for German steel mills, paid for in arms and machinery.
+    country: SPR
+    days: 49
+    ai_weight: 85
+    x: 1
+    y: 8
+    prerequisites: [[spr_blue_division, spr_strategic_patience]]
+    available: { date_after: '1942-01-01' }
+    effects:
+      - add_political_power: 50
+      - add_building: { state: galicia_and_asturias, building: civilian_factory, levels: 1 }
+  - id: spr_return_to_neutrality
+    name: Back to Neutrality
+    description: Jordana replaces Serrano Súñer's line; the Blue Division comes home.
+    country: SPR
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 9
+    prerequisites: [[spr_wolfram_trade]]
+    available: { date_after: '1943-10-01' }
+    effects:
+      - add_spirit: spr_strict_neutrality
+      - add_war_support: -0.05
+  - id: spr_oil_embargo
+    name: The Oil Embargo
+    description: The Allies cut off oil until Madrid limits wolfram sales to Germany. Madrid gives way.
+    country: SPR
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 10
+    prerequisites: [[spr_return_to_neutrality]]
+    available: { date_after: '1944-01-28' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 25
+  - id: spr_fuero_de_los_espanoles
+    name: The Fuero de los Españoles
+    description: A charter of rights on paper, to make the regime presentable to the victors.
+    country: SPR
+    days: 35
+    ai_weight: 85
+    x: 1
+    y: 11
+    prerequisites: [[spr_oil_embargo]]
+    available: { date_after: '1945-07-17' }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 50
+  - id: spr_enter_the_war
+    name: Into the War
+    description: Franco accepts Hitler's terms and joins the Axis for Gibraltar and French Morocco.
+    country: SPR
+    days: 35
+    ai_weight: 1
+    x: 3
+    y: 6
+    prerequisites: [[spr_hendaye]]
+    mutually_exclusive: [spr_strategic_patience]
+    effects:
+      - join_faction_of: GER
+      - add_spirit: national_mobilization
+      - add_war_support: 0.1
+  - id: spr_operation_felix
+    name: Operation Felix
+    description: Spanish troops and German assault engineers move against the Rock.
+    country: SPR
+    days: 35
+    ai_weight: 1
+    x: 3
+    y: 7
+    prerequisites: [[spr_enter_the_war]]
+    available: { has_war_with: ENG }
+    effects:
+      - add_divisions: { template: mountain_division, count: 2, state: andalusia }
+      - add_war_support: 0.05
+  - id: spr_atlantic_wall
+    name: Fortify the Atlantic Coast
+    description: Batteries and bunkers against a British landing in Galicia.
+    country: SPR
+    days: 49
+    ai_weight: 1
+    x: 3
+    y: 8
+    prerequisites: [[spr_operation_felix]]
+    effects:
+      - add_building: { state: galicia_and_asturias, building: fort, levels: 2 }
+      - add_building: { state: andalusia, building: fort, levels: 1 }
 
   - id: spr_popular_front
     name: The Popular Front Holds
@@ -158,6 +295,70 @@ focuses:
     effects:
       - add_stability: 0.1
       - add_political_power: 50
+  - id: spr_national_union
+    name: A Government of National Union
+    description: Negrín widens the cabinet and promises an amnesty to the defeated.
+    country: SPR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[spr_republican_victory]]
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: spr_republican_reconstruction
+    name: Republican Reconstruction
+    description: Rebuild the mills of Catalonia and the ports of the Levante.
+    country: SPR
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[spr_national_union]]
+    effects:
+      - add_building: { state: catalonia, building: civilian_factory, levels: 1 }
+      - add_building: { state: valencia_and_murcia, building: civilian_factory, levels: 1 }
+  - id: spr_army_of_the_ebro
+    name: The Army of the Ebro
+    description: Keep the veterans of the civil war under arms.
+    country: SPR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[spr_republican_reconstruction]]
+    effects:
+      - add_manpower: 60000
+      - add_tech: defensive_doctrine_1
+  - id: spr_pyrenees_line
+    name: Hold the Pyrenees
+    description: Forts on the passes in case the war in France comes south.
+    country: SPR
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 7
+    prerequisites: [[spr_army_of_the_ebro]]
+    available: { date_after: '1939-09-01' }
+    effects:
+      - add_building: { state: catalonia, building: fort, levels: 2 }
+      - add_building: { state: basque_country_and_navarre, building: fort, levels: 2 }
+  - id: spr_with_the_democracies
+    name: With the Democracies
+    description: The Republic that fought fascism first joins the Allies.
+    country: SPR
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 8
+    prerequisites: [[spr_pyrenees_line]]
+    available: { tension_above: 0.5 }
+    effects:
+      - join_faction_of: FRA
+      - if:
+          limit: { is_in_faction: false }
+          then: [{ join_faction_of: ENG }]
 
   - id: spr_pronunciamiento
     name: A Swift Pronunciamiento
@@ -197,6 +398,55 @@ focuses:
     effects:
       - add_stability: 0.1
       - add_war_support: 0.05
+  - id: spr_iberian_pact
+    name: The Iberian Pact
+    description: Friendship and non-aggression with Salazar's Portugal.
+    country: SPR
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[spr_carlist_regency]]
+    available: { date_after: '1939-03-17' }
+    effects:
+      - add_spirit: spr_strict_neutrality
+  - id: spr_country_spared
+    name: A Country Spared
+    description: Without a civil war, Spain's factories and railways are intact.
+    country: SPR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[spr_iberian_pact]]
+    effects:
+      - add_building: { state: catalonia, building: civilian_factory, levels: 1 }
+      - add_building: { state: basque_country_and_navarre, building: military_factory, levels: 1 }
+  - id: spr_sell_to_both
+    name: Sell to Both Sides
+    description: Iron, wolfram and oranges for whoever pays in gold.
+    country: SPR
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[spr_country_spared]]
+    available: { date_after: '1940-06-10' }
+    effects:
+      - add_political_power: 75
+  - id: spr_restoration
+    name: The Crown Returns
+    description: The junta calls Don Juan home and the generals hand power to the King.
+    country: SPR
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[spr_sell_to_both]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - remove_spirit: spr_military_directory
+      - add_stability: 0.1
 
   - id: spr_rebuild_roads
     name: Rebuild Spain
