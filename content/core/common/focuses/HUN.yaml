@@ -3,6 +3,8 @@
 #   path_HUN_arrow_cross - Szálasi's Arrow Cross takes power early
 #   path_HUN_western     - the Bethlen-Teleki conservatives keep Hungary out of the German camp
 # Ruthenia (March 1939) arrives as an event when Germany occupies Prague.
+# Every path runs to 1945. The historical path ends in October 1944 with a choice: Operation
+# Panzerfaust and Arrow Cross rule, or (only with high stability) an armistice that holds.
 
 spirits:
   - id: hun_trianon_revisionism
@@ -21,6 +23,14 @@ spirits:
     name: Armed Neutrality
     description: Hungary arms, but on its own terms and for its own frontiers.
     modifiers: { stability: 0.05, division_defense: 0.05 }
+  - id: hun_double_game
+    name: Kállay's Double Game
+    description: Hungary fights on in name while its diplomats look for a way out.
+    modifiers: { war_support: -0.05, stability: 0.05 }
+  - id: hun_german_occupation
+    name: German Occupation
+    description: German troops hold Budapest and a German plenipotentiary watches the government.
+    modifiers: { stability: -0.1, political_power_gain: -0.1, production_output: 0.05 }
 
 focuses:
   - id: hun_horthy_regency
@@ -98,6 +108,151 @@ focuses:
     available: { date_after: '1940-11-15' }
     effects:
       - join_faction_of: GER
+  - id: hun_delvidek
+    name: The Délvidék
+    description: Hungary joins the attack on Yugoslavia and takes back the southern lands.
+    country: HUN
+    days: 21
+    ai_weight: 95
+    x: 2
+    y: 5
+    prerequisites: [[hun_tripartite_pact]]
+    available: { date_after: '1941-04-10', GER: { has_war_with: YUG } }
+    effects:
+      - add_war_support: 0.05
+      - add_political_power: 25
+      - if:
+          limit: { controls_state: severno_banatski }
+          then: [{ transfer_state: { state: severno_banatski, to: ROOT } }]
+  - id: hun_kassa_bombing
+    name: The Bombing of Kassa
+    description: Unidentified aircraft bomb Kassa. Bárdossy declares war on the Soviet Union.
+    country: HUN
+    days: 14
+    ai_weight: 95
+    x: 2
+    y: 6
+    prerequisites: [[hun_delvidek, hun_tripartite_pact]]
+    available: { date_after: '1941-06-26', GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_war_support: 0.05
+  - id: hun_second_army
+    name: The Second Army
+    description: Two hundred thousand men go east to hold the Don for the Germans.
+    country: HUN
+    days: 49
+    ai_weight: 90
+    x: 2
+    y: 7
+    prerequisites: [[hun_kassa_bombing]]
+    available: { date_after: '1942-04-01' }
+    effects:
+      - add_manpower: 80000
+      - add_spirit: national_mobilization
+  - id: hun_don_catastrophe
+    name: Catastrophe on the Don
+    description: The Soviet offensive at Voronezh destroys the Second Army.
+    country: HUN
+    days: 21
+    ai_weight: 90
+    x: 2
+    y: 8
+    prerequisites: [[hun_second_army]]
+    available: { date_after: '1943-01-13' }
+    effects:
+      - add_war_support: -0.1
+      - add_stability: -0.05
+  - id: hun_kallay_double_game
+    name: Kállay's Secret Talks
+    description: Envoys in Istanbul promise the Allies Hungary's surrender when their armies arrive.
+    country: HUN
+    days: 49
+    ai_weight: 90
+    x: 2
+    y: 9
+    prerequisites: [[hun_don_catastrophe]]
+    available: { date_after: '1943-09-09' }
+    effects:
+      - add_spirit: hun_double_game
+      - set_flag: hun_secret_talks
+  - id: hun_operation_margarethe
+    name: Operation Margarethe
+    description: The Germans have read the telegrams. Their divisions occupy Hungary; Kállay flees.
+    country: HUN
+    days: 14
+    ai_weight: 95
+    x: 2
+    y: 10
+    prerequisites: [[hun_kallay_double_game]]
+    available: { date_after: '1944-03-19' }
+    effects:
+      - remove_spirit: hun_double_game
+      - add_spirit: hun_german_occupation
+      - add_political_power: -50
+  - id: hun_armistice_broadcast
+    name: Horthy's Proclamation
+    description: On 15 October the Regent announces on the radio that Hungary seeks an armistice.
+    country: HUN
+    days: 14
+    ai_weight: 95
+    x: 2
+    y: 11
+    prerequisites: [[hun_operation_margarethe]]
+    available: { date_after: '1944-10-15' }
+    effects:
+      - add_war_support: -0.1
+  - id: hun_operation_panzerfaust
+    name: Operation Panzerfaust
+    description: German commandos seize the Regent's son and the Castle. Szálasi takes power.
+    country: HUN
+    days: 7
+    ai_weight: 95
+    x: 1
+    y: 12
+    prerequisites: [[hun_armistice_broadcast]]
+    mutually_exclusive: [hun_armistice_holds]
+    effects:
+      - set_ideology: fascism
+      - add_spirit: hun_hungarist_state
+      - add_stability: -0.1
+      - add_war_support: 0.1
+  - id: hun_siege_of_budapest
+    name: The Siege of Budapest
+    description: The Arrow Cross and the Germans hold the capital street by street.
+    country: HUN
+    days: 35
+    ai_weight: 90
+    x: 1
+    y: 13
+    prerequisites: [[hun_operation_panzerfaust]]
+    available: { date_after: '1944-12-26' }
+    effects:
+      - add_building: { state: budapest, building: fort, levels: 2 }
+      - add_war_support: 0.05
+  - id: hun_armistice_holds
+    name: The Armistice Holds
+    description: The army obeys the Regent, not the Germans. Hungary changes sides.
+    country: HUN
+    days: 7
+    ai_weight: 1
+    x: 3
+    y: 12
+    prerequisites: [[hun_armistice_broadcast]]
+    mutually_exclusive: [hun_operation_panzerfaust]
+    available: { stability_above: 0.5 }
+    effects:
+      - leave_faction: true
+      - remove_spirit: hun_german_occupation
+      - white_peace: SOV
+      - white_peace: ENG
+      - white_peace: USA
+      - white_peace: YUG
+      - if:
+          limit: { country_exists: GER, not: { has_war_with: GER } }
+          then: [{ declare_war_on: GER }]
 
   - id: hun_arrow_cross
     name: The Arrow Cross
@@ -136,6 +291,59 @@ focuses:
     effects:
       - join_faction_of: GER
       - create_war_goal: { target: ROM, type: conquest }
+  - id: hun_holy_crown
+    name: The Lands of the Holy Crown
+    description: Claim Slovakia and Ruthenia by force.
+    country: HUN
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 3
+    prerequisites: [[hun_early_axis]]
+    available: { country_exists: CZE }
+    effects:
+      - create_war_goal: { target: CZE, type: conquest }
+  - id: hun_hungarist_army
+    name: The Hungarist Army
+    description: Every Hungarian man a soldier of the movement.
+    country: HUN
+    days: 70
+    ai_weight: 2
+    x: 5
+    y: 4
+    prerequisites: [[hun_holy_crown]]
+    effects:
+      - add_manpower: 100000
+      - add_spirit: national_mobilization
+  - id: hun_crusade_east
+    name: Crusade in the East
+    description: March beside the Germans against the Soviet Union from the first day.
+    country: HUN
+    days: 35
+    ai_weight: 2
+    x: 5
+    y: 5
+    prerequisites: [[hun_hungarist_army]]
+    available: { GER: { has_war_with: SOV } }
+    effects:
+      - if:
+          limit: { not: { has_war_with: SOV } }
+          then: [{ declare_war_on: SOV }]
+      - add_war_support: 0.1
+  - id: hun_total_mobilisation
+    name: Total Mobilisation
+    description: The movement calls up the old and the young for the last battles.
+    country: HUN
+    days: 49
+    ai_weight: 2
+    x: 5
+    y: 6
+    prerequisites: [[hun_crusade_east]]
+    available: { date_after: '1943-01-01' }
+    effects:
+      - add_manpower: 150000
+      - add_war_support: 0.05
+      - add_stability: -0.05
 
   - id: hun_bethlen_teleki
     name: The Bethlen Conservatives
@@ -173,6 +381,57 @@ focuses:
     available: { tension_above: 0.4 }
     effects:
       - join_faction_of: ENG
+  - id: hun_polish_refugees
+    name: A Haven for the Poles
+    description: Open the border to Polish soldiers and civilians fleeing the invasion.
+    country: HUN
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 3
+    prerequisites: [[hun_western_contacts]]
+    available: { date_after: '1939-09-17' }
+    effects:
+      - add_stability: 0.05
+      - POL: { add_manpower: 20000 }
+  - id: hun_teleki_stand
+    name: Teleki's Stand
+    description: Refuse the Germans passage to Yugoslavia and keep the treaty of eternal friendship.
+    country: HUN
+    days: 35
+    ai_weight: 1
+    x: 7
+    y: 4
+    prerequisites: [[hun_polish_refugees]]
+    available: { date_after: '1941-03-27' }
+    effects:
+      - add_stability: 0.05
+      - add_political_power: 50
+  - id: hun_arpad_line
+    name: The Árpád Line
+    description: Fortify the Carpathian passes.
+    country: HUN
+    days: 70
+    ai_weight: 1
+    x: 7
+    y: 5
+    prerequisites: [[hun_teleki_stand]]
+    effects:
+      - add_building: { state: miskolc, building: fort, levels: 2 }
+      - add_building: { state: debrecen, building: fort, levels: 2 }
+  - id: hun_peace_on_our_terms
+    name: A Seat at the Peace
+    description: Hungary ends the war on the winning side and keeps its government.
+    country: HUN
+    days: 49
+    ai_weight: 1
+    x: 7
+    y: 6
+    prerequisites: [[hun_arpad_line]]
+    available: { date_after: '1945-02-01' }
+    effects:
+      - add_stability: 0.1
+      - add_political_power: 50
 
   - id: hun_toldi
     name: The Toldi Tank
